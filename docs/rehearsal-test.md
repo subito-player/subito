@@ -68,6 +68,53 @@ time. Note every surprise in the log at the bottom; it drives v0.2.
 - 1000 random GO/black/logo switches from the stress runner with no visible artefact.
 - `kill -9` then relaunch returns to black.
 
+## Windows (hardware run 2)
+
+On the Windows laptop with the TV or the projector, one sitting, about 2 hours; the day's sheet (what to copy, what to
+bring back) is `windows/HARDWARE-RUN-2.md`. Keys as on the Mac with Ctrl for Cmd and Alt for Opt. Windows labels are
+given in Hungarian with the English one in brackets. Log: `%LOCALAPPDATA%\Subito\Logs\YYYY-MM-DD.log`, searched in cmd
+with `findstr "switch" "%LOCALAPPDATA%\Subito\Logs\*.log"` instead of grep. Note every surprise in the Log below,
+"Windows" in the first column.
+
+1. Setup: both zips extracted side by side on the Desktop (`Subito`, `Subito-tests`), `samples` copied into
+   `Subito`, the Windows part of `docs/operator-checklist.md` done (Win+P Kiterjesztés (Extend), Ne zavarjanak (Do
+   not disturb), Windows Update paused, black background).
+2. Sample concert: in cmd in the `Subito` folder, `Subito.exe samples\samples.concert.json`. Walk steps 3.1 to 3.6
+   and 3.8 to 3.11 of "Before the orchestra arrives" (Alt+Right for Opt+Right; the key list is the `?` button in the
+   top bar, not a key, closed by the same button or Bezárás (Close)). The preflight line is green; click it, tick the
+   Windows list (Do not disturb, Windows Update paused, black background, backup rig).
+3. Real show from the Mac: copy a show folder with accented names (á, é, ő, ű in folder, movie and clip names) from
+   the Mac over a USB stick and open it (Megnyitás (Open)). Every cue loads, no red dot, preflight green. Change one
+   planned end, quit, start again: same show with the change. Copy the changed file back to the Mac: the Mac app
+   opens it.
+4. Forced stop: while a clip plays, type `taskkill /F /IM Subito.exe` in a second cmd window. Note what the TV
+   shows. Start Subito again by double-clicking `Subito.exe` in the `Subito` folder: black on the TV,
+   "Helyreállítva. ..." (Recovered) on the laptop.
+5. Second launch: while Subito runs, double-click `Subito.exe` again: the running app comes to the front, no second
+   window opens, the TV does not change.
+6. Concert mode: click Koncert (Concert) twice. The output view returns to fullscreen by itself, red banner, M
+   refused, no Edit button. Alt+Tab to another window: the TV stays clean and the red keys banner shows; a click on it
+   brings the keys back (Alt+Tab and the Windows key are not blocked on Windows). Unlock with two clicks (orange),
+   Lock again. Quit: Ctrl+Q twice, then a click on the banner.
+7. Hungarian: every screen in Hungarian (top bar, list, editor, picture inspector, preflight panel, Advanced view,
+   banners and notices); note odd wording. The Windows-only strings are listed in `windows/HU-PROOFREAD.md`.
+8. Stress, in rehearsal mode: Advanced view (Ctrl+Alt+D), Stresszteszt (Stress test): type 200 into the switch count
+   (it starts at 1000), Indítás (Start), and watch the TV; any key stops it. GO times well under 100 ms, memory
+   against launch noted.
+9. Core tests on NTFS: double-click `run-tests.cmd` in the `Subito-tests` folder. `tst_vectors`, `tst_paths` and
+   `tst_core` each print `Totals: ... 0 failed, 0 skipped`, then "All 3 passed."; their reports (`tst_*-report.txt`)
+   stay in the folder. They run the path and NFC rules on a real NTFS disk, which neither Wine nor the Mac has.
+10. Logs: Advanced view (Ctrl+Alt+D), "Naplók másolása az Asztalra" (Copy logs to Desktop): a
+    `Subito logs <date> <time>` folder lands on the Desktop. Bring it back with the three test reports.
+11. Logout refused, last because it may end the session. Rehearsal mode, a clip playing.
+    1. Find the way first: open the Start menu, click your account picture, see Kijelentkezés (Sign out), press Esc.
+    2. Without touching Subito's keys: Start, your picture, Kijelentkezés (Sign out). Windows names Subito as the app
+       that blocks it ("... quit it first (Ctrl+Q twice)"); press Mégse (Cancel). Subito still plays.
+    3. Click into Subito, press Ctrl+Q once, and within 3 s: Start, your picture, Kijelentkezés (Sign out). The same
+       screen, Mégse (Cancel), Subito still plays: the sign-out never counts as the second press.
+    4. `findstr "logout or shutdown refused"` in the log shows both. If Windows signs out anyway in 2 or 3, that is the
+       finding: write down which, sign in again and start Subito. Either way, copy the logs as in step 10 once more.
+
 ## Companion notes (draft, not final)
 
 **Not final.** The phone/tablet companion is not designed yet and nothing below is decided. These notes are the input

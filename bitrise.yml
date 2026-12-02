@@ -23,3 +23,25 @@ workflows:
     meta:
       bitrise.io:
         machine_type_id: g2.mac.medium
+  release-windows:
+    steps:
+    - git-clone@8: {}
+    - script@1:
+        title: make win-test win-zip
+        inputs:
+        - content: |-
+            set -euo pipefail
+            nix_profile=/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+            if [ -f "$nix_profile" ]; then
+              . "$nix_profile"
+            fi
+            if ! command -v nix >/dev/null; then
+              curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix/tag/v3.24.2 | sh -s -- install --no-confirm
+              . "$nix_profile"
+            fi
+            make win-test win-zip
+            cp build/*-windows-x64.zip "$BITRISE_DEPLOY_DIR/"
+    - deploy-to-bitrise-io@2: {}
+    meta:
+      bitrise.io:
+        machine_type_id: g2.mac.medium

@@ -17,18 +17,20 @@ make win-run    # the native build on this Mac's screen, SHOW=<show> optional (m
 make win-app    # cross build into build/windows/Subito/ (portable folder)
 make win-zip    # build/Subito-<VERSION>-windows-x64.zip
 make win-wine   # Subito.exe --version and the core's tests under Wine (see Wine)
+make win-tests-zip  # build/Subito-<VERSION>-windows-x64-tests.zip, the core's tests for a Windows PC
 ```
 
-`windows/build.sh lint | test | run | app | zip | tests` does the work inside a Nix shell; `windows/wine.sh` runs Wine.
+`windows/build.sh lint | test | run | app | zip | tests | tests-zip` does the work inside a Nix shell;
+`windows/wine.sh` runs Wine.
 Needs Nix and the network on the first run, which puts about 2 GB into `build/windows/` (1.1 GB of it Wine); later
 runs reuse it.
 Format a file with the pinned clang-format:
 `nix shell github:NixOS/nixpkgs/<rev>#clang-tools --command clang-format -i <file>` (`<rev>`: see Pins).
 
 - Cross build: Nix `pkgsCross.mingwW64` gcc 16.2 (msvcrt, mcfgthread threads), CMake and Ninja from Nix. Qt from
-  `aqtinstall`: `win64_mingw` qtbase and `opengl32sw` (Qt's software OpenGL for a driver without one), `clang_64`
-  qtbase as `QT_HOST_PATH` (its `moc` runs in the cross build), and `tools_mingw1310` only for its three runtime
-  DLLs.
+  the archives on download.qt.io (see Pins): `win64_mingw` qtbase and `opengl32sw` (Qt's software OpenGL for a driver
+  without one), `clang_64` qtbase as `QT_HOST_PATH` (its `moc` runs in the cross build), and `tools_mingw1310` only
+  for its three runtime DLLs.
 - Runtime split: Qt is built with MinGW 13.1 (posix threads), Nix's gcc with mcfgthread. The exe links its own C++
   runtime statically, and `libstdc++-6`, `libgcc_s_seh-1` and `libwinpthread-1` in the folder are Qt's own.
 - Native build (`win-test`, never shipped): Xcode's clang, the same `clang_64` Qt, libmpv from Nix's
@@ -47,12 +49,66 @@ Format a file with the pinned clang-format:
 
 Pins: libmpv is shinchiro's `mpv-dev-x86_64-20261108-git-55d3feb45c.7z`, SHA-256 in `build.sh`, from the GitHub
 release (kept about 30 days) or the SourceForge mirror. Wine is Gcenx `wine-devel-11.21-macos-x64.tar.xz`, SHA-256 in
-`wine.sh`. Qt is pinned by version; `aqt` checks every archive against the mirror's SHA-256. Every Nix package comes
-from one nixpkgs, `nixpkgs=github:NixOS/nixpkgs/<rev>` at the top of `build.sh`, today
-`478c8314389ef60a6286b825d8ab363ab62f73bd` (nixpkgs-unstable of 2026-12-01). To bump it: take `locked.rev` from
+`wine.sh`. Every Nix package comes from one nixpkgs, `nixpkgs=github:NixOS/nixpkgs/<rev>` at the top of `build.sh`,
+today `478c8314389ef60a6286b825d8ab363ab62f73bd` (nixpkgs-unstable of 2026-12-01). To bump it: take `locked.rev` from
 `nix flake metadata github:NixOS/nixpkgs/nixpkgs-unstable --json`, set it in `build.sh`, run
 `make win-lint win-test win-zip win-wine`, and name the new gcc, CMake and clang-format versions in the PR (a newer
 clang-format can fail `win-lint` until the sources are reformatted).
+
+Qt is pinned by the path and SHA-256 of each of its four archives on download.qt.io (`qt_*` at the top of
+`build.sh`: `clang_64` qtbase, `win64_mingw` qtbase and `opengl32sw`, `tools_mingw1310`). `qt_unpack` downloads an
+archive with curl (download.qt.io, which redirects to a mirror, else ftp.fau.de), checks its SHA-256 and only then
+unpacks it with 7zz; an archive off its pin is never unpacked. aqt is not used: it would unpack before any check of
+ours, and its patches after unpacking (qmake prefix, `qt.conf`, pkg-config) do not matter to a CMake build. Each
+install folder is removed before it is unpacked again and gets its stamp (`build/windows/qt/.mac-<version>`,
+`.windows-<version>`, which covers `opengl32sw` too) only after the last archive, so a run stopped halfway starts
+that folder over; the MinGW runtime folder is moved into place whole. The pins are the `.sha256` files on
+download.qt.io (the source aqt trusts), and on 2026-12-02 each matched a second, independent download's bytes
+through other mirrors. So they catch any later change to an archive, not a bad first fetch. Installs finished
+before a pin change are not checked again; remove `build/windows/qt` to re-run them. To bump Qt, or to take an
+archive Qt rebuilt under the same version:
+
+1. List the new archives: `nix shell <nixpkgs>#aqtinstall --command aqt install-qt mac desktop <version> clang_64
+   --archives qtbase --dry-run`, the same for `windows desktop <version> win64_mingw --archives qtbase opengl32sw` and
+   `aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 --dry-run`. Each prints its path,
+   `online/qtsdkrepository/...`.
+2. Set `qt_version`, the `qt_*` paths and, from `https://download.qt.io/<path>.sha256`, the `qt_*_sha256` in
+   `build.sh`.
+3. Remove `build/windows/qt`, run `make win-zip` (it fetches and checks every pin), then
+   `make win-lint win-test win-wine`, and update the Qt lines of `THIRD-PARTY.md`.
+
+## Package and release
+
+- `make win-zip`: one folder `Subito/` with the exe, the Qt DLLs (Network with its Schannel TLS backend
+  `tls/qschannelbackend.dll`, for the update check's HTTPS), the MinGW DLLs, `libmpv-2.dll`, `opengl32sw.dll`,
+  `platforms/`, `imageformats/` (GIF, ICO and JPG, named one by one), `show-files.md` (served by `--mcp`),
+  `README.txt` (first start in Hungarian and English: extract first, SmartScreen, Win+P Extend, the graphics driver
+  behind `vulkan-1.dll`) and `LICENSES/` (`GPL-3.0.txt` copied from `LICENSE`, every file of `licenses/`, and
+  `THIRD-PARTY.md` naming what the exe links in and the Qt, Mesa, MinGW and libmpv builds, with their sources and
+  licence files). `licenses/` holds the full notice texts the binaries need (LGPLv3, the GCC Runtime Library
+  Exception, MCF Gthread, the mingw-w64 runtime and winpthreads notices, Mesa, LLVM and its regex code, Qt's
+  EntryPoint: its copyright line above Qt's BSD-3-Clause text), the rest unchanged from upstream; `THIRD-PARTY.md`
+  names the archive and git tag each came from. A DLL or static library added to the build gets its line in
+  `THIRD-PARTY.md` and its notice in `licenses/`.
+- `make win-tests-zip`: one folder `Subito-tests/` with `tst_vectors`, `tst_paths` and `tst_core` as `make win-wine`
+  runs them, `Tests/vectors` and `run-tests.cmd`, for hardware run 2 (`HARDWARE-RUN-2.md`): the path and NFC rules
+  on real NTFS, which neither Wine nor the Mac has. A zip of its own, so the operator's folder holds only the app.
+  `run-tests.cmd` (from `tests/run-tests.cmd.in`, CRLF in the zip) expects the app's `Subito` folder beside its own
+  (`tst_vectors` replays `mcp.json` through that `Subito.exe`), writes `tst_*-report.txt` next to itself, counts a
+  test without a `Totals: ... 0 failed, 0 skipped` line or with a non-zero exit as failed, exits with that count, and
+  waits for a key only when started by a double-click.
+- Bitrise: `release-windows` in `bitrise.yml` has no trigger until the owner adds the tag trigger in the Workflow
+  Editor (after hardware run 3). It sources the Nix profile when `/nix` has one, installs Nix with the Determinate
+  installer pinned to a tag only when `nix` is still missing, runs `make win-test win-zip` and deploys the zip. Wine
+  and hardware runs never run there. Not run yet (the owner starts Bitrise builds), so unverified; the installer needs
+  sudo, which the Bitrise macOS VMs are assumed to give without a password.
+- Release (owner): first `rm -rf build/windows/qt` so the pinned Qt install runs, then `make win-zip`. Tag as for the
+  Mac app, then upload the zip, the pinned libmpv archive and the source archives of the libraries in
+  `libmpv-2.dll` (`docs/windows-plan.md`, W7), all of which `THIRD-PARTY.md` promises:
+  `gh release upload vX.Y.Z build/Subito-X.Y.Z-windows-x64.zip build/windows/download/mpv-dev-x86_64-20261108-git-55d3feb45c.7z`
+  plus the source archives.
+- `HU-PROOFREAD.md`: the Hungarian strings of this app that the Mac app does not have word for word, for the owner to
+  proofread; not shipped.
 
 ## Layout
 
@@ -222,6 +278,7 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | Prefix creation | works, about 25 s on the first run | `make win-wine` |
 | Console output: `Subito.exe --version` | works, prints `Subito <VERSION>` (LF since W4's binary mode) | `make win-wine` |
 | Loading Qt6, the MinGW runtime, `libmpv-2.dll` and its imports | works (load-time imports of the exe) | `make win-wine` |
+| Qt Network and its Schannel TLS backend (`tls/qschannelbackend.dll`), the update check's HTTPS | `Qt6Network.dll` loads with the exe's imports once the app links it; the TLS plugin and HTTPS are not probed, the update check runs only in the GUI | |
 | GUI start without a display driver | Qt loads `qwindows.dll`, creates its windows on Wine's null driver, runs 15 s, no crash | by hand, W0 |
 | GUI `--drill` without a display driver | runs 20 s, no crash; `CreateWindowEx` fails for every window, the log says "graphics failed"; the power and sound probes answer | by hand, W1 |
 | `Subito.exe --drill --list` | works, prints the 13 steps | by hand, W1 |
@@ -232,3 +289,4 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | `Subito.exe --mcp` | the 11 `mcp.json` cases that reach no hook the vectors fake answer as the vectors through the exe's stdin, a CRLF line included (`tst_vectors`); the Recycle Bin path is not run | `make win-wine` |
 | Console attach of the GUI exe | `wine cmd /c "Subito.exe --bogus"` prints the usage; `start /wait "" Subito.exe --bogus` sets `%ERRORLEVEL%` to 64 but Wine's bare console shows no text; whether Wine handed in the handles or the exe attached does not show, so the attach is for run 2 | by hand, W4 |
 | Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths`, `tst_core` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |
+| `run-tests.cmd` of the tests zip | runs the three tests and counts failures: all passed, exit 0; with no `Subito` folder beside it, "1 of 3 failed", exit 1. Wine has no `%cmdcmdline%`, so there it always waits for a key; the double-click check is for run 2 | by hand, W6b |

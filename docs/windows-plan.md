@@ -4,6 +4,9 @@ Spec: `design.md`, `slots.md`, `show-files.md`. Rules: `development.md`. Drafted
 (v0.4.1). Goal: a Windows app with the Mac app's behaviour, built and tested from the Mac, Mac app kept as is.
 Every choice marked (call) was made by the planner, with its reason and what flips it.
 
+State (2026-12-02): W0 to W5 merged (PRs #13 to #22, each checkpoint's "Done" line); W6 in two branches, W6a app
+features and W6b packaging, release workflow and docs; no hardware run result recorded here yet.
+
 ## Calls
 
 1. **Stack: C++17 + Qt 6.10.3 Widgets + libmpv** (call). Reason: the spike's cross-build works on the Mac, its
@@ -71,7 +74,8 @@ Tests/vectors/    shared JSON, read by Swift VectorTests and tst_vectors
   `make win-test win-zip`, zip to the deploy dir). The owner adds the tag trigger in the Workflow Editor. T2 and T3
   never run in CI. A Linux stack would be cheaper: flip when macOS minutes matter.
 - Release (owner): tag as today, then `gh release upload vX.Y.Z build/Subito-X.Y.Z-windows-x64.zip` plus the pinned
-  `mpv-dev` archive (GPL source pointer, the upstream download expires).
+  `mpv-dev` archive (the exact binary, the upstream download expires) and the source archives of the libraries in
+  `libmpv-2.dll` (W7), as `THIRD-PARTY.md` promises.
 
 ## Drift guard
 
@@ -182,6 +186,7 @@ GL contexts. Report the commands you ran and their results.
 - If Wine fails to start: record the error in `windows/README.md` "Wine" table, make `win-wine` print "skipped" and
   exit 0, go on. The table lists what runs under Wine (console modes, GUI start, OpenGL, libmpv load).
 - Hardware: none.
+- Done: #13.
 
 ### W1 `win-output`: engine and platform seam, then hardware run 1
 
@@ -211,6 +216,7 @@ GL contexts. Report the commands you ran and their results.
   numpad pressed once, NumLock on and off; EDID identity, Hz list, power and audio device as logged. Only if the
   picture flashes or stutters: run the rebuilt spike (`wid` path) from the same zip for comparison.
 - Gate: flash-free and under 100 ms key to first frame, else W1b (`Compositor` on the D3D11 render API, run again).
+- Done: #16 (the engine and the drill; the run 1 gate is the owner's).
 
 ### W2 `win-core`: C++ core and vectors
 
@@ -237,6 +243,7 @@ GL contexts. Report the commands you ran and their results.
   CueCore gate unchanged); `make win-test` with the 90% gate on `windows/core`; `tst_vectors.exe` and
   `tst_paths.exe` under Wine if W0 marked console programs as working.
 - Hardware: none.
+- Done: #14 (Swift vectors), #15 (W2b), #17 (W2c), #18 (W2d).
 
 ### W3 `win-show`: the playing app
 
@@ -253,6 +260,7 @@ GL contexts. Report the commands you ran and their results.
   `displayroles.json`; second instance exits. Main thread walks `rehearsal-test.md` steps 3.2 to 3.4 and 3.8 to
   3.11 on `make win-run`.
 - Hardware: none (run 2).
+- Done: #19; #20 gave the Mac app the same logout and restart rule.
 
 ### W4 `win-safety`: preflight, recovery, headless modes
 
@@ -267,6 +275,7 @@ GL contexts. Report the commands you ran and their results.
   cue equal the Mac app's `make check` (compare with `jq`); `mcp.json` replayed through the real binary's stdin,
   natively and under Wine; `kill -9` on the dev run then relaunch shows black and "Recovered" (main thread).
 - Hardware: none (run 2).
+- Done: #22.
 
 ### W5 `win-editor`: editor and inspector
 
@@ -278,6 +287,7 @@ GL contexts. Report the commands you ran and their results.
   thread walks `rehearsal-test.md` step 5 and steps 3.8, 3.9 on `make win-run`; a show saved by the dev run opens
   unchanged in the Mac app (`git diff --no-index` on the files).
 - Hardware: none (run 2).
+- Done: #21.
 
 ### W6 `win-polish`: the rest, then hardware run 2
 
@@ -297,7 +307,13 @@ GL contexts. Report the commands you ran and their results.
 - Scope: fixes from run 2, each with a vector or a `tst_` test where it was logic.
 - Hardware run 3 (owner): the fixed points again, 2-hour soak with memory flat in the Advanced view, 1000 stress
   switches.
-- Then the owner: enable the Bitrise workflow, tag, upload the zip and the mpv archive. This file gets a "Done" line.
+- GPL source for `libmpv-2.dll` (owner, before the first release with the zip): the shinchiro recipe builds FFmpeg and
+  most other libraries from their git heads, so its tag does not fix their commits. Take each library's commit from
+  the 20261108 build's workflow log (https://github.com/shinchiro/mpv-winbuild-cmake/actions/runs/42427725973), make
+  a source archive of each (`git archive` at that commit), and attach them to the release next to the zip. If the log
+  does not name them, build libmpv from the recipe with pinned commits instead and ship that build.
+- Then the owner: enable the Bitrise workflow, tag, upload the zip, the `mpv-dev` archive and those source archives.
+  This file gets a "Done" line.
 
 ## Risks
 
