@@ -35,6 +35,7 @@ Written without a Hungarian Windows at hand; the docs give each with the English
 | Ne zavarjanak | Do not disturb | Settings > System > Notifications |
 | Kijelentkezés | Sign out | Start menu > account picture |
 | Mégse | Cancel | the screen of an app that blocks sign-out |
+| Alkalmazások | Apps | Settings (`README.txt`: uninstalling) |
 
 ## Top bar
 
@@ -140,3 +141,14 @@ Written without a Hungarian Windows at hand; the docs give each with the English
 | Tápellátás: | Power: |  |
 | Hangeszköz: | Sound device: |  |
 | Kimeneti ablak: | Output window: |  |
+
+## Installer (`installer/subito.nsi`)
+
+Its own lines only; the pages' Hungarian (Telepítés, Befejezés, the folder page) is NSIS's translation, which says
+"Ön".
+
+| Hungarian | English | Closest on the Mac |
+|---|---|---|
+| A(z) Subito fut: előbb lépj ki belőle (Ctrl+Q kétszer), aztán próbáld újra. | Subito is running: quit it first (Ctrl+Q twice), then try again. |  |
+| Parancsikon az Asztalon | Desktop shortcut |  |
+| A beállítások, a billentyűkiosztás, a slotok és a naplók megmaradnak: %APPDATA%\Subito és %LOCALAPPDATA%\Subito\Logs. | Settings, key map, slots and logs stay: %APPDATA%\Subito and %LOCALAPPDATA%\Subito\Logs. |  |

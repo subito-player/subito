@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# make win-wine: runs the cross-built exe and the core's QtTest programs under Wine (x86_64 through Rosetta).
+# make win-wine: the cross-built exe, the core's QtTest programs and the installer under Wine (x86_64 through Rosetta).
 # See windows/README.md, "Wine".
 set -euo pipefail
 
@@ -7,8 +7,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 out="$root/build/windows"
 app_name=$(sed -n 's/^APP_NAME=//p' "$root/app.env")
+bundle_id=$(sed -n 's/^BUNDLE_ID=//p' "$root/app.env")
+update_repo=$(sed -n 's/^UPDATE_REPO=//p' "$root/app.env")
 version=$(cat "$root/VERSION")
 exe="$out/$app_name/$app_name.exe"
+setup="$root/build/$app_name-$version-windows-x64-setup.exe"
 
 wine_version=11.21
 wine_file=wine-devel-$wine_version-macos-x64.tar.xz
@@ -20,6 +23,10 @@ prefix="$out/wineprefix"
 
 [ -f "$exe" ] || {
     echo "no $exe: run make win-app first" >&2
+    exit 1
+}
+[ -f "$setup" ] || {
+    echo "no $setup: run make win-setup first" >&2
     exit 1
 }
 [ -f "$out/tests/tst_vectors.exe" ] || {
@@ -51,8 +58,10 @@ if [ ! -x "$wine_bin" ]; then
     mv "$wine_dir.tmp" "$wine_dir"
 fi
 
-# Private prefix; no Mono, Gecko or display driver, so nothing opens on the Mac's screen. Wine errors stay on.
-export WINEPREFIX="$prefix" WINEDEBUG=fixme-all MVK_CONFIG_LOG_LEVEL=0 WINEDLLOVERRIDES="mscoree,mshtml,winemac.drv="
+# Private prefix; no Mono, Gecko or display driver, so nothing opens on the Mac's screen, and no menu builder, so a
+# shortcut makes no Mac launcher. Wine errors stay on.
+export WINEPREFIX="$prefix" WINEDEBUG=fixme-all MVK_CONFIG_LOG_LEVEL=0
+export WINEDLLOVERRIDES="mscoree,mshtml,winemac.drv=;winemenubuilder.exe=d"
 wine() { arch -x86_64 "$wine_bin" "$@"; }
 log="$out/wine.log"
 
@@ -111,3 +120,89 @@ got = {"exitCode": code, "cueKinds": [[f["cue"], f["kind"]] for f in report["fin
 print("--check under Wine:", json.dumps(got))
 sys.exit(0 if got == mac else "--check under Wine differs from the Mac app's: " + json.dumps(mac))
 EOF
+
+# --- The installer: silent install, upgrade and uninstall into a folder of the prefix; settings and logs stay ---
+key="HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\\$bundle_id"
+install="C:\\subito-setup-test\\$app_name"
+installed="$prefix/drive_c/subito-setup-test/$app_name"
+profile="$prefix/drive_c/users/$(id -un)"
+start_menu="$profile/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/$app_name.lnk"
+desktop="$profile/Desktop"
+kept=("$profile/AppData/Roaming/$app_name/setup-test.txt" "$profile/AppData/Local/$app_name/Logs/setup-test.log")
+setup_log="$out/setup-wine.log"
+: >"$setup_log"
+setup_failed() {
+    echo "installer under Wine: $*; Wine log: $setup_log" >&2
+    exit 1
+}
+[ -d "$profile" ] || setup_failed "no user folder $profile in the prefix"
+# Wine links Desktop to the Mac's own; a folder of the prefix keeps the installer's shortcut inside it.
+if [ -L "$desktop" ]; then
+    rm "$desktop"
+    mkdir "$desktop"
+fi
+# What a run stopped halfway may have left.
+rm -rf "${installed%/*}" "$start_menu" "$desktop/$app_name.lnk"
+wine reg delete "$key" /f >/dev/null 2>&1 || true
+for file in "${kept[@]}"; do
+    mkdir -p "${file%/*}"
+    echo kept >"$file"
+done
+
+install_silently() {
+    local status=0
+    wine "$setup" /S "/D=$install" >>"$setup_log" 2>&1 || status=$?
+    [ "$status" = 0 ] || setup_failed "the silent install exited $status"
+    line=$(wine "$install\\$app_name.exe" --version 2>>"$setup_log" | tr -d '\r') || true
+    [ "$line" = "$app_name $version" ] || setup_failed "the installed exe printed \"$line\", not \"$app_name $version\""
+}
+
+install_silently
+values=$(wine reg query "$key" 2>>"$setup_log" | tr -d '\r' | sed -n 's/^    //p') || true
+expected="DisplayName    REG_SZ    $app_name
+DisplayVersion    REG_SZ    $version
+DisplayIcon    REG_SZ    $install\\$app_name.exe
+InstallLocation    REG_SZ    $install
+UninstallString    REG_SZ    \"$install\\Uninstall.exe\"
+QuietUninstallString    REG_SZ    \"$install\\Uninstall.exe\" /S
+URLInfoAbout    REG_SZ    https://github.com/$update_repo
+NoModify    REG_DWORD    0x1
+NoRepair    REG_DWORD    0x1"
+[ "$(grep -v '^EstimatedSize ' <<<"$values" | LC_ALL=C sort)" = "$(LC_ALL=C sort <<<"$expected")" ] ||
+    setup_failed "the uninstall key $key holds
+$values
+not
+$expected"
+# In KB, as Apps & features reads it: the folder's bytes / 1024, give or take the sizes NSIS rounds up.
+size=$(sed -n 's/^EstimatedSize    REG_DWORD    0x\([0-9a-f]*\)$/\1/p' <<<"$values")
+folder_kb=$(python3 -c 'import os, sys; print(sum(os.path.getsize(os.path.join(d, f))
+    for d, _, files in os.walk(sys.argv[1]) for f in files) // 1024)' "$out/$app_name")
+[ -n "$size" ] && [ $((16#$size)) -ge "$folder_kb" ] && [ $((16#$size)) -le $((folder_kb + 100)) ] ||
+    setup_failed "EstimatedSize is ${size:-missing} (hex), the folder is $folder_kb KB"
+[ -f "$start_menu" ] && [ -f "$desktop/$app_name.lnk" ] || setup_failed "no Start menu or desktop shortcut"
+echo "installer: $line in $install, uninstall key and shortcuts ok"
+
+# An upgrade deletes what the old install listed, a DLL a newer version dropped, and never a file it did not install.
+echo 'dropped.dll' >>"$installed/installed-files.txt"
+echo old >"$installed/dropped.dll"
+echo mine >"$installed/mine.txt"
+install_silently
+[ ! -e "$installed/dropped.dll" ] || setup_failed "the upgrade left dropped.dll, which the old install listed"
+[ -f "$installed/mine.txt" ] || setup_failed "the upgrade deleted mine.txt, which no install listed"
+rm "$installed/mine.txt"
+echo "installer: upgrade over it ok"
+
+status=0
+wine "$install\\Uninstall.exe" /S >>"$setup_log" 2>&1 || status=$?
+[ "$status" = 0 ] || setup_failed "the silent uninstall exited $status"
+# The uninstaller goes on from a copy in %TEMP% and returns at once: wait for every process of the prefix.
+arch -x86_64 "$wineserver" -w
+[ ! -e "$installed" ] || setup_failed "the uninstall left $installed: $(ls -A "$installed" | tr '\n' ' ')"
+! wine reg query "$key" >/dev/null 2>&1 || setup_failed "the uninstall left the key $key"
+[ ! -e "$start_menu" ] && [ ! -e "$desktop/$app_name.lnk" ] || setup_failed "the uninstall left a shortcut"
+for file in "${kept[@]}"; do
+    [ "$(cat "$file" 2>/dev/null)" = kept ] || setup_failed "the uninstall touched $file"
+    rm "$file"
+done
+rmdir "${installed%/*}"
+echo "installer: uninstall ok, settings and logs kept"

@@ -26,10 +26,12 @@ features and W6b packaging, release workflow and docs; no hardware run result re
    T2 the real `.exe` under Wine (x64 through Rosetta): start-up, DLLs, paths, `--check`, `--mcp`. T3 hardware:
    only output, DPI, unplug, sleep, timing, real keys. No Windows VM: licence cost, no GPU, no real multi-monitor or
    DPI, so it answers nothing T1 to T3 leave open. Flips if Wine cannot start the exe and hardware runs run out.
-5. **One exe, portable zip** (call): `Subito.exe` is the app, `--check` and `--mcp`. No installer, admin, registry
-   or bundled ffmpeg. Unsigned: SmartScreen "More info, Run anyway" is in the README. A signing certificate is a
-   yearly cost; flips if the operator cannot get past SmartScreen or antivirus quarantines the exe.
-6. **One `VERSION`, one tag, two assets** (call). The Windows zip joins a release only after hardware run 3.
+5. **One exe; an installer and the portable zip** (call): `Subito.exe` is the app, `--check` and `--mcp`. No admin
+   rights or bundled ffmpeg. The installer (NSIS, per user, added 2026-12-02 on the owner's call for regular users)
+   writes one registry key, its `HKCU` uninstall entry for Apps & features; the app and the zip write none.
+   Unsigned: SmartScreen "More info, Run anyway" is in the README. A signing certificate is a yearly cost; flips if
+   the operator cannot get past SmartScreen or antivirus quarantines the exe.
+6. **One `VERSION`, one tag** (call). The Windows installer and zip join a release only after hardware run 3.
 
 ## Facts (2026-12-02)
 
@@ -55,6 +57,7 @@ windows/CMakeLists.txt, build.sh, mingw-w64.cmake, wine.sh, .clang-format, READM
 windows/core/     C++ port of CueCore, one file pair per Swift file, same names, QtCore only
 windows/app/      Qt Widgets app; engine/ (mpv, compositor); platform/ (platform.h, platform_win.cpp, platform_mac.cpp)
 windows/tests/    QtTest: tst_vectors, tst_paths, tst_engine, tst_app
+windows/installer/ NSIS script of the installer (subito.nsi)
 Tests/vectors/    shared JSON, read by Swift VectorTests and tst_vectors
 ```
 
@@ -63,19 +66,19 @@ Tests/vectors/    shared JSON, read by Swift VectorTests and tst_vectors
   `win-lint` (clang-format check), `win-test` (native build, QtTest, 90% line gate on `windows/core` with
   `llvm-cov`, same smoke-alarm rule as CueCore), `win-app` (cross build to `build/windows/Subito/`), `win-zip`
   (`build/Subito-<VERSION>-windows-x64.zip`, fails on any DLL import that is neither in the folder nor part of
-  Windows), `win-wine` (T2), `win-run` (native dev run, main thread only), `vectors` (rewrite expected values from
-  Swift).
+  Windows), `win-setup` (`build/Subito-<VERSION>-windows-x64-setup.exe`, the installer of the same folder),
+  `win-wine` (T2), `win-run` (native dev run, main thread only), `vectors` (rewrite expected values from Swift).
 - Name, ID, update repository come from `app.env`, version from `VERSION`, passed to CMake into a generated
   `appinfo.h` and the exe version resource. Icon: `.ico` from `design/logo/subito-dark.svg` at build time.
 - Zip: `Subito.exe`, Qt6 Core, Gui, Widgets, OpenGL, OpenGLWidgets, Network DLLs, `platforms/qwindows.dll`,
   `tls/qschannelbackend.dll`, `imageformats/`, Qt's MinGW runtime DLLs, `libmpv-2.dll`, `opengl32sw.dll`,
   `show-files.md`, `README.txt`, `LICENSES/` (GPLv3, LGPLv3, `THIRD-PARTY.md` naming the exact Qt and mpv sources).
 - Bitrise: W6 adds a `release-windows` workflow to `bitrise.yml` with no trigger (Nix install if missing,
-  `make win-test win-zip`, zip to the deploy dir). The owner adds the tag trigger in the Workflow Editor. T2 and T3
-  never run in CI. A Linux stack would be cheaper: flip when macOS minutes matter.
-- Release (owner): tag as today, then `gh release upload vX.Y.Z build/Subito-X.Y.Z-windows-x64.zip` plus the pinned
-  `mpv-dev` archive (the exact binary, the upstream download expires) and the source archives of the libraries in
-  `libmpv-2.dll` (W7), as `THIRD-PARTY.md` promises.
+  `make win-test win-zip win-setup`, zip and installer to the deploy dir). The owner adds the tag trigger in the
+  Workflow Editor. T2 and T3 never run in CI. A Linux stack would be cheaper: flip when macOS minutes matter.
+- Release (owner): tag as today, then `gh release upload vX.Y.Z` the installer, `build/Subito-X.Y.Z-windows-x64.zip`,
+  the pinned `mpv-dev` archive (the exact binary, the upstream download expires), and the copyleft sources tar and
+  `SOURCES.tsv` of `libmpv-2.dll` (W7), as `THIRD-PARTY.md` promises.
 
 ## Drift guard
 
@@ -145,7 +148,7 @@ replays the same files against the C++ core, so the regenerated file fails `make
 | HU and EN strings, live toggle | second table, per checkpoint | W3 to W6 |
 | Cheat sheet, `?` key list | core port, opens in the browser | W6 |
 | Advanced view (log tail, timings, modes, memory, stress) | same; Ctrl+Alt+D | W6 |
-| Update check and badge | QtNetwork; asset `*-windows-x64.zip`; no badge when the release has no Windows asset | W6 |
+| Update check and badge | QtNetwork; asset `*-windows-x64-setup.exe`, else `*-windows-x64.zip`; no badge when the release has neither | W6 |
 | Claude Code command with Copy | PowerShell line, double-quoted path | W6 |
 | Operator checklist, rehearsal test | Windows sections in both docs | W6 |
 
@@ -308,11 +311,14 @@ GL contexts. Report the commands you ran and their results.
 - Hardware run 3 (owner): the fixed points again, 2-hour soak with memory flat in the Advanced view, 1000 stress
   switches.
 - GPL source for `libmpv-2.dll` (owner, before the first release with the zip): the shinchiro recipe builds FFmpeg and
-  most other libraries from their git heads, so its tag does not fix their commits. Take each library's commit from
-  the 20261108 build's workflow log (https://github.com/shinchiro/mpv-winbuild-cmake/actions/runs/42427725973), make
-  a source archive of each (`git archive` at that commit), and attach them to the release next to the zip. If the log
-  does not name them, build libmpv from the recipe with pinned commits instead and ship that build.
-- Then the owner: enable the Bitrise workflow, tag, upload the zip, the `mpv-dev` archive and those source archives.
+  most other libraries from their git heads, so its tag does not fix their commits; `scripts/release-sources.sh` pins
+  each of the 349 parts at the commit of the 20261108 build. `scripts/release-sources.sh --copyleft` fetches them
+  into `build/release/sources` and writes `build/release/Subito-<v>-windows-x64-copyleft-sources.tar`, only the rows
+  whose licence is GPL, LGPL or MPL with no permissive choice (so not `FTL OR GPL` or `BSD-3-Clause OR GPL`) plus
+  `qtbase-everywhere-src-<qt>.tar.xz`, and `build/release/Subito-<v>-windows-x64-SOURCES.tsv`, every part with its
+  licence, exact revision and download link. Both go on the release; the permissive parts only in the list.
+- Then the owner: enable the Bitrise workflow, tag, upload the installer, the zip, the `mpv-dev` archive, the copyleft
+  sources tar and `SOURCES.tsv`.
   This file gets a "Done" line.
 
 ## Risks

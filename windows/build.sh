@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Windows app on this Mac: build.sh lint | test | run | app | zip | tests (for Wine) | tests-zip. See windows/README.md.
+# Windows app on this Mac, windows/README.md: lint | test | run | app | zip | setup | tests (for Wine) | tests-zip.
 set -euo pipefail
 
 # Every Nix package comes from this one nixpkgs; bumping it is in windows/README.md.
@@ -10,20 +10,22 @@ root=$(cd "$here/.." && pwd)
 out="$root/build/windows"
 qt="$out/qt"
 app_name=$(sed -n 's/^APP_NAME=//p' "$root/app.env")
+bundle_id=$(sed -n 's/^BUNDLE_ID=//p' "$root/app.env")
+update_repo=$(sed -n 's/^UPDATE_REPO=//p' "$root/app.env")
 version=$(cat "$root/VERSION")
 coverage_min=${COVERAGE_MIN:-90}
 
-# Both end up in paths that get removed and rebuilt, so an empty or odd value stops here.
-for value in "$app_name" "$version"; do
+# In paths that get removed and rebuilt, the ID in the installer's registry key: an odd value stops here.
+for value in "$app_name" "$bundle_id" "$version"; do
     [[ $value =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || {
-        echo "APP_NAME in app.env or VERSION is empty or not a plain name: \"$value\"" >&2
+        echo "APP_NAME or BUNDLE_ID in app.env or VERSION is empty or not a plain name: \"$value\"" >&2
         exit 1
     }
 done
 
 if [ -z "${SUBITO_WIN_SHELL:-}" ]; then
     exec env SUBITO_WIN_SHELL=1 nix shell "$nixpkgs#pkgsCross.mingwW64.stdenv.cc" "$nixpkgs#cmake" "$nixpkgs#ninja" \
-        "$nixpkgs#_7zz" "$nixpkgs#clang-tools" --command bash "$0" "$@"
+        "$nixpkgs#_7zz" "$nixpkgs#clang-tools" "$nixpkgs#nsis" --command bash "$0" "$@"
 fi
 
 qt_version=6.10.3
@@ -237,9 +239,9 @@ build_tests() {
 # Every DLL any binary imports is in the folder or ships with Windows (vulkan-1.dll comes with the GPU driver).
 check_imports() {
     local dest=$1 imports dll missing=0
-    local windows_dlls="advapi32 authz avicap32 avrt bcrypt bcryptprimitives comdlg32 crypt32 d2d1 d3d11 d3d9 dnsapi dwmapi
-dwrite dxgi gdi32 imagehlp imm32 iphlpapi kernel32 mpr msvcrt ncrypt netapi32 normaliz ntdll ole32 oleaut32 opengl32 secur32
-setupapi shcore shell32 shlwapi user32 userenv uxtheme version vulkan-1 winhttp winmm wldap32 ws2_32 wtsapi32"
+    local windows_dlls="advapi32 authz avicap32 avrt bcrypt bcryptprimitives comctl32 comdlg32 crypt32 d2d1 d3d11 d3d9 dnsapi
+dwmapi dwrite dxgi gdi32 imagehlp imm32 iphlpapi kernel32 mpr msvcrt ncrypt netapi32 normaliz ntdll ole32 oleaut32 opengl32
+secur32 setupapi shcore shell32 shlwapi user32 userenv uxtheme version vulkan-1 winhttp winmm wldap32 ws2_32 wtsapi32"
     imports=$(find "$dest" \( -name '*.exe' -o -name '*.dll' \) -exec x86_64-w64-mingw32-objdump -p {} \; |
         sed -n 's/^[[:space:]]*DLL Name: //p' | sort -uf)
     for dll in $imports; do
@@ -262,6 +264,34 @@ make_zip() {
     echo "zip: $zip ($(du -h "$zip" | cut -f1))"
 }
 
+# --- win-setup: the NSIS installer of the same folder (installer/subito.nsi) ---
+make_setup() {
+    build_app
+    local stage="$out/$app_name" files="$out/setup/installed-files.txt"
+    local setup="$root/build/$app_name-$version-windows-x64-setup.exe"
+    rm -rf "$out/setup" "$setup"
+    mkdir -p "$out/setup"
+    # What an upgrade and the uninstaller delete: each file, then each folder after its contents.
+    (cd "$stage" && find . -type f | LC_ALL=C sort && find . -mindepth 1 -type d | LC_ALL=C sort -r | sed 's|$|/|') |
+        sed 's|^\./||; s|/|\\|g' >"$files"
+    # The installer reads the list in the ANSI code page, and its Delete takes * and ? as wildcards.
+    if LC_ALL=C grep -n -E '[^ -~]|[*?]' "$files" >&2; then
+        echo "a name the installer's file list cannot carry (above), in $stage" >&2
+        exit 1
+    fi
+    makensis -V2 -WX -INPUTCHARSET UTF8 -DAPP_NAME="$app_name" -DBUNDLE_ID="$bundle_id" -DUPDATE_REPO="$update_repo" \
+        -DVERSION="$version" -DSTAGE="$stage" -DFILES="$files" -DOUTFILE="$setup" "$here/installer/subito.nsi"
+    # The NSIS stub is 32-bit x86; it imports only Windows DLLs.
+    x86_64-w64-mingw32-objdump -f "$setup" | grep -q 'file format pei-i386' || {
+        echo "$setup is not a 32-bit Windows executable" >&2
+        exit 1
+    }
+    mkdir -p "$out/setup/check"
+    ln -f "$setup" "$out/setup/check/"
+    check_imports "$out/setup/check"
+    echo "setup: $setup ($(du -h "$setup" | cut -f1))"
+}
+
 # --- win-tests-zip: the core's tests for a Windows PC (hardware run 2), apart from the operator's zip ---
 make_tests_zip() {
     build_tests
@@ -281,10 +311,11 @@ test) run_test ;;
 run) run_native ;;
 app) build_app ;;
 zip) make_zip ;;
+setup) make_setup ;;
 tests) build_tests ;;
 tests-zip) make_tests_zip ;;
 *)
-    echo "usage: $0 lint | test | run | app | zip | tests | tests-zip" >&2
+    echo "usage: $0 lint | test | run | app | zip | setup | tests | tests-zip" >&2
     exit 64
     ;;
 esac
