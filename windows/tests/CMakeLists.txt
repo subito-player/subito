@@ -6,6 +6,12 @@ target_compile_definitions(tst_app PRIVATE SUBITO_ROOT="${repo_root}" SUBITO_APP
 add_dependencies(tst_app app)
 add_test(NAME tst_app COMMAND tst_app)
 
+# The editor: model edits, autosave against the document vectors, and its text fields (offscreen widgets).
+add_executable(tst_editor tst_editor.cpp)
+target_link_libraries(tst_editor PRIVATE appcore Qt6::Test)
+target_compile_definitions(tst_editor PRIVATE SUBITO_ROOT="${repo_root}")
+add_test(NAME tst_editor COMMAND tst_editor)
+
 add_executable(tst_vectors tst_vectors.cpp)
 target_link_libraries(tst_vectors PRIVATE core Qt6::Test)
 target_compile_definitions(tst_vectors PRIVATE SUBITO_VECTORS="${repo_root}/Tests/vectors")

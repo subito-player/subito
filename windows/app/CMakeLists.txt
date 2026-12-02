@@ -26,8 +26,9 @@ if(WIN32)
     target_link_libraries(engine PUBLIC dwmapi ole32)
 endif()
 
-# The show model and what it reads (keys, settings, displays, strings), shared by the app and tst_app.
-add_library(appcore STATIC appmodel.cpp displays.cpp keyinput.cpp settings.cpp strings.cpp)
+# The show model and what it reads (keys, settings, displays, strings) and the editor, shared by the app and tests.
+add_library(appcore STATIC appmodel.cpp displays.cpp keyinput.cpp settings.cpp strings.cpp
+    editmode.cpp editlist.cpp editorpanel.cpp inspector.cpp)
 target_link_libraries(appcore PUBLIC engine)
 
 add_executable(app WIN32 main.cpp controlwindow.cpp drill.cpp drillwindow.cpp options.cpp)

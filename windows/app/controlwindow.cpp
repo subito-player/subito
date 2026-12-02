@@ -2,6 +2,8 @@
 
 #include "appinfo.h"
 #include "displays.h"
+#include "editlist.h"
+#include "editorpanel.h"
 #include "engine/engine.h"
 #include "engine/outputwindow.h"
 #include "engine/previewwidget.h"
@@ -52,6 +54,7 @@ const QColor go(0x1F, 0x7A, 0x33);
 const QColor goLine(0x34, 0xA8, 0x53);
 const QColor goKey(0xC9, 0xF0, 0xD2);
 const QColor confirm(0x2D, 0x5F, 0xD8);
+const QColor unlocked(0xE8, 0x71, 0x0A);
 const QColor blackLine(0x77, 0x77, 0x77);
 } // namespace Palette
 
@@ -210,12 +213,15 @@ public:
         bool on = false;
         QPixmap thumbnail;
         QString loop;
+        // Picked in edit mode for the inspector.
+        bool selected = false;
 
         bool operator==(const Look &other) const
         {
             return filled == other.filled && name == other.name && key == other.key && tag == other.tag &&
                    own == other.own && broken == other.broken && on == other.on &&
-                   thumbnail.cacheKey() == other.thumbnail.cacheKey() && loop == other.loop;
+                   thumbnail.cacheKey() == other.thumbnail.cacheKey() && loop == other.loop &&
+                   selected == other.selected;
         }
     };
 
@@ -250,6 +256,12 @@ protected:
         painter.setBrush(m_look.filled ? (isDown() ? Palette::raise.lighter(130) : Palette::raise)
                                        : QColor(Qt::transparent));
         painter.drawRoundedRect(QRectF(rect()).adjusted(width / 2, width / 2, -width / 2, -width / 2), 7, 7);
+        if (m_look.selected) {
+            const double inset = m_look.on ? 4 : 1;
+            painter.setPen(QPen(Palette::confirm, 2));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRoundedRect(QRectF(rect()).adjusted(inset, inset, -inset, -inset), 7, 7);
+        }
         const QRect inner = rect().adjusted(6, 6, -6, -6);
         const QFont nameFont = uiFont(13, QFont::DemiBold);
         const QFont keyFont = uiFont(12, QFont::Normal, true);
@@ -551,6 +563,7 @@ ControlWindow::ControlWindow(AppModel *model, DisplayWatcher *watcher, QWidget *
     auto *body = new QHBoxLayout;
     body->setSpacing(0);
     body->addWidget(buildList(), 3);
+    m_editorPanel->attachLock(m_modeBanner);
     auto *divider = new QWidget(this);
     divider->setFixedWidth(1);
     applyStyle(divider, QString("background:%1;").arg(Palette::line.name()));
@@ -666,7 +679,10 @@ QWidget *ControlWindow::buildList()
     styleChip(m_open, false);
     connect(m_open, &QPushButton::clicked, this, &ControlWindow::chooseShow);
     header->addWidget(m_open);
-    header->addStretch();
+    m_editorPanel = new EditorPanel(
+        m_model, this, [this](bool rehearsalOnly, const auto &dialog) { return pickFiles(rehearsalOnly, dialog); },
+        panel);
+    m_editorPanel->fillHeader(header);
     column->addWidget(m_listHeader);
     m_scroll = new QScrollArea(panel);
     m_scroll->setFrameShape(QFrame::NoFrame);
@@ -676,7 +692,9 @@ QWidget *ControlWindow::buildList()
     m_list = new CueListView(m_scroll);
     m_list->onArm = [this](int index) { m_model->armIndex(index); };
     m_scroll->setWidget(m_list);
+    new DropTarget(m_model, m_scroll->viewport());
     column->addWidget(m_scroll, 1);
+    column->addWidget(m_editorPanel, 1);
     return panel;
 }
 
@@ -897,6 +915,24 @@ void ControlWindow::chooseShow()
     m_model->open(isVideo(path) ? paths::folder(paths::internal(path)) : path);
 }
 
+QStringList ControlWindow::pickFiles(bool rehearsalOnly, const std::function<QStringList()> &dialog)
+{
+    const ShowState &state = m_model->state();
+    if (m_picking || !(rehearsalOnly ? state.mode() == Mode::rehearsal : state.canEdit()))
+        return {};
+    // A name typed just before the pick is saved first, whatever opened the picker.
+    m_editorPanel->endTyping();
+    m_model->editor().commitDrafts();
+    m_picking = true;
+    m_model->setFilePickerOpen(true);
+    const QStringList picked = dialog();
+    m_picking = false;
+    m_model->setFilePickerOpen(false);
+    activateWindow();
+    m_model->setFocusLost(!isActiveWindow());
+    return picked;
+}
+
 // Every 0.5 s: the output stays on top and the pointer on the control screen.
 void ControlWindow::tick()
 {
@@ -937,6 +973,7 @@ void ControlWindow::refresh()
     refreshPreviews(s);
     refreshButtons(s);
     refreshStatus(s);
+    m_editorPanel->refresh(s);
 }
 
 void ControlWindow::refreshTopBar(const Texts &s)
@@ -977,7 +1014,10 @@ void ControlWindow::refreshTopBar(const Texts &s)
     styleChip(m_hungarian, m_model->lang() == Lang::hu);
     styleChip(m_english, m_model->lang() == Lang::en);
     m_modeBanner->setVisible(mode == Mode::concert);
-    setText(m_modeBanner, s.concertBanner());
+    setText(m_modeBanner, state.editUnlocked() ? s.unlockedBanner() : s.concertBanner());
+    applyStyle(
+        m_modeBanner,
+        QString("background:%1; color:white;").arg((state.editUnlocked() ? Palette::unlocked : Palette::live).name()));
 }
 
 void ControlWindow::refreshBanner(const Texts &s)
@@ -993,6 +1033,15 @@ void ControlWindow::refreshBanner(const Texts &s)
             break;
         case Banner::Kind::filePicker:
             text = s.filePicker();
+            break;
+        case Banner::Kind::typing:
+            text = s.typing();
+            break;
+        case Banner::Kind::confirmDelete:
+            text = s.confirmDelete(m_model->editor().name(banner->place, s));
+            break;
+        case Banner::Kind::confirmEmpty:
+            text = s.confirmEmpty(s.picture(banner->picture));
             break;
         case Banner::Kind::confirmOutput: {
             QString name = s.automatic();
@@ -1141,7 +1190,9 @@ void ControlWindow::refreshPreviews(const Texts &s)
         }
     }
     m_list->set(lines, placeholder);
-    m_listHeader->setVisible(state.mode() == Mode::rehearsal);
+    m_scroll->setVisible(!m_model->editor().editing());
+    m_listHeader->setVisible(m_editorPanel->headerShown());
+    m_open->setVisible(state.mode() == Mode::rehearsal);
     m_open->setText(s.open());
     // Only when they move, and only as far as needed, so the list never jumps while the operator scrolls.
     const std::pair<std::optional<int>, std::optional<int>> roles{state.liveIndex(), state.armedIndex()};
@@ -1172,8 +1223,9 @@ void ControlWindow::refreshButtons(const Texts &s)
         look.key = keyText(s, map, Command::toggleCover(Cover::logo(number)));
         look.on = state.cover() == Cover::logo(number);
         look.filled = picture.has_value();
+        look.selected = m_model->editor().selectedPicture() == number;
         if (!picture) {
-            look.name = s.emptySlot();
+            look.name = m_model->editor().editing() ? s.addPicture() : s.emptySlot();
             m_pictures[number - 1]->set(look);
             continue;
         }

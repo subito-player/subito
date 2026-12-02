@@ -74,6 +74,9 @@ struct Cue
 namespace ShowLoader {
 
 inline const QStringList playableExtensions = {"mp4", "mov", "m4v"};
+// Listed in a folder import so preflight marks them red and the converter can offer an MP4.
+inline const QStringList convertibleExtensions = {"mkv", "webm", "avi", "wmv", "flv",
+                                                  "mpg", "mpeg", "ts",  "mts", "m2ts"};
 
 QString resolve(const QString &path, const QString &file);
 QString relativePath(const QString &target, const QString &file);

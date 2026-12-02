@@ -245,8 +245,10 @@ bool AppModel::keyPress(const KeyPress &press)
 
 void AppModel::send(const Command &command, const std::optional<KeyChord> &chord)
 {
-    if (!isEngineEvent(command))
+    if (!isEngineEvent(command)) {
         m_outputPending.reset();
+        m_editor.cancelPending();
+    }
     if (chord) {
         m_lastKey = LastKey{*chord, {KeyResult::Kind::command, command}};
         logLine("key " + chord->name() + " -> " + commandText(command));
@@ -303,6 +305,7 @@ void AppModel::run(const Effects &effects, const QString &label)
     tick();
     if (std::any_of(effects.begin(), effects.end(),
                     [](const Effect &effect) { return effect.kind == Effect::Kind::quit; })) {
+        m_editor.commitDrafts();
         m_quitConfirmed = true;
         logLine("quit confirmed");
         emit quit();
@@ -328,6 +331,7 @@ void AppModel::tick()
         m_notice.reset();
     if (m_outputPending && now >= m_outputPendingUntil)
         m_outputPending.reset();
+    m_editor.tick(now);
     const Base &base = m_state.base();
     m_breakCountdown =
         base.kind == Base::Kind::breakScreen ? ::breakCountdown(base.item, base.startedAt, now) : std::nullopt;
@@ -354,13 +358,15 @@ void AppModel::confirmQuitByClick()
 
 void AppModel::requestMode(Mode mode)
 {
+    m_editor.commitDrafts();
     send(Command::requestMode(mode));
 }
 
-// No editor yet, so a click is always the picture's cover key.
+// Edit mode selects; without a numpad the click is the only way to show a slot, so the status line says so.
 void AppModel::clickPicture(int number)
 {
-    send(Command::toggleCover(Cover::logo(number)));
+    if (!m_editor.clickPicture(number))
+        send(Command::toggleCover(Cover::logo(number)));
 }
 
 void AppModel::armIndex(int index)
@@ -431,12 +437,22 @@ void AppModel::pickOutput(const OutputChoice &choice)
 
 bool AppModel::open(const QString &path)
 {
+    // Against the show they were typed for, before it goes.
+    m_editor.commitDrafts();
     removeProblems(Problem::Kind::show);
     const QString full = paths::clean(paths::internal(QFileInfo(paths::internal(path)).absoluteFilePath()));
     Problem problem{Problem::Kind::show, paths::fileName(full)};
     try {
         ShowDocument document = ShowDocument::load(full);
         m_document = std::move(document);
+        // slots.json belongs to no show, so its failed save outlives an Open.
+        m_problems.erase(std::remove_if(m_problems.begin(), m_problems.end(),
+                                        [](const Problem &problem) {
+                                            return problem.kind == Problem::Kind::save &&
+                                                   problem.file != SlotSet::fileName;
+                                        }),
+                         m_problems.end());
+        m_editor.reset();
         m_loadErrors.clear();
         refreshPictures(true);
         logLine("open " + m_document->url());
@@ -524,8 +540,20 @@ std::optional<Banner> AppModel::banner() const
         return Banner{Banner::Kind::confirm, {}, *m_pending};
     if (m_filePickerOpen)
         return Banner{Banner::Kind::filePicker};
+    if (m_editor.typing())
+        return Banner{Banner::Kind::typing};
     if (m_outputPending)
         return Banner{Banner::Kind::confirmOutput, *m_outputPending};
+    if (const std::optional<Place> &place = m_editor.deletePending()) {
+        Banner shown{Banner::Kind::confirmDelete};
+        shown.place = *place;
+        return shown;
+    }
+    if (const std::optional<int> picture = m_editor.emptyPending()) {
+        Banner shown{Banner::Kind::confirmEmpty};
+        shown.picture = *picture;
+        return shown;
+    }
     if (m_pending)
         return Banner{Banner::Kind::confirm, {}, *m_pending};
     if (m_output && !m_output->attached)
@@ -547,6 +575,8 @@ std::vector<StatusPart> AppModel::status() const
         if (m_notice->kind != Notice::Kind::confirmQuitClick && m_pending == m_notice && !onBanner)
             return {{s.notice(*m_notice), Tone::warn}};
     }
+    if (const std::optional<EditNotice> &notice = m_editor.notice())
+        return {{s.editNotice(*notice), Tone::warn}};
     const auto cueName = [&](const QString &file) {
         const std::optional<Cue> found = cue(file);
         return found ? s.title(*found) : paths::fileName(file);
@@ -607,10 +637,11 @@ void AppModel::refreshShowable()
 
 void AppModel::syncMode()
 {
-    if (m_state.mode() == m_appliedMode)
-        return;
-    m_appliedMode = m_state.mode();
-    logLine("mode " + modeName(m_appliedMode));
+    if (m_state.mode() != m_appliedMode) {
+        m_appliedMode = m_state.mode();
+        logLine("mode " + modeName(m_appliedMode));
+    }
+    m_editor.sync();
 }
 
 void AppModel::removeProblems(Problem::Kind kind)

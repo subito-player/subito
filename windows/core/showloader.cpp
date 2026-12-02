@@ -142,9 +142,6 @@ Movie movieFromFolder(const QString &folder)
         throw ShowError{ShowError::Kind::fileMissing, folder};
     const QStringList names =
         QDir(found).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
-    // Listed so preflight marks them red and the converter can offer an MP4.
-    static const QStringList convertibleExtensions = {"mkv", "webm", "avi", "wmv", "flv",
-                                                      "mpg", "mpeg", "ts",  "mts", "m2ts"};
     const auto kind = [](const QString &name) { return paths::extension(name).toLower(); };
     const auto stem = [](const QString &name) { return paths::stem(name).normalized(QString::NormalizationForm_C); };
     // A converted copy takes its source's place.

@@ -5,8 +5,10 @@
 
 #include <QPixmap>
 #include <QPointer>
+#include <QStringList>
 #include <QTimer>
 #include <QWidget>
+#include <functional>
 #include <map>
 #include <optional>
 #include <utility>
@@ -14,6 +16,7 @@
 
 class CueListView;
 class DisplayWatcher;
+class EditorPanel;
 class Engine;
 class KeyButton;
 class OutputWindow;
@@ -28,7 +31,7 @@ class QScrollArea;
 class QSlider;
 class QWidget;
 
-// Layout A without the editor: top bar, cue list, LIVE and NEXT, progress, both button rows, status line.
+// Layout A: top bar, cue list or the editor, LIVE and NEXT, progress, both button rows, status line.
 class ControlWindow : public QWidget
 {
     Q_OBJECT
@@ -67,6 +70,8 @@ private:
     void refreshChips(const Texts &s);
     void languageChanged();
     void chooseShow();
+    // The file pickers are the only modal windows: rehearsal, or editing where allowed; the banner says so.
+    QStringList pickFiles(bool rehearsalOnly, const std::function<QStringList()> &dialog);
     void tick();
     std::optional<Compositor::Layer> nextLayer() const;
 
@@ -92,6 +97,7 @@ private:
     QWidget *m_listHeader = nullptr;
     QScrollArea *m_scroll = nullptr;
     CueListView *m_list = nullptr;
+    EditorPanel *m_editorPanel = nullptr;
     QLabel *m_liveLabel = nullptr;
     QLabel *m_nextLabel = nullptr;
     QLabel *m_liveBrief = nullptr;

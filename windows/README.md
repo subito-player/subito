@@ -5,7 +5,7 @@ Built and tested on the Mac; nothing is installed system-wide. So far: `Subito.e
 state, key map, show files and path rules (W2b), its editor model, pictures and default set, folder import, crash
 recovery, display roles and the small helpers (W2c), the playback engine and the output window, and `--drill` for
 hardware run 1 (`HARDWARE-RUN-1.md`) (W1), the playing app: keys, covers, break screen, modes, quit, single
-instance, display roles and the control window without the editor (W3).
+instance, display roles and the control window (W3), the editor and the picture inspector (W5).
 
 ## Build (on the Mac)
 
@@ -113,7 +113,12 @@ clang-format can fail `win-lint` until the sources are reformatted).
     `ShowState` to the `Player`, notices, banners, the status line, pictures merged from the default set and the
     concert, output display pick), `keyinput` (the Windows key rules below), `settings` (`settings.json`),
     `displays` (screens to the core's `DisplayRoles`, the watcher that places the output), `controlwindow` (layout
-    A without the editor), `strings` (`Texts`: the Hungarian and English table of `Strings.swift`).
+    A), `strings` (`Texts`: the Hungarian and English table of `Strings.swift`).
+  - The editor (W5), `AppModel.swift`'s edit mode: `editmode` (the model side, a friend of `AppModel`: edit mode,
+    selection, press-twice delete and empty, drafts, drops, autosave through `ShowDocument` and `SlotSet`),
+    `editlist` (the cue list while editing, and `DropTarget` for Explorer files on the playing list), `editorpanel`
+    (header buttons, add bar, item inspector, the Unlock and Lock button, `EditField`), `inspector` (the picture
+    inspector), `editstyle` (the control window's colours for these files).
   - The W1 harness, now only `--drill`: `drillwindow` (clips from a folder, a movie or the sample concert, read by
     the core loader and never written; Enter, Up, Down, Space, B, L, Shift+L, Left, Right, Alt+Left, Alt+Right, Home,
     Ctrl+Q twice), `drill` (the hardware run 1 steps; `Subito.exe --drill --list` prints them without opening
@@ -122,10 +127,10 @@ clang-format can fail `win-lint` until the sources are reformatted).
     refuses is dropped with a warning in the log). Logs next to the exe until W4: `Subito.log` and one mpv log per
     clip player.
 - Settings in `%APPDATA%\Subito\` (`settings.json`: language and output pick; `keymap.json`, written with the default
-  keys on first launch; `slots.json`, read only until the editor in W5). One instance: the named mutex
-  `Local\<BUNDLE_ID>`, taken before any window or file. The control window exists and is marked before the engine
-  starts; a second launch looks for it for up to 2 s, brings it to the front and exits (when it finds nothing it
-  says so and writes a line to the log).
+  keys on first launch; `slots.json`, written only by a picture change for Every concert, which first moves a broken
+  file aside). One instance: the named mutex `Local\<BUNDLE_ID>`, taken before any window or file. The control
+  window exists and is marked before the engine starts; a second launch looks for it for up to 2 s, brings it to the
+  front and exits (when it finds nothing it says so and writes a line to the log).
 - Keys (`keyinput`): Alt is Opt; Ctrl matches a chord written with Ctrl or with Cmd; two `keymap.json` entries that
   are one key after that (`Cmd+X` and `Ctrl+X`, whatever their actions) are reported like a broken map and the
   default keys work; AltGr (right Alt with the fake left Ctrl) and a held Windows key never make a chord, so Win+B
@@ -141,7 +146,16 @@ clang-format can fail `win-lint` until the sources are reformatted).
   Ctrl+Alt+D shows "Advanced view" as the last key, the view itself comes in W6; every launch starts in rehearsal
   until W4's state file; a Windows Duplicate (clone) display is one screen to Qt, so mirroring is not reported until
   W4's system probe; logout and shutdown never count as a quit press (the Mac app treats them as one).
-- `tests/`: QtTest programs, one per area, run by `ctest` in the native build.
+- W5 differs from the Mac app, on purpose: rows move by the list's own mouse tracking, not a system drag, because
+  Windows runs a drag in a modal loop during which the show keys would not reach the app; + Movie picks a
+  `.movie.json` or any clip of a clip folder, as Open does; a text field takes every key until Enter or Esc, Ctrl+Q
+  and Alt+F4 included; + Clip and drops take MP4, MOV, M4V and the formats a folder import lists (MKV, WebM, AVI and
+  the like, which libmpv plays), the Mac any movie type; the picture picker offers the image formats Qt decodes here;
+  a `slots.json` that exists but cannot be opened (in use, no permission) is never moved aside: the picture change is
+  refused and the status line says so (the Mac treats it as broken), and a broken one moved aside is named there.
+- `tests/`: QtTest programs, one per area, run by `ctest` in the native build. `tst_editor` runs on the offscreen
+  platform with real widgets: Enter, the arrows and Space typed in a field never reach the show, and every
+  autosave case of `document.json` saved through the editor equals the Mac's bytes (`git diff --no-index` too).
 
 ## Wine
 
