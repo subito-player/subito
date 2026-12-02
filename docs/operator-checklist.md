@@ -40,7 +40,7 @@ Print this page. Hungarian first, English below each line. (Draft translation: o
 | B | Fekete takarás be/ki (a klip fut tovább) / Black cover on/off (clip keeps running) |
 | L | Logó takarás be/ki / Logo cover on/off |
 | Szóköz / Space | Lejátszás / szünet / Play / pause |
-| ← → | 5 mp tekerés / Seek 5 s |
+| ← → | 5 mp tekerés; próbán a klip elején a ← az előző klip tervezett vége előtt folytatja (ha ugyanabból a filmből való és van tervezett vége) / Seek 5 s; in rehearsal ← before 0:00 continues just before the previous clip's planned end (if it is from the same movie and has a planned end) |
 | ↑ ↓ | Előző / következő előkészítése / Arm previous / next |
 
 ## Ha baj van / If something goes wrong

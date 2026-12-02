@@ -33,6 +33,10 @@ time. Note every surprise in the log at the bottom; it drives v0.2.
    10. LIVE preview: while a clip runs, press B, L, Shift+L (the loop) and numpad 1, each on and off. LIVE matches the
        projector every time, the logo fade and the moving loop included; the TAKARVA tag says "fut" (running) and the
        timers keep counting.
+   11. Back across clips: rehearsal mode, GO a clip whose previous clip (same movie) has a planned end well over 5 s,
+       press Left within its first 5 s. The previous clip continues just before its planned end, no black frame and no
+       frame 0 in between; NEXT shows the clip it came from. Otherwise Left stops at 0:00: concert mode, the same press;
+       the first clip of a movie.
 4. Load the real show (Open in the top bar, then the clip folder or the concert file). Preflight line is green;
    click it for the list, tick the manual checks.
 5. Editor (rehearsal mode): Szerkesztés, check the clip order, set planned end and tail on one clip (markers move),

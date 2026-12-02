@@ -134,3 +134,13 @@ end with one newline; agents never commit or launch the app; `make lint test app
 3. [x] **Docs**: `design.md` Behaviour and Control window, `rehearsal-test.md` check.
 4. [x] **On screen** (owner, 2026-11-11): B, L (a looping video) and an image slot during a clip; LIVE matched the
    projector.
+
+## Back across clips (started 2026-12-02, branch `seek-back-across`)
+
+1. [x] **Core** (`ShowState`): `handle(_:now:livePosition:)`; a rehearsal Left past 0:00 arms the previous clip (same
+   movie, with a planned end) parked at planned end minus the leftover, swaps on its parked-frame ready without touching
+   the cover, then arms the clip it came from. Seeks while pending move the landing; an arm, edit or mode change
+   cancels. Tests: the swap, floor 0, paused, cover kept, pending seeks, the cancels, and each case that stops at 0:00.
+2. [x] **App** (`AppModel.send`): passes the live clip's position from the engine.
+3. [x] **Docs**: `design.md` Keys and Behaviour, `operator-checklist.md`, `rehearsal-test.md` check.
+4. [ ] **On screen** (owner): `rehearsal-test.md` "Back across clips" on the projector.

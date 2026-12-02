@@ -6,9 +6,9 @@ import Testing
 private let t0 = Date(timeIntervalSinceReferenceDate: 0)
 private let breakItem = BreakItem(minutes: 20, countdown: true, text: "Szünet")
 
-private func clipCue(_ number: Int, movie: Int?) -> Cue {
+private func clipCue(_ number: Int, movie: Int?, plannedEnd: Double? = nil) -> Cue {
     let url = URL(fileURLWithPath: "/show/m\(movie ?? -1)/\(number).mp4")
-    return Cue(kind: .clip(Clip(file: "c.mp4", number: number), url), movieIndex: movie)
+    return Cue(kind: .clip(Clip(file: "c.mp4", number: number, plannedEndS: plannedEnd), url), movieIndex: movie)
 }
 
 private func url(_ cue: Cue) -> URL {
@@ -27,10 +27,21 @@ private let show: [Cue] = [
     Cue(kind: .logo(2), movieIndex: nil),
 ]
 
+private let movie: [Cue] = [
+    clipCue(0, movie: 0, plannedEnd: 30),
+    Cue(kind: .black, movieIndex: 0),
+    clipCue(1, movie: 0, plannedEnd: 20),
+    clipCue(2, movie: 0, plannedEnd: 100),
+    clipCue(3, movie: 0),
+    clipCue(4, movie: 0),
+]
+
 extension ShowState {
     @discardableResult
-    fileprivate mutating func send(_ command: Command, at seconds: Double = 0) -> [Effect] {
-        handle(command, now: t0 + seconds)
+    fileprivate mutating func send(
+        _ command: Command, at seconds: Double = 0, livePosition: Double? = nil
+    ) -> [Effect] {
+        handle(command, now: t0 + seconds, livePosition: livePosition)
     }
 
     @discardableResult
@@ -48,6 +59,14 @@ extension ShowState {
         var state = loaded()
         state.send(.arm(index: 1))
         state.ready(.a, 1)
+        state.send(.go)
+        return state
+    }
+
+    fileprivate static func liveOnA(_ index: Int, of cues: [Cue] = movie) -> ShowState {
+        var state = loaded(cues)
+        state.send(.arm(index: index))
+        state.ready(.a, index)
         state.send(.go)
         return state
     }
@@ -312,6 +331,130 @@ extension ShowState {
         #expect(state.send(.playPause) == [])
         state.send(.seekLive(by: -5))
         #expect(state.send(.playPause) == [.play(.a)])
+    }
+}
+
+@Suite struct CrossBackTests {
+    @Test func rehearsalLeftPastZeroContinuesBeforeThePreviousPlannedEnd() {
+        var state = ShowState.liveOnA(4)
+        #expect(state.send(.seekLive(by: -5), livePosition: 2) == [.load(.b, url(movie[3]), at: 0)])
+        #expect(state.base == .clip(.a))
+        #expect(state.ready(.b, 3, duration: 120) == [.seekTo(.b, 97)])
+        #expect(state.base == .clip(.a))
+        #expect(
+            state.ready(.b, 3, duration: 120) == [
+                .show(.clip(.b)), .play(.b), .pause(.a), .load(.a, url(movie[4]), at: 0),
+            ])
+        #expect(state.liveIndex == 3)
+        #expect(state.base == .clip(.b))
+        #expect(state.livePlaying)
+        #expect(state.armedIndex == 4)
+    }
+
+    @Test func concertLeftStopsAtZero() {
+        var state = ShowState.liveOnA(4)
+        state.restoreMode(.concert)
+        let before = state
+        #expect(state.send(.seekLive(by: -5), livePosition: 2) == [.seekBy(.a, -5)])
+        #expect(state == before)
+    }
+
+    @Test(arguments: [Cue.Kind.black, .logo(1), .breakScreen(breakItem)])
+    func leftAfterAnItemThatIsNoClipStopsAtZero(previous: Cue.Kind) {
+        var state = ShowState.liveOnA(1, of: [Cue(kind: previous, movieIndex: 0), movie[2]])
+        let before = state
+        #expect(state.send(.seekLive(by: -5), livePosition: 2) == [.seekBy(.a, -5)])
+        #expect(state == before)
+    }
+
+    // No planned end before, first cue, a step that stays in the clip, an unknown position.
+    @Test(arguments: [(5, 2), (0, 2), (4, 10), (4, nil)] as [(Int, Double?)])
+    func otherwiseLeftStopsAtZero(live: Int, position: Double?) {
+        var state = ShowState.liveOnA(live)
+        let before = state
+        #expect(state.send(.seekLive(by: -5), livePosition: position) == [.seekBy(.a, -5)])
+        #expect(state == before)
+    }
+
+    @Test func leftOnTheFirstClipOfAMovieStopsAtZero() {
+        let cues = [clipCue(5, movie: 0, plannedEnd: 100), clipCue(0, movie: 1)]
+        var state = ShowState.liveOnA(1, of: cues)
+        let before = state
+        #expect(state.send(.seekLive(by: -5), livePosition: 2) == [.seekBy(.a, -5)])
+        #expect(state == before)
+    }
+
+    @Test func aStepLongerThanThePlannedEndLandsAtZero() {
+        var state = ShowState.liveOnA(3)
+        #expect(state.send(.seekLive(by: -30), livePosition: 2) == [.load(.b, url(movie[2]), at: 0)])
+        #expect(
+            state.ready(.b, 2) == [.show(.clip(.b)), .play(.b), .pause(.a), .load(.a, url(movie[3]), at: 0)])
+        #expect(state.liveIndex == 2)
+    }
+
+    @Test func aPausedClipCrossesPaused() {
+        var state = ShowState.liveOnA(4)
+        state.send(.playPause)
+        state.send(.seekLive(by: -5), livePosition: 2)
+        state.ready(.b, 3)
+        #expect(state.ready(.b, 3) == [.show(.clip(.b)), .pause(.a), .load(.a, url(movie[4]), at: 0)])
+        #expect(!state.livePlaying)
+    }
+
+    @Test func theCoverStays() {
+        var state = ShowState.liveOnA(4)
+        state.send(.toggleCover(.logo(1)))
+        state.send(.seekLive(by: -5), livePosition: 2)
+        state.ready(.b, 3)
+        #expect(
+            state.ready(.b, 3) == [.show(.clip(.b)), .play(.b), .pause(.a), .load(.a, url(movie[4]), at: 0)])
+        #expect(state.cover == .logo(1))
+    }
+
+    @Test func seeksWhilePendingMoveTheLanding() {
+        var state = ShowState.liveOnA(4)
+        state.send(.seekLive(by: -5), livePosition: 2)
+        #expect(state.send(.seekLive(by: -5), livePosition: 1.5) == [])
+        #expect(state.ready(.b, 3) == [.seekTo(.b, 92)])
+        #expect(state.send(.seekLive(by: -5), livePosition: 1.5) == [.seekTo(.b, 87)])
+        #expect(state.send(.seekLive(by: 30), livePosition: 1.5) == [.seekTo(.b, 99.5)])
+        #expect(state.ready(.b, 3).first == .show(.clip(.b)))
+        #expect(state.liveIndex == 3)
+    }
+
+    @Test func armingWhilePendingCancelsTheCrossing() {
+        var state = ShowState.liveOnA(4)
+        state.send(.seekLive(by: -5), livePosition: 2)
+        #expect(state.send(.armNext) == [.load(.b, url(movie[4]), at: 0)])
+        #expect(state.ready(.b, 4) == [])
+        #expect(state.liveIndex == 4)
+        #expect(state.base == .clip(.a))
+        #expect(state.send(.seekLive(by: -5), livePosition: 10) == [.seekBy(.a, -5)])
+    }
+
+    @Test func anEditWhilePendingCancelsTheCrossing() {
+        var state = ShowState.liveOnA(4)
+        state.send(.seekLive(by: -5), livePosition: 2)
+        var cues = movie
+        cues[3] = clipCue(2, movie: 0, plannedEnd: 50)
+        #expect(state.applyEdit(cues: cues, indexMap: movie.indices.map { $0 }) == [])
+        state.ready(.b, 3)
+        #expect(state.ready(.b, 3) == [])
+        #expect(state.liveIndex == 4)
+        #expect(state.base == .clip(.a))
+    }
+
+    @Test func aModeChangeWhilePendingCancelsTheCrossing() {
+        var state = ShowState.liveOnA(4)
+        state.send(.seekLive(by: -5), livePosition: 2)
+        state.send(.requestMode(.concert))
+        state.send(.requestMode(.concert))
+        #expect(state.mode == .concert)
+        state.ready(.b, 3)
+        #expect(state.ready(.b, 3) == [])
+        #expect(state.liveIndex == 4)
+        #expect(state.base == .clip(.a))
+        #expect(state.send(.seekLive(by: -5), livePosition: 2) == [.seekBy(.a, -5)])
     }
 }
 

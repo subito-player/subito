@@ -108,6 +108,8 @@ public struct ShowState: Equatable, Sendable {
     private var pendingUntil: Date?
     private var armedDuration: Double?
     private var liveAtEnd = false
+    // A rehearsal Left past 0:00 armed the previous clip; it goes live once its parked frame is ready.
+    private var crossing = false
 
     public init(cues: [Cue] = []) {
         self.cues = cues
@@ -159,6 +161,8 @@ public struct ShowState: Equatable, Sendable {
         }
         let armedURL = armedClip?.url
         let wasEmpty = cues.isEmpty
+        // The edit may have moved the previous clip or its planned end, so a pending crossing no longer holds.
+        crossing = false
         cues = new
         liveIndex = liveIndex.flatMap(map)
         guard let old = armedIndex else {
@@ -174,7 +178,7 @@ public struct ShowState: Equatable, Sendable {
         return armedClip?.url == armedURL ? [] : arm(index)
     }
 
-    public mutating func handle(_ command: Command, now: Date) -> [Effect] {
+    public mutating func handle(_ command: Command, now: Date, livePosition: Double? = nil) -> [Effect] {
         // Engine events are not presses, so only expiry clears a pending confirmation for them.
         if let until = pendingUntil, now >= until || (!command.isEngineEvent && command.confirmation != pending) {
             pending = nil
@@ -192,6 +196,8 @@ public struct ShowState: Equatable, Sendable {
             return [.setCover(cover)]
         case .seekLive(by: let delta):
             guard let slot = liveSlot else { return [] }
+            if crossing { return park(at: armedAt + delta) }
+            if let effects = crossBack(by: delta, from: livePosition) { return effects }
             // Seeking back off the held last frame makes the clip playable again.
             if delta < 0 { liveAtEnd = false }
             return [.seekBy(slot, delta)]
@@ -240,14 +246,14 @@ public struct ShowState: Equatable, Sendable {
             // After the load, a report means the latest park seek landed.
             guard armedDuration == nil else {
                 armedReady = true
-                return []
+                return crossing ? cross() : []
             }
             armedDuration = duration
             armedAt = clampArmed(armedAt)
             // GO waits for the parked frame, so it never shows frame 0 first.
             guard armedAt > 0 else {
                 armedReady = true
-                return []
+                return crossing ? cross() : []
             }
             return [.seekTo(slot, armedAt)]
         case .liveEnded(let slot):
@@ -297,10 +303,36 @@ public struct ShowState: Equatable, Sendable {
         return effects + arm(index + 1 < cues.count ? index + 1 : nil)
     }
 
+    // Rehearsal plays clips as one movie: Left past 0:00 lands the rest of the step before the previous planned end.
+    private mutating func crossBack(by delta: Double, from position: Double?) -> [Effect]? {
+        guard mode == .rehearsal, delta < 0, let position, position + delta < 0, let live = liveIndex, live > 0,
+            cues[live - 1].movieIndex == cues[live].movieIndex, case .clip(let clip, _) = cues[live - 1].kind,
+            let end = clip.plannedEndS
+        else { return nil }
+        let effects = arm(live - 1)
+        armedAt = clampArmed(end + position + delta)
+        crossing = true
+        return effects
+    }
+
+    // Unlike GO the cover stays, as for any seek.
+    private mutating func cross() -> [Effect] {
+        guard let index = armedIndex, let old = liveSlot else { return [] }
+        let new = freeSlot
+        var effects: [Effect] = [.show(.clip(new))]
+        if livePlaying { effects.append(.play(new)) }
+        effects.append(.pause(old))
+        base = .clip(new)
+        liveIndex = index
+        liveAtEnd = false
+        return effects + arm(index + 1 < cues.count ? index + 1 : nil)
+    }
+
     private mutating func arm(_ index: Int?) -> [Effect] {
         armedIndex = index
         armedAt = 0
         armedDuration = nil
+        crossing = false
         guard let index else {
             armedReady = false
             return []
@@ -360,6 +392,7 @@ public struct ShowState: Equatable, Sendable {
         guard confirm(.confirmMode(new), now: now) else { return [.notice(.confirmMode(new))] }
         mode = new
         editUnlocked = false
+        crossing = false
         guard new == .concert, !muted else { return [] }
         muted = true
         return [.setMuted(true)]
