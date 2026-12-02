@@ -29,6 +29,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
@@ -43,6 +44,8 @@ class TestVectors : public QObject
 private slots:
     void replays_data();
     void replays();
+    void mcpThroughTheApp_data();
+    void mcpThroughTheApp();
 };
 
 struct InputError
@@ -2043,6 +2046,111 @@ void TestVectors::replays()
     QVERIFY2(entry.contains("expected"), qPrintable(label + ": no expected value, run make vectors"));
     if (const auto found = difference(entry["expected"], computed, "expected")) {
         QFAIL(qPrintable(label + ": " + found->path + " is " + found->stored + " in the file, the C++ core gives " +
+                         found->computed));
+    }
+}
+
+// --- mcp.json through the real binary's stdin: `Subito --mcp`, natively, or SUBITO_EXE under Wine ---
+
+static QJsonArray mcpCases()
+{
+    QFile file(qEnvironmentVariable("SUBITO_VECTORS", QStringLiteral(SUBITO_VECTORS)) + "/mcp.json");
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(file.readAll()).object()["cases"].toArray();
+}
+
+// The binary has its own name, version and hooks, so a case that reaches a hook the vectors fake is left out.
+void TestVectors::mcpThroughTheApp_data()
+{
+    QTest::addColumn<QJsonObject>("entry");
+    const QJsonArray cases = mcpCases();
+    QVERIFY2(!cases.isEmpty(), "mcp.json: no cases");
+    for (const QJsonValue &value : cases) {
+        const QJsonObject entry = value.toObject();
+        const QJsonObject input = entry["input"].toObject();
+        bool hooked = input.contains("showFileFormat") || input.contains("open") || input.contains("openShow");
+        for (const QJsonValue &line : entry["expected"].toObject()["log"].toArray())
+            hooked = hooked || line.toString().contains(": written") || line.toString().contains(": check ");
+        if (!hooked)
+            QTest::newRow(qPrintable(entry["name"].toString())) << entry;
+    }
+}
+
+void TestVectors::mcpThroughTheApp()
+{
+    QFETCH(QJsonObject, entry);
+    const QString app = qEnvironmentVariable("SUBITO_EXE", QStringLiteral(SUBITO_APP));
+    QVERIFY2(QFileInfo::exists(app), qPrintable("no app at " + app));
+    const QString label = "mcp.json through " + paths::fileName(app) + ", case \"" + entry["name"].toString() + '"';
+    QJsonValue computed;
+    try {
+        computed = onDisk([&](const Disk &disk) {
+            const QJsonObject input = entry["input"].toObject();
+            disk.create(input["files"]);
+            const auto mapped = [&](QString text) {
+                return text.replace(disk.root, QLatin1String("$ROOT")).normalized(QString::NormalizationForm_C);
+            };
+            // The vectors' server is Player 9.8.7.
+            const QString name = QStringLiteral(SUBITO_APP_NAME);
+            const auto named = [&](QString text) {
+                return mapped(text)
+                    .replace("\"version\":\"" + QStringLiteral(SUBITO_APP_VERSION) + '"', "\"version\":\"9.8.7\"")
+                    .replace(name, QLatin1String("Player"))
+                    .replace(name.toLower(), QLatin1String("player"));
+            };
+            QByteArray requests;
+            for (const QJsonValue &step : in::array(input["steps"], "steps")) {
+                QString line =
+                    step.isString()
+                        ? step.toString()
+                        : QString::fromUtf8(QJsonDocument(in::object(step, "step")).toJson(QJsonDocument::Compact));
+                requests += line.replace(QLatin1String("$ROOT"), disk.root).toUtf8() + '\n';
+            }
+            QProcess process;
+            process.start(app, {"--mcp"});
+            if (!process.waitForStarted(30000))
+                throw InputError{"cannot start " + app + ": " + process.errorString()};
+            process.write(requests);
+            process.closeWriteChannel();
+            if (!process.waitForFinished(120000) || process.exitCode() != 0)
+                throw InputError{app + " --mcp did not end with 0: " + process.errorString()};
+            QStringList lines = QString::fromUtf8(process.readAllStandardOutput()).split('\n');
+            if (lines.last().isEmpty())
+                lines.removeLast();
+            // Steps without a reply are null in the vectors; the binary just writes nothing for them.
+            QJsonArray replies;
+            for (const QJsonValue &expected : entry["expected"].toObject()["replies"].toArray())
+                replies.append(expected.isNull() || lines.isEmpty() ? QJsonValue()
+                                                                    : QJsonValue(named(lines.takeFirst())));
+            for (const QString &extra : lines)
+                replies.append(named(extra));
+            // stderr carries timestamped log lines; anything else there (Wine's own) is not the server's.
+            static const QRegularExpression logged(R"(^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} (mcp .*)$)");
+            QJsonArray log;
+            for (const QString &line : QString::fromUtf8(process.readAllStandardError()).split('\n')) {
+                const QRegularExpressionMatch match = logged.match(line);
+                if (match.hasMatch())
+                    log.append(mapped(match.captured(1)));
+            }
+            QJsonObject result{{"replies", replies}, {"log", log}, {"tree", disk.tree()}};
+            if (input.contains("read")) {
+                QJsonObject read;
+                for (const QJsonValue &path : in::array(input["read"], "read")) {
+                    QJsonArray content;
+                    for (const QJsonValue &line : disk.lines(disk.path(path, "read")))
+                        content.append(mapped(line.toString()));
+                    read[disk.out(disk.path(path, "read"))] = content;
+                }
+                result["read"] = read;
+            }
+            return QJsonValue(result);
+        });
+    } catch (const InputError &error) {
+        QFAIL(qPrintable(label + ": " + error.description));
+    }
+    if (const auto found = difference(entry["expected"], computed, "expected")) {
+        QFAIL(qPrintable(label + ": " + found->path + " is " + found->stored + " in the file, the app gives " +
                          found->computed));
     }
 }

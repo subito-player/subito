@@ -65,8 +65,12 @@ struct Finding
         power,
         spaces,
         sound,
+        // Windows only, no Swift case: a clip libmpv plays that the Mac app cannot (MKV, WebM, AVI).
+        windowsOnly,
+        // Windows only, no Swift case: libmpv gave no answer in time, so the clip is checked again next time.
+        notChecked,
     };
-    static constexpr Kind lastKind = Kind::sound;
+    static constexpr Kind lastKind = Kind::notChecked;
 
     Severity severity = Severity::ok;
     std::optional<int> cueIndex;

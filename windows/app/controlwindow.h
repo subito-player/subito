@@ -21,6 +21,7 @@ class Engine;
 class KeyButton;
 class OutputWindow;
 class PictureButton;
+class PreflightPanel;
 class PreviewWidget;
 class QGridLayout;
 class ProgressView;
@@ -122,4 +123,5 @@ private:
     std::pair<std::optional<int>, std::optional<int>> m_revealed;
     std::optional<int> m_nextBreakIndex;
     std::optional<Compositor::Layer> m_nextBreak;
+    PreflightPanel *m_preflight = nullptr;
 };

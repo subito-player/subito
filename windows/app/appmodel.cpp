@@ -2,6 +2,8 @@
 
 #include "log.h"
 #include "paths.h"
+#include "preflightrunner.h"
+#include "statefile.h"
 
 #include <QFileInfo>
 #include <algorithm>
@@ -198,7 +200,9 @@ std::optional<Clip> AppModel::liveClip() const
 std::optional<double> AppModel::duration(const QString &file) const
 {
     const auto found = m_durations.find(file);
-    return found == m_durations.end() ? std::nullopt : std::optional(found->second);
+    if (found == m_durations.end())
+        return m_preflight ? m_preflight->duration(file) : std::nullopt;
+    return found->second;
 }
 
 std::optional<Cue> AppModel::cue(const QString &file) const
@@ -247,6 +251,7 @@ void AppModel::send(const Command &command, const std::optional<KeyChord> &chord
 {
     if (!isEngineEvent(command)) {
         m_outputPending.reset();
+        m_presentationPending.reset();
         m_editor.cancelPending();
     }
     if (chord) {
@@ -276,6 +281,11 @@ void AppModel::send(const Command &command, const std::optional<KeyChord> &chord
             position = time->position;
     }
     run(m_state.handle(command, m_clock(), position), commandText(command));
+    if ((m_recoveryNotice || m_recoveries > 0) && m_state.liveIndex()) {
+        m_recoveryNotice.reset();
+        m_recoveries = 0;
+        saveState();
+    }
 }
 
 void AppModel::run(const Effects &effects, const QString &label)
@@ -302,6 +312,7 @@ void AppModel::run(const Effects &effects, const QString &label)
             showNotice(effect.notice);
     }
     syncMode();
+    saveState();
     tick();
     if (std::any_of(effects.begin(), effects.end(),
                     [](const Effect &effect) { return effect.kind == Effect::Kind::quit; })) {
@@ -331,10 +342,14 @@ void AppModel::tick()
         m_notice.reset();
     if (m_outputPending && now >= m_outputPendingUntil)
         m_outputPending.reset();
+    if (m_presentationPending && now >= m_presentationPendingUntil)
+        m_presentationPending.reset();
     m_editor.tick(now);
     const Base &base = m_state.base();
     m_breakCountdown =
         base.kind == Base::Kind::breakScreen ? ::breakCountdown(base.item, base.startedAt, now) : std::nullopt;
+    if (now - m_stateSavedAt >= 1)
+        saveState();
     emit changed();
 }
 
@@ -421,6 +436,7 @@ void AppModel::pickOutput(const OutputChoice &choice)
     }
     if (identity == m_settings->outputIdentity())
         return;
+    m_presentationPending.reset();
     const double now = m_clock();
     if (!(m_outputPending == choice) || !(now < m_outputPendingUntil)) {
         m_outputPending = choice;
@@ -452,11 +468,15 @@ bool AppModel::open(const QString &path)
                                                    problem.file != SlotSet::fileName;
                                         }),
                          m_problems.end());
+        m_recoveryNotice.reset();
         m_editor.reset();
         m_loadErrors.clear();
         refreshPictures(true);
         logLine("open " + m_document->url());
         run(m_state.replaceCues(m_document->cues()), "open");
+        if (m_preflight)
+            m_preflight->forget();
+        checkShow();
         return true;
     } catch (const ShowError &error) {
         logLine("error: " + error.description());
@@ -504,6 +524,7 @@ void AppModel::loadFailed(const QString &file, LoadFailure failure)
 void AppModel::loopFailed()
 {
     refreshShowable();
+    checkShow();
     emit changed();
 }
 
@@ -513,12 +534,14 @@ void AppModel::outputChanged(const OutputStatus &status, const std::vector<Displ
     m_output = status;
     m_displays = displays;
     m_outputDisplay = outputDisplay;
+    checkSystem();
     emit changed();
 }
 
 void AppModel::setAudioDevice(const QString &device)
 {
     m_audioDevice = device;
+    checkSystem();
     emit changed();
 }
 
@@ -544,6 +567,11 @@ std::optional<Banner> AppModel::banner() const
         return Banner{Banner::Kind::typing};
     if (m_outputPending)
         return Banner{Banner::Kind::confirmOutput, *m_outputPending};
+    if (m_presentationPending) {
+        Banner shown{Banner::Kind::confirmPresentation};
+        shown.presentation = *m_presentationPending;
+        return shown;
+    }
     if (const std::optional<Place> &place = m_editor.deletePending()) {
         Banner shown{Banner::Kind::confirmDelete};
         shown.place = *place;
@@ -582,24 +610,61 @@ std::vector<StatusPart> AppModel::status() const
         return found ? s.title(*found) : paths::fileName(file);
     };
     std::vector<StatusPart> parts;
+    if (m_recoveryNotice) {
+        const std::vector<Cue> &cues = m_state.cues();
+        const std::optional<int> index = m_recoveryNotice->index;
+        const bool listed = index && *index >= 0 && *index < int(cues.size());
+        parts.push_back(
+            {m_recoveryNotice->kind == RecoveryNotice::Kind::skipped
+                 ? s.recoverySkipped()
+                 : s.recovered(listed ? std::optional(cues[*index]) : std::nullopt, m_recoveryNotice->position),
+             Tone::warn});
+    }
     for (const Problem &problem : m_problems)
         parts.push_back({s.problem(problem), Tone::error});
     for (const LoadError &error : m_loadErrors) {
         if (!error.warning())
             parts.push_back({s.cannotPlay(cueName(error.file), s.loadFailure(error.failure)), Tone::error});
     }
+    int warnings = 0;
+    if (m_preflight) {
+        // Clips the engine already reported stay out of the count, so one bad file is not announced twice.
+        int blocked = 0;
+        for (const int index : blockedCues()) {
+            const Cue &cue = m_state.cues()[index];
+            blocked += std::none_of(m_loadErrors.begin(), m_loadErrors.end(), [&](const LoadError &error) {
+                return !error.warning() && paths::same(error.file, cue.url);
+            });
+        }
+        if (blocked > 0)
+            parts.push_back({s.clipsCannotPlay(blocked), Tone::error});
+        // A missing projector has its own part below.
+        for (const Finding &finding : m_preflight->systemFindings()) {
+            if (finding.severity == Severity::block && finding.kind != Finding::Kind::projector)
+                parts.push_back({s.finding(finding), Tone::error});
+            warnings += finding.severity == Severity::warn;
+        }
+        for (const Finding &finding : m_preflight->showFindings())
+            warnings += finding.severity == Severity::warn;
+    }
+    if (const QString notice = s.presentationNotice(effectivePresentation()); !notice.isEmpty())
+        parts.push_back({notice, Tone::warn});
     for (const LoadError &error : m_loadErrors) {
         if (error.warning())
             parts.push_back({s.pictureUnconfirmed(cueName(error.file)), Tone::warn});
     }
     if (!m_slotsWithoutKeys.empty())
         parts.push_back({s.slotsWithoutKeys(m_slotsWithoutKeys), Tone::warn});
+    if (warnings > 0)
+        parts.push_back({s.warnings(warnings), Tone::warn});
     if (m_output && !m_output->attached)
         parts.push_back({s.noProjectorStatus(), Tone::error});
     const bool showFailed = std::any_of(m_problems.begin(), m_problems.end(),
                                         [](const Problem &problem) { return problem.kind == Problem::Kind::show; });
     if (!m_document && !showFailed)
         parts.push_back({s.noShow(), Tone::warn});
+    if (m_preflight && m_preflight->checking())
+        parts.push_back({s.checking(), Tone::dim});
     if (parts.empty())
         parts.push_back({s.allGood(), Tone::ok});
     return parts;
@@ -640,6 +705,9 @@ void AppModel::syncMode()
     if (m_state.mode() != m_appliedMode) {
         m_appliedMode = m_state.mode();
         logLine("mode " + modeName(m_appliedMode));
+        if (m_appliedMode == Mode::concert)
+            m_presentation = OutputPresentation::fullscreen;
+        applyPresentation("mode " + modeName(m_appliedMode));
     }
     m_editor.sync();
 }
@@ -649,4 +717,156 @@ void AppModel::removeProblems(Problem::Kind kind)
     m_problems.erase(std::remove_if(m_problems.begin(), m_problems.end(),
                                     [&](const Problem &problem) { return problem.kind == kind; }),
                      m_problems.end());
+}
+
+// --- Preflight, crash recovery and the output view (W4) ---
+
+void AppModel::setPreflight(PreflightRunner *runner)
+{
+    m_preflight = runner;
+    connect(runner, &PreflightRunner::changed, this, &AppModel::changed);
+}
+
+void AppModel::launch(const LaunchPlan &plan, qint64 recoveries)
+{
+    m_recoveries = recoveries;
+    if (plan.kind != LaunchPlan::Kind::empty)
+        m_launchPath = plan.show;
+    if (plan.kind == LaunchPlan::Kind::open) {
+        open(plan.show);
+    } else if (plan.kind == LaunchPlan::Kind::skipRecovery && open(plan.show)) {
+        m_state.restoreMode(plan.mode);
+        m_recoveryNotice = RecoveryNotice{RecoveryNotice::Kind::skipped};
+        logLine(QString("recovery skipped after %1 recovered launches crashed: %2, mode %3")
+                    .arg(m_recoveries)
+                    .arg(plan.show, modeName(plan.mode)));
+    } else if (plan.kind == LaunchPlan::Kind::recover && open(plan.show)) {
+        m_state.restoreMode(plan.mode);
+        std::optional<int> armed;
+        if (plan.armIndex && *plan.armIndex >= 0 && *plan.armIndex < qint64(m_state.cues().size()))
+            armed = int(*plan.armIndex);
+        m_recoveryNotice = RecoveryNotice{RecoveryNotice::Kind::recovered, armed, plan.at};
+        logLine(QString("recovered %1: mode %2, arming %3 at %4")
+                    .arg(plan.show, modeName(plan.mode), armed ? QString::number(*armed) : QStringLiteral("nothing"))
+                    .arg(plan.at));
+        if (armed) {
+            const double now = m_clock();
+            Effects effects = m_state.handle(Command::arm(*armed), now);
+            const Effects park = m_state.handle(Command::parkArmedAt(plan.at), now);
+            effects.insert(effects.end(), park.begin(), park.end());
+            run(effects, "recover");
+        }
+    }
+    // Without a show the default set still covers, so its loops get probed too.
+    if (!m_document)
+        checkShow();
+    checkSystem();
+    saveState();
+    emit changed();
+}
+
+void AppModel::saveState(bool cleanExit)
+{
+    m_stateSavedAt = m_clock();
+    if (!m_stateFile || (!m_document && m_launchPath))
+        return;
+    std::optional<qint64> liveIndex;
+    if (const std::optional<int> index = m_state.liveIndex())
+        liveIndex = *index;
+    std::optional<double> position;
+    if (const std::optional<Slot> slot = liveSlot(); slot && liveIndex) {
+        if (const std::optional<PlayTime> time = m_player->time(*slot))
+            position = time->position;
+    }
+    // Before the first GO after a recovery, the operator's latest park is what a second crash brings back.
+    if (!liveIndex && m_recoveryNotice && m_recoveryNotice->index) {
+        if (const std::optional<int> armed = m_state.armedIndex())
+            liveIndex = *armed;
+        position = m_state.armedAt();
+    }
+    RecoveryState snapshot;
+    if (m_document)
+        snapshot.showPath = m_document->url();
+    snapshot.mode = m_state.mode();
+    snapshot.liveIndex = liveIndex;
+    snapshot.livePosition = position;
+    snapshot.cover = m_state.cover();
+    snapshot.cleanExit = cleanExit;
+    snapshot.recoveries = cleanExit ? 0 : m_recoveries;
+    snapshot.savedAt = QDateTime::currentDateTimeUtc();
+    if (cleanExit)
+        m_stateFile->saveNow(snapshot);
+    else
+        m_stateFile->save(snapshot);
+}
+
+void AppModel::checkSystem()
+{
+    if (m_preflight)
+        m_preflight->checkSystem(m_output);
+}
+
+void AppModel::checkAgain()
+{
+    checkShow();
+    checkSystem();
+}
+
+std::set<int> AppModel::blockedCues() const
+{
+    std::set<int> cues;
+    if (!m_preflight)
+        return cues;
+    for (const int index : m_preflight->blockedCues()) {
+        if (index >= 0 && index < int(m_state.cues().size()))
+            cues.insert(index);
+    }
+    return cues;
+}
+
+void AppModel::pickPresentation(OutputPresentation presentation)
+{
+    if (m_state.mode() != Mode::rehearsal || presentation == m_presentation)
+        return;
+    m_outputPending.reset();
+    const double now = m_clock();
+    if (m_presentationPending != presentation || !(now < m_presentationPendingUntil)) {
+        m_presentationPending = presentation;
+        m_presentationPendingUntil = now + ShowState::confirmWindow;
+        emit changed();
+        return;
+    }
+    m_presentationPending.reset();
+    m_presentation = presentation;
+    applyPresentation("picked");
+    emit changed();
+}
+
+void AppModel::forgetProbe(int number)
+{
+    if (number < 1 || number > int(m_pictures.size()) || !m_pictures[number - 1])
+        return;
+    const QString url = m_pictures[number - 1]->file.url;
+    if (m_preflight)
+        m_preflight->forget(url);
+    m_durations.erase(url);
+}
+
+void AppModel::applyPresentation(const QString &reason)
+{
+    const OutputPresentation effective = effectivePresentation();
+    if (effective == m_appliedPresentation)
+        return;
+    static const char *const names[] = {"fullscreen", "window", "off"};
+    logLine(QString("output presentation %1 -> %2 (%3)")
+                .arg(names[int(m_appliedPresentation)], names[int(effective)], reason));
+    m_appliedPresentation = effective;
+    emit presentationChanged(effective);
+}
+
+// Every show, picture or loop change lands here, so the cue list's red dots follow what the engine can play.
+void AppModel::checkShow()
+{
+    if (m_preflight)
+        m_preflight->checkShow(m_state.cues(), m_pictures, [this](int number) { return m_showable.count(number) > 0; });
 }

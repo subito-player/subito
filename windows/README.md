@@ -5,7 +5,8 @@ Built and tested on the Mac; nothing is installed system-wide. So far: `Subito.e
 state, key map, show files and path rules (W2b), its editor model, pictures and default set, folder import, crash
 recovery, display roles and the small helpers (W2c), the playback engine and the output window, and `--drill` for
 hardware run 1 (`HARDWARE-RUN-1.md`) (W1), the playing app: keys, covers, break screen, modes, quit, single
-instance, display roles and the control window (W3), the editor and the picture inspector (W5).
+instance, display roles and the control window (W3), preflight, crash recovery, logs, the output view modes,
+`--check` and `--mcp` (W4), the editor and the picture inspector (W5).
 
 ## Build (on the Mac)
 
@@ -39,8 +40,10 @@ Format a file with the pinned clang-format:
   `vulkan-1.dll` (imported by libmpv) comes with the graphics driver.
 - Name, ID and update repository come from `app.env`, the version from `VERSION`: CMake writes them into
   `appinfo.h` and the exe's version resource (Task Manager shows its FileDescription, the app name).
-- `--version` writes to the inherited stdout. The exe is GUI subsystem, so in a console pipe or redirect it
-  (`Subito.exe --version | more`) until W4 attaches to the parent console.
+- `--version`, `--drill --list`, `--check` and `--mcp` write to the inherited handles in binary mode (LF, never CRLF).
+  The exe is GUI subsystem: started from a console with nothing redirected it has no handles, so it attaches to the
+  parent's console (`AttachConsole`). cmd and PowerShell do not wait for a GUI exe, so the output lands after the
+  prompt; for the exit code use `start /wait "" Subito.exe --check <show>` then `echo %ERRORLEVEL%` (cmd).
 
 Pins: libmpv is shinchiro's `mpv-dev-x86_64-20261108-git-55d3feb45c.7z`, SHA-256 in `build.sh`, from the GitHub
 release (kept about 30 days) or the SourceForge mirror. Wine is Gcenx `wine-devel-11.21-macos-x64.tar.xz`, SHA-256 in
@@ -83,8 +86,8 @@ clang-format can fail `win-lint` until the sources are reformatted).
   one.
 - Kept as Swift does it, though odd: a folder import lists sub-folders named like clips (`01_x.mp4/`), as
   `contentsOfDirectory` does. `Recovery::plan` compares the show as spelled (plus the Windows case and NFC rule): the
-  app standardizes the launch argument first (`StateFile.showPath` in `Sources/CueApp`: absolute, no dot segments, a
-  folder becomes its movie file), which W3 ports with the app. `write_show` takes only the lowercase `.movie.json`
+  app standardizes the launch argument first (`StateFile::showPath`, from `Sources/CueApp/StateFile.swift`: absolute, no
+  dot segments, a folder becomes its movie file). `write_show` takes only the lowercase `.movie.json`
   and `.concert.json` suffixes. The cheat sheet names Mac fonts (`-apple-system`, `Menlo`); Windows falls back to
   Arial and monospace.
 - JSON read differently from Foundation (`QJsonDocument`), all malformed input: a trailing comma is refused (Foundation
@@ -124,13 +127,13 @@ clang-format can fail `win-lint` until the sources are reformatted).
     Ctrl+Q twice), `drill` (the hardware run 1 steps; `Subito.exe --drill --list` prints them without opening
     anything), `options` (`options.txt` next to the exe: `border=1`, `inset=1`, `scaling=0`, `lang=en` for the drill,
     any other `key=value` goes to every mpv core; UTF-8 with or without a byte order mark, UTF-16 with one; a key mpv
-    refuses is dropped with a warning in the log). Logs next to the exe until W4: `Subito.log` and one mpv log per
-    clip player.
+    refuses is dropped with a warning in the log). The drill logs next to the exe, `Subito.log`, where hardware run 1
+    collects it.
 - Settings in `%APPDATA%\Subito\` (`settings.json`: language and output pick; `keymap.json`, written with the default
   keys on first launch; `slots.json`, written only by a picture change for Every concert, which first moves a broken
   file aside). One instance: the named mutex `Local\<BUNDLE_ID>`, taken before any window or file. The control
   window exists and is marked before the engine starts; a second launch looks for it for up to 2 s, brings it to the
-  front and exits (when it finds nothing it says so and writes a line to the log).
+  front and exits (when it finds nothing it says so on stdout; it never writes the running instance's log).
 - Keys (`keyinput`): Alt is Opt; Ctrl matches a chord written with Ctrl or with Cmd; two `keymap.json` entries that
   are one key after that (`Cmd+X` and `Ctrl+X`, whatever their actions) are reported like a broken map and the
   default keys work; AltGr (right Alt with the fake left Ctrl) and a held Windows key never make a chord, so Win+B
@@ -143,9 +146,55 @@ clang-format can fail `win-lint` until the sources are reformatted).
   Alt+Space, Alt alone and F10 never open the system menu. Labels read Ctrl and Alt.
 - W3 differs from the Mac app, on purpose: Open picks a `.concert.json`, a `.movie.json` or any clip of a clip folder
   (one Windows dialog cannot take a file or a folder); the Mac's `Delete` key is Backspace here and is labelled so;
-  Ctrl+Alt+D shows "Advanced view" as the last key, the view itself comes in W6; every launch starts in rehearsal
-  until W4's state file; a Windows Duplicate (clone) display is one screen to Qt, so mirroring is not reported until
-  W4's system probe; logout and shutdown never count as a quit press (the Mac app treats them as one).
+  Ctrl+Alt+D shows "Advanced view" as the last key, the view itself comes in W6; logout and shutdown never count as a
+  quit press (the Mac app treats them as one).
+- The safety parts (W4), after `AppModel.swift`, `PreflightRunner.swift`, `PreflightPanel.swift`, `StateFile.swift`,
+  `Log.swift`, `Check.swift` and `MCP.swift`:
+  - `preflightrunner`: `Probe::clip` is one libmpv core per file with no picture or sound out (`vo=null`, `ao=null`,
+    `aid=no`, paused): playable means libmpv loaded it; size, rate and codec are the selected video track's demuxer
+    values (codec names are libmpv's, `h264`, not FourCCs; only the log shows them); a video track whose decoder does
+    not start is no video. They are read when the file has loaded: MP4, MKV, AVI, TS, WebM and raw H.264 all had
+    them then (checked by hand, W4). Probes run on a thread pool and are kept per file; a new show probes again and
+    stops the old show's probes. A file libmpv does not answer for within 10 s is not checked: amber `notChecked`,
+    never a red dot, probed again at the next check (a new show, an edit, a picture change, a loop failing, the panel
+    opening). An edit probes the clips it added and a picture change its file again, as on the Mac.
+    `WindowsPreflight` adds the two rules without a Swift oracle (`tst_safety` pins them): that one, and a clip libmpv
+    plays in any container but MP4, MOV and M4V is yellow `windowsOnly`, "plays here, not on the Mac app"; it leaves
+    out the separate Spaces check, a macOS setting. The system probe: projector and mirroring from the watcher (a
+    Windows Duplicate display is one screen to Qt, so two display paths on one source count as mirroring), the rate
+    exact from the display path, the list from `EnumDisplaySettings` at the current size with Windows' whole numbers
+    read as video rates (23 as 23.976, 59 as 59.94; inferred, run 2), power from `GetSystemPowerStatus`, sound to a
+    display when the default endpoint's form factor is `DigitalAudioDisplayDevice` (HDMI or DisplayPort; inferred,
+    run 2). Re-run on display changes, on `WM_POWERBROADCAST`, on the default sound device's change
+    (`IMMNotificationClient`) and when the panel opens.
+  - `preflightpanel`: the Mac panel on the status line's click, non-modal, no control takes keyboard focus; the
+    Windows tick list (Do not disturb, Windows Update paused, black background on every display, backup rig ready),
+    no converter (deferred), and "Copy logs to Desktop" (the Mac's log folder button lives in its Advanced view, W6
+    here). Cues that cannot play get a red dot in the list, in edit mode too.
+  - `statefile`: `state.json` beside the settings, written on one writer thread after every command and every
+    second; a snapshot not written yet is replaced by a newer one, so a slow disk never builds a queue, and the clean
+    quit waits for at most the write in flight and its own. Launch plan, "Recovered. Was playing 02 at 1:14." until
+    the first GO, "Recovery skipped after repeated crashes", and the mode restored on every launch, as on the Mac.
+  - `log`: `%LOCALAPPDATA%\Subito\Logs\YYYY-MM-DD.log` (a new file after midnight), one synchronous write and flush
+    per line from any thread, local `yyyy-MM-dd HH:mm:ss.zzz` stamps (the Mac writes ISO 8601 with the offset).
+    `mpv-A.log` and `mpv-B.log` (the last run's clip players) sit there too. `.log` files older than 14 days go at
+    launch. A file that cannot be opened is said once on stderr and in the panel and tried again 5 s later (the
+    lines between are lost), never on every line. "Copy logs to Desktop" copies the folder to
+    `Subito logs <date> <time>` on the Desktop off the GUI thread; a copy that fails leaves no folder there.
+  - Output view (status line chips, rehearsal only, two clicks): Window floats on the control screen, titled,
+    topmost, never activated, 40% of its width at 16:9; Off hides the window while the hub keeps rendering, so arming
+    never waits. Neither clips the cursor nor runs the topmost watchdog, and the watcher stops placing the output
+    until Fullscreen comes back. Every launch starts Fullscreen; concert forces it.
+  - `headless`: `--check` and `--mcp` run before the instance check with a `QCoreApplication` (no window, no
+    display), log to stderr only, and read `slots.json` and `state.json` without writing. `--mcp` hooks:
+    `show-files.md` next to the exe; the check is `--check`'s; open files are `state.json`'s show while the instance
+    mutex exists (a valid one naming no show: none), none when it does not; every write is refused when Windows
+    cannot tell, or when the app runs and `state.json` is missing or broken (the Mac app reads that as nothing open);
+    the old file goes to the Recycle Bin (`QFile::moveToTrash`), whose internal name (`$R...`) the result names, as
+    it is the path a failed save restores from.
+  - The `--mcp` texts name no platform since W4, in Swift and C++ alike: "the trash" (the tool description adds "the
+    Trash on macOS, the Recycle Bin on Windows"), "missing from the app's files: rebuild or reinstall the app", and
+    "Start it from the app itself, not from a bare build binary".
 - W5 differs from the Mac app, on purpose: rows move by the list's own mouse tracking, not a system drag, because
   Windows runs a drag in a modal loop during which the show keys would not reach the app; + Movie picks a
   `.movie.json` or any clip of a clip folder, as Open does; a text field takes every key until Enter or Esc, Ctrl+Q
@@ -156,6 +205,10 @@ clang-format can fail `win-lint` until the sources are reformatted).
 - `tests/`: QtTest programs, one per area, run by `ctest` in the native build. `tst_editor` runs on the offscreen
   platform with real widgets: Enter, the arrows and Space typed in a field never reach the show, and every
   autosave case of `document.json` saved through the editor equals the Mac's bytes (`git diff --no-index` too).
+  `tests/samples-check.json` is the Mac app's report of the samples
+  (`build/Subito.app/Contents/MacOS/Subito --check build/samples/samples.concert.json`, exit 1) reduced with
+  `jq -c '{exitCode: 1, cueKinds: [.findings[] | select(.cue != null) | [.cue, .kind]]}'`; `tst_safety` holds the
+  native build to it, `make win-wine` the exe under Wine. Remake it when the samples change.
 
 ## Wine
 
@@ -167,12 +220,15 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | What | Under Wine | Checked by |
 |---|---|---|
 | Prefix creation | works, about 25 s on the first run | `make win-wine` |
-| Console output: `Subito.exe --version` | works, prints `Subito <VERSION>` (CRLF) | `make win-wine` |
+| Console output: `Subito.exe --version` | works, prints `Subito <VERSION>` (LF since W4's binary mode) | `make win-wine` |
 | Loading Qt6, the MinGW runtime, `libmpv-2.dll` and its imports | works (load-time imports of the exe) | `make win-wine` |
 | GUI start without a display driver | Qt loads `qwindows.dll`, creates its windows on Wine's null driver, runs 15 s, no crash | by hand, W0 |
 | GUI `--drill` without a display driver | runs 20 s, no crash; `CreateWindowEx` fails for every window, the log says "graphics failed"; the power and sound probes answer | by hand, W1 |
 | `Subito.exe --drill --list` | works, prints the 13 steps | by hand, W1 |
 | GUI start on the Mac's screen (`winemac.drv`) | not probed: it would open windows on the Mac | |
 | OpenGL | no context without a display driver (`wined3d`: "Failed to create a window"), also with `QT_OPENGL=software` (`opengl32sw.dll`); with `winemac.drv` not probed | by hand, W0, W1 |
-| libmpv `mpv_create`, playback | not reached: the engine starts only after an OpenGL context | by hand, W1 |
+| libmpv `mpv_create`, playback | probing works headless (`--check`); playback not reached: the engine starts only after an OpenGL context | `make win-wine`, W1 |
+| `Subito.exe --check` of the samples | exit 1 and the finding kinds per cue of the Mac app's `make check` (`tests/samples-check.json`); the whole report equals the Mac's but for the show path as given | `make win-wine` |
+| `Subito.exe --mcp` | the 11 `mcp.json` cases that reach no hook the vectors fake answer as the vectors through the exe's stdin, a CRLF line included (`tst_vectors`); the Recycle Bin path is not run | `make win-wine` |
+| Console attach of the GUI exe | `wine cmd /c "Subito.exe --bogus"` prints the usage; `start /wait "" Subito.exe --bogus` sets `%ERRORLEVEL%` to 64 but Wine's bare console shows no text; whether Wine handed in the handles or the exe attached does not show, so the attach is for run 2 | by hand, W4 |
 | Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths`, `tst_core` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |

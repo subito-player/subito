@@ -14,7 +14,9 @@ add_test(NAME tst_editor COMMAND tst_editor)
 
 add_executable(tst_vectors tst_vectors.cpp)
 target_link_libraries(tst_vectors PRIVATE core Qt6::Test)
-target_compile_definitions(tst_vectors PRIVATE SUBITO_VECTORS="${repo_root}/Tests/vectors")
+# Under Wine the zip's exe comes in SUBITO_EXE instead (wine.sh).
+target_compile_definitions(tst_vectors PRIVATE SUBITO_VECTORS="${repo_root}/Tests/vectors" SUBITO_APP="$<TARGET_FILE:app>"
+    SUBITO_APP_NAME="${APP_NAME}" SUBITO_APP_VERSION="${VERSION}")
 add_test(NAME tst_vectors COMMAND tst_vectors)
 
 add_executable(tst_paths tst_paths.cpp)
@@ -37,6 +39,14 @@ add_executable(tst_engine tst_engine.cpp)
 target_link_libraries(tst_engine PRIVATE engine Qt6::Test)
 target_compile_definitions(tst_engine PRIVATE SUBITO_SAMPLES="${repo_root}/build/samples")
 add_test(NAME tst_engine COMMAND tst_engine)
+
+# Needs the clips of make samples, as tst_engine.
+add_executable(tst_safety tst_safety.cpp)
+target_link_libraries(tst_safety PRIVATE appcore Qt6::Test)
+target_compile_definitions(tst_safety PRIVATE SUBITO_SAMPLES="${repo_root}/build/samples"
+    SUBITO_TESTS="${CMAKE_CURRENT_SOURCE_DIR}" SUBITO_APP="$<TARGET_FILE:app>")
+add_dependencies(tst_safety app)
+add_test(NAME tst_safety COMMAND tst_safety)
 
 add_executable(tst_options tst_options.cpp ../app/options.cpp)
 target_link_libraries(tst_options PRIVATE engine Qt6::Test)

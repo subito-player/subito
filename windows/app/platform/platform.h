@@ -3,6 +3,9 @@
 #include <QSize>
 #include <QString>
 #include <QStringList>
+#include <functional>
+#include <optional>
+#include <vector>
 
 class QKeyEvent;
 class QScreen;
@@ -60,4 +63,30 @@ bool isBuiltIn(QScreen *screen);
 QString refreshRates(QScreen *screen);
 QString power();
 QString audioDevice();
+
+// --- Preflight, logs and the headless modes (W4) ---
+struct DisplayModes
+{
+    // 0 when unknown.
+    double current = 0;
+    // Rates at the current resolution, as Windows settings offers them.
+    std::vector<double> available;
+};
+
+// %LOCALAPPDATA%\Subito\Logs.
+QString logsFolder();
+// --check and --mcp: a GUI exe has no console, so it borrows its parent's when started from one; LF, never CRLF.
+void consoleOutput();
+// The instance mutex exists; nullopt when Windows cannot tell.
+std::optional<bool> instanceRunning(const QString &name);
+DisplayModes displayModes(QScreen *screen);
+bool onBattery();
+// The default sound device is a display (HDMI or DisplayPort).
+bool audioToDisplay();
+// Windows "Duplicate": two displays on one source, which Qt sees as a single screen.
+bool clonedDisplay();
+// Power source and default sound device changes, delivered on the GUI thread.
+void watchSystem(const std::function<void()> &onChange);
+// The Window and Off output views: the output may move then.
+void allowOutputMoves(bool allow);
 } // namespace Platform

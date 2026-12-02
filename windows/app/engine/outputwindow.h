@@ -1,5 +1,7 @@
 #pragma once
 
+#include "outputpresentation.h"
+
 #include <QOpenGLWindow>
 
 class Compositor;
@@ -11,6 +13,9 @@ class OutputWindow : public QOpenGLWindow
 
 public:
     explicit OutputWindow(Compositor *compositor);
+
+    // Fullscreen is placed and shown by the display watcher; Window floats on the control screen; Off hides it.
+    void present(OutputPresentation presentation, QScreen *control);
 
 protected:
     void paintGL() override;

@@ -1,5 +1,6 @@
 #include "appinfo.h"
 #include "appmodel.h"
+#include "checkcommand.h"
 #include "controlwindow.h"
 #include "displays.h"
 #include "drill.h"
@@ -7,11 +8,14 @@
 #include "engine/engine.h"
 #include "engine/outputwindow.h"
 #include "engine/renderhub.h"
+#include "headless.h"
 #include "launcharguments.h"
 #include "log.h"
 #include "options.h"
 #include "platform/platform.h"
+#include "preflightrunner.h"
 #include "settings.h"
+#include "statefile.h"
 #include "strings.h"
 
 #include <QApplication>
@@ -62,6 +66,13 @@ int runShow(const Options &options)
 {
     Settings settings(Platform::settingsFolder());
     Strings::setEnglish(settings.lang() == Lang::en);
+    StateFile stateFile(settings.file(StateFile::fileName));
+    const std::optional<QString> argument = LaunchArguments::showPath(QCoreApplication::arguments().mid(1));
+    // Read before the model writes cleanExit = false over it.
+    const std::optional<RecoveryState> saved = stateFile.load();
+    const LaunchPlan plan =
+        Recovery::plan(saved, argument ? std::optional(StateFile::showPath(*argument)) : std::nullopt);
+    logLine("launch plan " + StateFile::describe(plan));
     // Filled once the control window exists; declared first, so the window and its previews go before them.
     std::unique_ptr<RenderHub> hub;
     std::unique_ptr<Engine> engine;
@@ -69,14 +80,22 @@ int runShow(const Options &options)
     NullPlayer null;
     AppModel model(&null, &settings);
     DisplayWatcher watcher(nullptr, nullptr, options.style, &settings);
+    // The mode outlives a clean quit too; only a crash recovery also brings back the live cue.
+    model.restoreMode(saved ? saved->mode : Mode::rehearsal);
+    PreflightRunner preflight(
+        [](const QString &file, const std::atomic<bool> *stop) { return Probe::clip(file, stop); },
+        [&watcher](const std::optional<OutputStatus> &output) {
+            return Probe::system(output, watcher.outputScreen());
+        });
+    model.setPreflight(&preflight);
+    model.setStateFile(&stateFile);
     ControlWindow window(&model, &watcher);
 
     hub = std::make_unique<RenderHub>();
     QString error;
     if (hub->start(&error)) {
         logLine("graphics: " + hub->glInfo());
-        engine =
-            std::make_unique<Engine>(hub.get(), options.mpv, Platform::exeFolder() + '/' + AppInfo::name + "-mpv-");
+        engine = std::make_unique<Engine>(hub.get(), options.mpv, Platform::logsFolder() + "/mpv-");
         if (!engine->start(&error))
             engine.reset();
     }
@@ -100,6 +119,14 @@ int runShow(const Options &options)
             window.place();
     });
     QObject::connect(&model, &AppModel::outputPicked, &watcher, &DisplayWatcher::reattach);
+    QObject::connect(&model, &AppModel::presentationChanged, &model, [&](OutputPresentation presentation) {
+        if (output)
+            output->present(presentation, watcher.controlScreen());
+        watcher.setPlacing(presentation == OutputPresentation::fullscreen);
+        if (presentation != OutputPresentation::fullscreen)
+            Platform::releaseCursor();
+    });
+    Platform::watchSystem([&model] { model.setAudioDevice(Platform::audioDevice()); });
 #if QT_CONFIG(sessionmanager)
     // Windows shows the shutdown reason; only the operator's own presses ever quit.
     QObject::connect(qApp, &QGuiApplication::commitDataRequest, &model, [&model](QSessionManager &manager) {
@@ -109,11 +136,45 @@ int runShow(const Options &options)
 #endif
 
     watcher.reattach();
-    if (const std::optional<QString> path = LaunchArguments::showPath(QCoreApplication::arguments().mid(1)))
-        model.open(*path);
+    model.launch(plan, Recovery::recoveries(plan, saved));
     model.start();
     window.start();
-    return QCoreApplication::exec();
+    const int code = QCoreApplication::exec();
+    // A confirmed quit marks the state clean, so the next launch opens the last show.
+    if (model.quitConfirmed())
+        model.saveState(true);
+    return code;
+}
+
+// Any `--` option but the drill's goes to CheckCommand, as on the Mac: --check, --mcp, else usage.
+bool headless(int argc, char *argv[])
+{
+    for (int i = 1; i < argc; ++i) {
+        if (std::strncmp(argv[i], "--", 2) == 0)
+            return true;
+    }
+    return false;
+}
+
+int runHeadless(int argc, char *argv[])
+{
+    Platform::consoleOutput();
+    // Not a QApplication: no window or display; Qt still finds its image plugins and reads the arguments as UTF-16.
+    QCoreApplication app(argc, argv);
+    // libmpv refuses any other numeric locale.
+    std::setlocale(LC_NUMERIC, "C");
+    const CheckCommand command = CheckCommand::parse(QCoreApplication::arguments().mid(1));
+    switch (command.kind) {
+    case CheckCommand::Kind::check:
+        return Check::run(command.path);
+    case CheckCommand::Kind::mcp:
+        return Mcp::run();
+    case CheckCommand::Kind::usage:
+    case CheckCommand::Kind::app:
+        break;
+    }
+    std::fputs(CheckCommand::usage(AppInfo::name).toUtf8().constData(), stderr);
+    return CheckCommand::usageExitCode;
 }
 } // namespace
 
@@ -127,22 +188,24 @@ int main(int argc, char *argv[])
     }
     // Before QApplication, so no window or display is ever touched.
     if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
+        Platform::consoleOutput();
         std::printf("%s %s\n", AppInfo::name, AppInfo::version);
         return 0;
     }
     if (drill && list) {
+        Platform::consoleOutput();
         std::fputs(Drill::list().toUtf8().constData(), stdout);
         return 0;
     }
-    // Before any window, settings file or log line: the running one keeps the show.
+    // Also before the instance check: --check and --mcp run beside a running app and never touch its files.
+    if (!drill && headless(argc, argv))
+        return runHeadless(argc, argv);
+    // Before any window, settings file or log line: the running one keeps the show, and its log is its own.
     if (!Platform::claimInstance(AppInfo::bundleId)) {
-        if (Platform::raiseRunningInstance()) {
+        if (Platform::raiseRunningInstance())
             std::printf("%s is already running, brought it to the front\n", AppInfo::name);
-        } else {
+        else
             std::printf("%s is already running, but its window was not found\n", AppInfo::name);
-            if (openLog(Platform::exeFolder() + '/' + AppInfo::name + ".log"))
-                logLine("second launch: the running instance's control window was not found within 2 s");
-        }
         return 0;
     }
     const QString folder = Platform::exeFolder();
@@ -159,8 +222,9 @@ int main(int argc, char *argv[])
         Strings::setEnglish(options.english);
     options.checkMpv();
 
+    // The drill's log stays next to the exe, where hardware run 1 collects it.
     const QString logPath = folder + '/' + AppInfo::name + ".log";
-    const bool logging = openLog(logPath);
+    const bool logging = drill ? openLog(logPath) : openLogFolder(Platform::logsFolder());
     Platform::startProcess();
     Platform::guardSystemMenu();
     qInstallMessageHandler(logQtMessage);
@@ -170,6 +234,10 @@ int main(int argc, char *argv[])
                 .arg(mpv_client_api_version() >> 16)
                 .arg(mpv_client_api_version() & 0xffff)
                 .arg(QSysInfo::prettyProductName()));
+    if (!drill) {
+        if (const int pruned = Logs::prune(Platform::logsFolder(), QDateTime::currentDateTime()))
+            logLine(QString("logs: %1 files older than %2 days removed").arg(pruned).arg(Logs::keepDays));
+    }
     for (const QString &line : options.taken)
         logLine("options.txt: " + line);
     for (const QString &warning : options.warnings)

@@ -80,7 +80,9 @@ echo "$line"
 # QtTest logs stdout to the debugger when the process has no console window, as here; a file it writes always.
 windows_path() { printf 'Z:%s' "${1//\//\\}"; }
 SUBITO_VECTORS=$(windows_path "$root/Tests/vectors")
-export SUBITO_VECTORS
+# tst_vectors replays mcp.json through this exe's --mcp.
+SUBITO_EXE=$(windows_path "$exe")
+export SUBITO_VECTORS SUBITO_EXE
 for test in tst_vectors tst_paths tst_core; do
     report="$out/$test-wine.txt"
     status=0
@@ -96,3 +98,16 @@ for test in tst_vectors tst_paths tst_core; do
         exit 1
     }
 done
+
+# --- --check of the samples: exit code and finding kinds per cue as the Mac app's (windows/tests/samples-check.json) ---
+samples="$root/build/samples/samples.concert.json"
+[ -f "$samples" ] || "$root/scripts/make-samples.sh" "$root/build/samples"
+status=0
+wine "$exe" --check "$(windows_path "$samples")" >"$out/check-wine.json" 2>"$out/check-wine.log" || status=$?
+python3 - "$out/check-wine.json" "$status" "$here/tests/samples-check.json" <<'EOF'
+import json, sys
+report, code, mac = json.load(open(sys.argv[1])), int(sys.argv[2]), json.load(open(sys.argv[3]))
+got = {"exitCode": code, "cueKinds": [[f["cue"], f["kind"]] for f in report["findings"] if f["cue"] is not None]}
+print("--check under Wine:", json.dumps(got))
+sys.exit(0 if got == mac else "--check under Wine differs from the Mac app's: " + json.dumps(mac))
+EOF

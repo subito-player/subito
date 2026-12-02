@@ -79,6 +79,8 @@ public:
     // The output window and its hub, once the engine has started.
     void setOutput(QWindow *output, RenderHub *hub);
     void reattach();
+    // False while rehearsal shows the output in a window or not at all: the watcher then only reports.
+    void setPlacing(bool places);
     QScreen *controlScreen() const { return m_control; }
     QScreen *outputScreen() const { return m_outputScreen; }
     OutputStatus status() const { return m_status; }
@@ -105,4 +107,5 @@ private:
     OutputStatus m_status;
     std::vector<DisplayChoice> m_choices;
     bool m_reattachQueued = false;
+    bool m_places = true;
 };

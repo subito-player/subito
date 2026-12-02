@@ -25,7 +25,8 @@ QString Finding::kindName(Kind kind)
                                         "frameRate",   "length",      "plannedEnd",  "logo",
                                         "slot",        "logoNumber",  "emptyShow",   "defaultSet",
                                         "projector",   "mirrored",    "refreshRate", "betterRefreshRate",
-                                        "power",       "spaces",      "sound"};
+                                        "power",       "spaces",      "sound",       "windowsOnly",
+                                        "notChecked"};
     static_assert(std::size(names) == size_t(lastKind) + 1);
     return QLatin1String(names[size_t(kind)]);
 }

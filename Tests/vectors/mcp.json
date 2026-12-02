@@ -161,7 +161,7 @@
       "expected": {
         "log": [],
         "replies": [
-          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"tools\":[{\"description\":\"The Player show file format (movie and concert JSON) as Markdown. Read it before writing a show.\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"},\"name\":\"show_file_format\"},{\"description\":\"Read a Player show: a .movie.json, a .concert.json or a clip folder. Returns JSON {\\\"path\\\", \\\"saved\\\", \\\"show\\\"}, where show is the file as Player reads it. A clip folder returns its <folder>.movie.json; without one, the movie Player would generate from the NN_name.mp4 files, with saved false and path where it would be saved. Refused when Player cannot load the show. Writes nothing.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"},\"name\":\"read_show\"},{\"description\":\"Write a complete Player movie or concert file and return its check report (as check_show). path must end in .movie.json or .concert.json (the suffix sets the type) and its folder must exist. show is the whole file as a JSON object: fields left out are lost, so read_show a file before changing it. Paths inside the show that are absolute or start with ~ are stored relative when they are inside the file's folder, else absolute. A file it replaces goes to the macOS Trash first, and the result says so: tell the user. Refused, with nothing written: an invalid show (format, item types, a clip in a concert, a movie in a movie, a movie file that is missing or does not load), because Player could not open it; and a file open in a running Player, because the app's next save would overwrite it: ask the user to close the show in Player, then retry.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"},\"show\":{\"description\":\"The complete movie or concert.\",\"type\":\"object\"}},\"required\":[\"path\",\"show\"],\"type\":\"object\"},\"name\":\"write_show\"},{\"description\":\"Check a Player show like `Player --check`: a .movie.json, a .concert.json or a clip folder. Returns the JSON report: result ok, warnings (still plays), blocked (a clip cannot play) or error (the show cannot be loaded), with findings per cue such as missing or unplayable clips and timing mismatches. Writes nothing.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"},\"name\":\"check_show\"}]}}"
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"tools\":[{\"description\":\"The Player show file format (movie and concert JSON) as Markdown. Read it before writing a show.\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"},\"name\":\"show_file_format\"},{\"description\":\"Read a Player show: a .movie.json, a .concert.json or a clip folder. Returns JSON {\\\"path\\\", \\\"saved\\\", \\\"show\\\"}, where show is the file as Player reads it. A clip folder returns its <folder>.movie.json; without one, the movie Player would generate from the NN_name.mp4 files, with saved false and path where it would be saved. Refused when Player cannot load the show. Writes nothing.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"},\"name\":\"read_show\"},{\"description\":\"Write a complete Player movie or concert file and return its check report (as check_show). path must end in .movie.json or .concert.json (the suffix sets the type) and its folder must exist. show is the whole file as a JSON object: fields left out are lost, so read_show a file before changing it. Paths inside the show that are absolute or start with ~ are stored relative when they are inside the file's folder, else absolute. A file it replaces goes to the trash first (the Trash on macOS, the Recycle Bin on Windows), and the result says so: tell the user. Refused, with nothing written: an invalid show (format, item types, a clip in a concert, a movie in a movie, a movie file that is missing or does not load), because Player could not open it; and a file open in a running Player, because the app's next save would overwrite it: ask the user to close the show in Player, then retry.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"},\"show\":{\"description\":\"The complete movie or concert.\",\"type\":\"object\"}},\"required\":[\"path\",\"show\"],\"type\":\"object\"},\"name\":\"write_show\"},{\"description\":\"Check a Player show like `Player --check`: a .movie.json, a .concert.json or a clip folder. Returns the JSON report: result ok, warnings (still plays), blocked (a clip cannot play) or error (the show cannot be loaded), with findings per cue such as missing or unplayable clips and timing mismatches. Writes nothing.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"},\"name\":\"check_show\"}]}}"
         ],
         "tree": []
       }
@@ -257,10 +257,10 @@
       },
       "expected": {
         "log": [
-          "mcp show_file_format -: error: show-files.md is missing from the app bundle: rebuild the app with make app."
+          "mcp show_file_format -: error: show-files.md is missing from the app's files: rebuild or reinstall the app."
         ],
         "replies": [
-          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"show-files.md is missing from the app bundle: rebuild the app with make app.\",\"type\":\"text\"}],\"isError\":true}}"
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"show-files.md is missing from the app's files: rebuild or reinstall the app.\",\"type\":\"text\"}],\"isError\":true}}"
         ],
         "tree": []
       }
@@ -792,7 +792,7 @@
         ]
       },
       "expected": {
-        "log": ["mcp write_show $ROOT/a.movie.json: written, previous in the Trash, check warnings"],
+        "log": ["mcp write_show $ROOT/a.movie.json: written, previous in the trash, check warnings"],
         "read": {
           "$ROOT/Trash/a.movie.json": ["{ \"format\": 1, \"title\": \"A\", \"items\": [] }"],
           "$ROOT/a.movie.json": [
@@ -807,7 +807,7 @@
           ]
         },
         "replies": [
-          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"The previous a.movie.json is in the Trash as a.movie.json.\\n{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Changed\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"Changed\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"The previous a.movie.json is in the trash as a.movie.json.\\n{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Changed\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"Changed\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
         ],
         "tree": ["Trash/", "Trash/a.movie.json", "a.movie.json", "gala.concert.json"]
       }
@@ -830,10 +830,10 @@
       },
       "expected": {
         "log": [
-          "mcp write_show $ROOT/a.movie.json: error: Not written: this server cannot tell whether a.movie.json is open in the app. Start it from inside the app bundle (.app/Contents/MacOS), not from a bare build binary."
+          "mcp write_show $ROOT/a.movie.json: error: Not written: this server cannot tell whether a.movie.json is open in the app. Start it from the app itself, not from a bare build binary."
         ],
         "replies": [
-          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: this server cannot tell whether a.movie.json is open in the app. Start it from inside the app bundle (.app/Contents/MacOS), not from a bare build binary.\",\"type\":\"text\"}],\"isError\":true}}"
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: this server cannot tell whether a.movie.json is open in the app. Start it from the app itself, not from a bare build binary.\",\"type\":\"text\"}],\"isError\":true}}"
         ],
         "tree": []
       }
@@ -866,7 +866,7 @@
       "expected": {
         "log": [
           "mcp write_show $ROOT/a.movie.json: written, check warnings",
-          "mcp write_show $ROOT/a.movie.json: written, previous in the Trash, check warnings"
+          "mcp write_show $ROOT/a.movie.json: written, previous in the trash, check warnings"
         ],
         "read": {
           "$ROOT/Trash/a.movie.json": [
@@ -893,7 +893,7 @@
         },
         "replies": [
           "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"One\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"One\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
-          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"The previous a.movie.json is in the Trash as a.movie.json.\\n{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Two\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"Two\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"The previous a.movie.json is in the trash as a.movie.json.\\n{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Two\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"Two\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
         ],
         "tree": ["Trash/", "Trash/a.movie.json", "a.movie.json"]
       }

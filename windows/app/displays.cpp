@@ -71,7 +71,7 @@ DisplayWatcher::DisplayWatcher(QWindow *output, RenderHub *hub, const Platform::
         logLine("display removed: " + screen->name());
         m_ids.erase(screen);
         // Before Windows moves the output onto another display: it never lands on the laptop.
-        if (screen == m_outputScreen)
+        if (screen == m_outputScreen && m_places)
             hideOutput("its display was removed");
         queue();
     });
@@ -110,6 +110,15 @@ QScreen *DisplayWatcher::screen(quint32 id) const
     return nullptr;
 }
 
+void DisplayWatcher::setPlacing(bool places)
+{
+    if (places == m_places)
+        return;
+    m_places = places;
+    if (places)
+        reattach();
+}
+
 void DisplayWatcher::hideOutput(const QString &reason)
 {
     if (!m_output || !m_output->isVisible())
@@ -135,13 +144,15 @@ void DisplayWatcher::reattach()
         const auto info =
             std::find_if(list.begin(), list.end(), [&](const Screen &each) { return each.id == *roles.output; });
         status = {true, info->name, info->hz, false};
-        if (m_output) {
+        if (m_output && m_places) {
             Platform::placeOutput(m_output, found, m_style);
             m_hub->setRenderSize(Platform::clientPixels(m_output));
         }
     } else {
-        hideOutput("no projector");
-        status.mirrored = roles.mirror.has_value();
+        if (m_places)
+            hideOutput("no projector");
+        // Windows "Duplicate" is one screen to Qt; only the display paths tell.
+        status.mirrored = roles.mirror.has_value() || Platform::clonedDisplay();
         status.attached = status.mirrored;
     }
     if (found != m_outputScreen || !(status == m_status))

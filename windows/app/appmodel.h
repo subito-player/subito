@@ -8,6 +8,8 @@
 #include "strings.h"
 
 #include "keymap.h"
+#include "outputpresentation.h"
+#include "recovery.h"
 #include "showdocument.h"
 #include "showstate.h"
 #include "slots.h"
@@ -19,6 +21,9 @@
 #include <optional>
 #include <set>
 #include <vector>
+
+class PreflightRunner;
+class StateFile;
 
 struct LastKey
 {
@@ -44,13 +49,34 @@ struct OutputChoice
 
 struct Banner
 {
-    enum class Kind { focusLost, filePicker, typing, confirmOutput, confirmDelete, confirmEmpty, confirm, noProjector };
+    enum class Kind {
+        focusLost,
+        filePicker,
+        typing,
+        confirmOutput,
+        confirmPresentation,
+        confirmDelete,
+        confirmEmpty,
+        confirm,
+        noProjector
+    };
     Kind kind = Kind::focusLost;
     OutputChoice output;
     Notice notice;
     // confirmDelete: the item; confirmEmpty: the picture.
     Place place;
     int picture = 0;
+    OutputPresentation presentation = OutputPresentation::fullscreen;
+};
+
+// Shown from a crash relaunch until the first GO.
+struct RecoveryNotice
+{
+    enum class Kind { recovered, skipped };
+    Kind kind = Kind::recovered;
+    // The armed cue; nullopt when nothing was live.
+    std::optional<int> index;
+    double position = 0;
 };
 
 // One status line part; the control window colours it.
@@ -149,6 +175,25 @@ public:
     EditMode &editor() { return m_editor; }
     const EditMode &editor() const { return m_editor; }
 
+    // --- Preflight, crash recovery and the output view (W4) ---
+    // Null in tests that leave the probes out.
+    void setPreflight(PreflightRunner *runner);
+    PreflightRunner *preflight() const { return m_preflight; }
+    void setStateFile(StateFile *file) { m_stateFile = file; }
+    // Opens the plan's show; a recovery arms what was live where it was. recoveries: written until the first GO.
+    void launch(const LaunchPlan &plan, qint64 recoveries);
+    void saveState(bool cleanExit = false);
+    void checkSystem();
+    // The preflight panel opening: the system again, and any clip libmpv did not answer for.
+    void checkAgain();
+    const std::optional<RecoveryNotice> &recoveryNotice() const { return m_recoveryNotice; }
+    std::set<int> blockedCues() const;
+    // Never saved, so every launch, a crash recovery included, starts fullscreen.
+    OutputPresentation presentation() const { return m_presentation; }
+    OutputPresentation effectivePresentation() const { return ::effectivePresentation(m_presentation, m_state.mode()); }
+    // Rehearsal debugging; press twice like the display chips, because it changes the projector.
+    void pickPresentation(OutputPresentation presentation);
+
 signals:
     void changed();
     // A confirmed quit; the window closes and the app ends.
@@ -156,6 +201,8 @@ signals:
     // A confirmed output pick, saved in settings.json; the watcher places the output again.
     void outputPicked();
     void languageChanged();
+    // What the output window shows now: fullscreen, in a window or nothing.
+    void presentationChanged(OutputPresentation presentation);
 
 private:
     void loadKeyMap();
@@ -199,5 +246,23 @@ private:
     std::optional<QString> m_breakCountdown;
     Mode m_appliedMode = Mode::rehearsal;
     bool m_quitConfirmed = false;
+
+    // --- W4 ---
+    void checkShow();
+    // Picture `number`'s file is probed again; its length is learnt again.
+    void forgetProbe(int number);
+    void applyPresentation(const QString &reason);
+
+    PreflightRunner *m_preflight = nullptr;
+    StateFile *m_stateFile = nullptr;
+    std::optional<RecoveryNotice> m_recoveryNotice;
+    qint64 m_recoveries = 0;
+    // Until it opens, the state file holds the only copy of what to recover.
+    std::optional<QString> m_launchPath;
+    double m_stateSavedAt = 0;
+    OutputPresentation m_presentation = OutputPresentation::fullscreen;
+    OutputPresentation m_appliedPresentation = OutputPresentation::fullscreen;
+    std::optional<OutputPresentation> m_presentationPending;
+    double m_presentationPendingUntil = 0;
     EditMode m_editor{this};
 };

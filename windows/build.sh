@@ -182,6 +182,8 @@ build_app() {
     cp "$qt/$qt_version/mingw_64/bin/"{Qt6Core,Qt6Gui,Qt6Widgets,Qt6OpenGL,Qt6OpenGLWidgets,opengl32sw}.dll "$dest/"
     cp "$qt/$qt_version/mingw_64/plugins/platforms/qwindows.dll" "$dest/platforms/"
     cp "$qt/$qt_version/mingw_64/plugins/imageformats/"*.dll "$dest/imageformats/"
+    # The --mcp show_file_format tool serves this copy.
+    cp "$root/docs/show-files.md" "$dest/"
     check_imports "$dest"
     echo "folder: $dest ($(du -sh "$dest" | cut -f1))"
 }

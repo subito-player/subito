@@ -239,7 +239,7 @@ private func errorCode(_ reply: [String: Any]) -> Int? {
         try await withAsyncTempDir { dir in
             let url = dir.appendingPathComponent("a.movie.json")
             let result = try await call(server(open: nil), "write_show", ["path": url.path, "show": movie])
-            #expect(result.isError && result.text.contains(".app/Contents/MacOS"))
+            #expect(result.isError && result.text.contains("bare build binary"))
             #expect(!FileManager.default.fileExists(atPath: url.path))
         }
     }
@@ -274,14 +274,14 @@ private func errorCode(_ reply: [String: Any]) -> Int? {
 
             let first = try await call(
                 server, "write_show", ["path": url.path, "show": ["format": 1, "title": "One"]])
-            #expect(!first.isError && !first.text.contains("Trash"))
+            #expect(!first.isError && !first.text.contains("trash"))
             #expect(try FileManager.default.contentsOfDirectory(atPath: bin.path).isEmpty)
             let before = try Data(contentsOf: url)
 
             let second = try await call(
                 server, "write_show", ["path": url.path, "show": ["format": 1, "title": "Two"]])
 
-            #expect(!second.isError && second.text.hasPrefix("The previous a.movie.json is in the Trash"))
+            #expect(!second.isError && second.text.hasPrefix("The previous a.movie.json is in the trash"))
             #expect(try Data(contentsOf: bin.appendingPathComponent("a.movie.json")) == before)
             #expect(try ShowLoader.loadMovie(at: url).title == "Two")
         }

@@ -12,7 +12,10 @@
 #include <QStandardPaths>
 #include <QWindow>
 #include <QtGui/qscreen_platform.h>
+#include <cstdio>
 #include <dwmapi.h>
+#include <fcntl.h>
+#include <io.h>
 #include <mmdeviceapi.h>
 #include <set>
 #include <string>
@@ -22,6 +25,7 @@
 namespace {
 QWindow *placing = nullptr;
 int blocked = 0;
+bool movable = false;
 
 HANDLE instance = nullptr;
 
@@ -111,6 +115,145 @@ LONG WINAPI logCrash(EXCEPTION_POINTERS *info)
                 .arg(offset, 0, 16));
     return EXCEPTION_CONTINUE_SEARCH;
 }
+
+// PKEY_AudioEndpoint_FormFactor; DigitalAudioDisplayDevice is HDMI or DisplayPort sound.
+const PROPERTYKEY formFactor = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0};
+
+std::vector<DISPLAYCONFIG_PATH_INFO> activePaths()
+{
+    UINT32 pathCount = 0;
+    UINT32 modeCount = 0;
+    if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount, &modeCount) != ERROR_SUCCESS)
+        return {};
+    std::vector<DISPLAYCONFIG_PATH_INFO> paths(pathCount);
+    std::vector<DISPLAYCONFIG_MODE_INFO> modes(modeCount);
+    if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &pathCount, paths.data(), &modeCount, modes.data(), nullptr) !=
+        ERROR_SUCCESS)
+        return {};
+    paths.resize(pathCount);
+    return paths;
+}
+
+std::wstring sourceName(const DISPLAYCONFIG_PATH_INFO &path)
+{
+    DISPLAYCONFIG_SOURCE_DEVICE_NAME source{};
+    source.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+    source.header.size = sizeof source;
+    source.header.adapterId = path.sourceInfo.adapterId;
+    source.header.id = path.sourceInfo.id;
+    return DisplayConfigGetDeviceInfo(&source.header) == ERROR_SUCCESS ? std::wstring(source.viewGdiDeviceName)
+                                                                       : std::wstring();
+}
+
+// Windows lists 23.976 Hz as 23, 59.94 as 59 and so on: the rate one below a film or video multiple.
+double listedRate(DWORD hertz)
+{
+    static const std::set<DWORD> ntsc = {23, 29, 47, 59, 71, 119};
+    return ntsc.count(hertz) ? (hertz + 1) * 1000.0 / 1001 : double(hertz);
+}
+
+// Calls `read` with the default sound device's value for `key`; false when there is none.
+bool defaultEndpoint(const PROPERTYKEY &key, const std::function<void(const PROPVARIANT &)> &read)
+{
+    const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    bool found = false;
+    IMMDeviceEnumerator *enumerator = nullptr;
+    IMMDevice *device = nullptr;
+    IPropertyStore *store = nullptr;
+    if (SUCCEEDED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator),
+                                   reinterpret_cast<void **>(&enumerator))) &&
+        SUCCEEDED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device)) &&
+        SUCCEEDED(device->OpenPropertyStore(STGM_READ, &store))) {
+        PROPVARIANT value;
+        PropVariantInit(&value);
+        if (SUCCEEDED(store->GetValue(key, &value))) {
+            read(value);
+            found = true;
+        }
+        PropVariantClear(&value);
+    }
+    if (store)
+        store->Release();
+    if (device)
+        device->Release();
+    if (enumerator)
+        enumerator->Release();
+    if (SUCCEEDED(initialized))
+        CoUninitialize();
+    return found;
+}
+
+// WM_POWERBROADCAST reaches every top-level window; the default sound device comes from the audio service's thread.
+class SystemWatch : public QAbstractNativeEventFilter, public IMMNotificationClient
+{
+public:
+    explicit SystemWatch(std::function<void()> onChange) : m_onChange(std::move(onChange)) {}
+
+    void start()
+    {
+        QCoreApplication::instance()->installNativeEventFilter(this);
+        // Kept initialized for the app's life: the enumerator lives as long.
+        CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator),
+                                    reinterpret_cast<void **>(&m_enumerator))) ||
+            FAILED(m_enumerator->RegisterEndpointNotificationCallback(this)))
+            logLine("system watch: no sound device notifications");
+    }
+
+    bool nativeEventFilter(const QByteArray &, void *message, qintptr *) override
+    {
+        const auto *msg = static_cast<MSG *>(message);
+        if (msg->message == WM_POWERBROADCAST && msg->wParam == PBT_APMPOWERSTATUSCHANGE)
+            changed("power");
+        return false;
+    }
+
+    HRESULT STDMETHODCALLTYPE OnDefaultDeviceChanged(EDataFlow flow, ERole role, LPCWSTR) override
+    {
+        if (flow == eRender && role == eConsole)
+            changed("sound device");
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnDeviceStateChanged(LPCWSTR, DWORD) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceAdded(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceRemoved(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnPropertyValueChanged(LPCWSTR, const PROPERTYKEY) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void **object) override
+    {
+        if (id == __uuidof(IUnknown) || id == __uuidof(IMMNotificationClient)) {
+            *object = static_cast<IMMNotificationClient *>(this);
+            return S_OK;
+        }
+        *object = nullptr;
+        return E_NOINTERFACE;
+    }
+    // Lives as long as the app, so COM counting has nothing to free.
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+
+    // Before the app object goes: no callback may post to it afterwards.
+    void stop()
+    {
+        if (m_enumerator)
+            m_enumerator->UnregisterEndpointNotificationCallback(this);
+    }
+
+private:
+    void changed(const char *what)
+    {
+        const QString reason = QString::fromLatin1(what);
+        QMetaObject::invokeMethod(
+            qApp,
+            [this, reason] {
+                logLine("system: " + reason + " changed");
+                m_onChange();
+            },
+            Qt::QueuedConnection);
+    }
+
+    std::function<void()> m_onChange;
+    IMMDeviceEnumerator *m_enumerator = nullptr;
+};
 } // namespace
 
 namespace Platform {
@@ -175,7 +318,7 @@ bool outputEvent(QWindow *output, void *message, qintptr *)
 {
     const auto *msg = static_cast<MSG *>(message);
     // Windows re-homes windows of a removed display onto the laptop panel: only placeOutput may move this one.
-    if (msg->message == WM_WINDOWPOSCHANGING && placing != output) {
+    if (msg->message == WM_WINDOWPOSCHANGING && placing != output && !movable) {
         auto *pos = reinterpret_cast<WINDOWPOS *>(msg->lParam);
         RECT now;
         GetWindowRect(msg->hwnd, &now);
@@ -481,5 +624,126 @@ QString audioDevice()
     if (SUCCEEDED(initialized))
         CoUninitialize();
     return name;
+}
+
+QString logsFolder()
+{
+    const QString base = qEnvironmentVariable("LOCALAPPDATA");
+    if (base.isEmpty())
+        return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + '/' + AppInfo::name + "/Logs";
+    return QDir::fromNativeSeparators(base) + '/' + AppInfo::name + "/Logs";
+}
+
+void consoleOutput()
+{
+    const auto missing = [](DWORD id) {
+        const HANDLE handle = GetStdHandle(id);
+        return handle == nullptr || handle == INVALID_HANDLE_VALUE;
+    };
+    const bool noOutput = missing(STD_OUTPUT_HANDLE);
+    const bool noError = missing(STD_ERROR_HANDLE);
+    const bool noInput = missing(STD_INPUT_HANDLE);
+    // A pipe or redirect hands the handles in; a console start hands none to a GUI exe.
+    if ((noOutput || noError) && AttachConsole(ATTACH_PARENT_PROCESS)) {
+        if (noOutput)
+            std::freopen("CONOUT$", "w", stdout);
+        if (noError)
+            std::freopen("CONOUT$", "w", stderr);
+        if (noInput)
+            std::freopen("CONIN$", "r", stdin);
+    }
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+    _setmode(_fileno(stdin), _O_BINARY);
+}
+
+std::optional<bool> instanceRunning(const QString &name)
+{
+    const std::wstring wide = ("Local\\" + name).toStdWString();
+    const HANDLE mutex = OpenMutexW(SYNCHRONIZE, FALSE, wide.c_str());
+    if (mutex) {
+        CloseHandle(mutex);
+        return true;
+    }
+    const DWORD error = GetLastError();
+    if (error == ERROR_FILE_NOT_FOUND)
+        return false;
+    // Held by a process of another rights level: it exists.
+    if (error == ERROR_ACCESS_DENIED)
+        return true;
+    return std::nullopt;
+}
+
+DisplayModes displayModes(QScreen *screen)
+{
+    DisplayModes result;
+    MONITORINFOEXW info{};
+    DEVMODEW current{};
+    current.dmSize = sizeof current;
+    if (!monitorInfo(screen, &info) || !EnumDisplaySettingsW(info.szDevice, ENUM_CURRENT_SETTINGS, &current))
+        return result;
+    result.current = listedRate(current.dmDisplayFrequency);
+    // The exact rate, 24000/1001 rather than 23, from the active path.
+    for (const DISPLAYCONFIG_PATH_INFO &path : activePaths()) {
+        const DISPLAYCONFIG_RATIONAL rate = path.targetInfo.refreshRate;
+        if (sourceName(path) == std::wstring(info.szDevice) && rate.Denominator > 0)
+            result.current = double(rate.Numerator) / rate.Denominator;
+    }
+    std::set<DWORD> rates;
+    DEVMODEW mode{};
+    mode.dmSize = sizeof mode;
+    for (DWORD i = 0; EnumDisplaySettingsW(info.szDevice, i, &mode); ++i) {
+        if (mode.dmPelsWidth == current.dmPelsWidth && mode.dmPelsHeight == current.dmPelsHeight)
+            rates.insert(mode.dmDisplayFrequency);
+    }
+    for (const DWORD rate : rates)
+        result.available.push_back(listedRate(rate));
+    return result;
+}
+
+bool onBattery()
+{
+    SYSTEM_POWER_STATUS status;
+    return GetSystemPowerStatus(&status) && status.ACLineStatus == 0;
+}
+
+bool audioToDisplay()
+{
+    UINT kind = 0;
+    defaultEndpoint(formFactor, [&kind](const PROPVARIANT &value) {
+        if (value.vt == VT_UI4)
+            kind = value.ulVal;
+    });
+    return kind == DigitalAudioDisplayDevice;
+}
+
+bool clonedDisplay()
+{
+    const std::vector<DISPLAYCONFIG_PATH_INFO> paths = activePaths();
+    for (size_t i = 0; i < paths.size(); ++i) {
+        for (size_t j = i + 1; j < paths.size(); ++j) {
+            const auto &a = paths[i].sourceInfo;
+            const auto &b = paths[j].sourceInfo;
+            if (a.id == b.id && a.adapterId.LowPart == b.adapterId.LowPart &&
+                a.adapterId.HighPart == b.adapterId.HighPart)
+                return true;
+        }
+    }
+    return false;
+}
+
+void watchSystem(const std::function<void()> &onChange)
+{
+    static SystemWatch *watch = nullptr;
+    if (watch)
+        return;
+    watch = new SystemWatch(onChange);
+    watch->start();
+    qAddPostRoutine([] { watch->stop(); });
+}
+
+void allowOutputMoves(bool allow)
+{
+    movable = allow;
 }
 } // namespace Platform

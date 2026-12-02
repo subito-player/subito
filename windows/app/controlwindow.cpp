@@ -11,6 +11,7 @@
 #include "log.h"
 #include "paths.h"
 #include "platform/platform.h"
+#include "preflightpanel.h"
 
 #include <QAbstractButton>
 #include <QCloseEvent>
@@ -333,11 +334,13 @@ public:
         // 0 none, 1 live, 2 armed.
         int role = 0;
         int cue = -1;
+        // Preflight says it cannot play: a red dot after the label.
+        bool blocked = false;
 
         bool operator==(const Line &other) const
         {
             return header == other.header && number == other.number && label == other.label && meta == other.meta &&
-                   role == other.role && cue == other.cue;
+                   role == other.role && cue == other.cue && blocked == other.blocked;
         }
     };
 
@@ -402,11 +405,20 @@ protected:
                 const int numberWidth = std::max(24, QFontMetrics(number).horizontalAdvance(line.number));
                 painter.drawText(QRect(16, y, numberWidth, height), Qt::AlignLeft | Qt::AlignVCenter, line.number);
                 const int left = 16 + numberWidth + 10;
-                const int right = width() - 14 - metaWidth - 8;
+                const int right = width() - 14 - metaWidth - 8 - (line.blocked ? 18 : 0);
                 painter.setFont(uiFont(17));
                 painter.setPen(Palette::fg);
-                painter.drawText(QRect(left, y, right - left, height), Qt::AlignLeft | Qt::AlignVCenter,
-                                 painter.fontMetrics().elidedText(line.label, Qt::ElideRight, right - left));
+                const QString label = painter.fontMetrics().elidedText(line.label, Qt::ElideRight, right - left);
+                painter.drawText(QRect(left, y, right - left, height), Qt::AlignLeft | Qt::AlignVCenter, label);
+                if (line.blocked) {
+                    painter.save();
+                    painter.setRenderHint(QPainter::Antialiasing);
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(Palette::live);
+                    const int dotX = left + painter.fontMetrics().horizontalAdvance(label) + 8;
+                    painter.drawEllipse(QRect(dotX, y + height / 2 - 5, 10, 10));
+                    painter.restore();
+                }
                 painter.setFont(meta);
                 painter.setPen(Palette::dim);
                 painter.drawText(QRect(right + 8, y, metaWidth, height), Qt::AlignRight | Qt::AlignVCenter, line.meta);
@@ -578,7 +590,9 @@ ControlWindow::ControlWindow(AppModel *model, DisplayWatcher *watcher, QWidget *
     right->addStretch();
     body->addLayout(right, 7);
     layout->addLayout(body, 1);
-    layout->addWidget(buildStatusLine());
+    QWidget *statusLine = buildStatusLine();
+    layout->addWidget(statusLine);
+    m_preflight = new PreflightPanel(m_model, statusLine, this);
 
     connect(m_model, &AppModel::changed, this, &ControlWindow::refresh);
     connect(m_model, &AppModel::languageChanged, this, &ControlWindow::languageChanged);
@@ -817,7 +831,11 @@ QWidget *ControlWindow::buildStatusLine()
     auto *row = new QHBoxLayout(line);
     row->setContentsMargins(16, 7, 16, 7);
     row->setSpacing(16);
-    m_status = new QLabel(line);
+    auto *status = new ClickLabel(line);
+    // The preflight list, as on the Mac.
+    status->onClick = [this] { m_preflight->toggle(); };
+    status->setCursor(Qt::PointingHandCursor);
+    m_status = status;
     m_status->setFont(uiFont(16, QFont::Medium));
     m_status->setTextFormat(Qt::RichText);
     row->addWidget(m_status, 1);
@@ -936,13 +954,15 @@ QStringList ControlWindow::pickFiles(bool rehearsalOnly, const std::function<QSt
 // Every 0.5 s: the output stays on top and the pointer on the control screen.
 void ControlWindow::tick()
 {
-    if (m_output && m_output->isVisible()) {
+    // Only a fullscreen output owns its display; a windowed or hidden one leaves it to the cursor.
+    const bool fullscreen = m_model->effectivePresentation() == OutputPresentation::fullscreen;
+    if (m_output && m_output->isVisible() && fullscreen) {
         const QString coveredBy = Platform::keepOnTop(m_output).join(", ");
         if (coveredBy != m_coveredBy)
             logLine(coveredBy.isEmpty() ? "output: on top again" : "output: covered by " + coveredBy);
         m_coveredBy = coveredBy;
     }
-    if (m_watcher->controlScreen() && m_watcher->outputScreen())
+    if (m_watcher->controlScreen() && m_watcher->outputScreen() && fullscreen)
         Platform::clipCursor(m_watcher->controlScreen());
 }
 
@@ -998,6 +1018,12 @@ void ControlWindow::refreshTopBar(const Texts &s)
     } else if (output) {
         dot = Palette::live;
         text = "<b>" + html(s.noProjector(), Palette::live) + "</b>";
+    }
+    // Red still wins; otherwise a rehearsal debug view is never shown as a green projector.
+    const OutputPresentation view = m_model->effectivePresentation();
+    if (view != OutputPresentation::fullscreen) {
+        dot = dot == Palette::ok ? Palette::warn : dot;
+        text = "<b>" + html(s.presentation(view), Palette::warn) + "</b> " + text;
     }
     setText(m_projector, html(QString(QChar(0x25CF)), dot) + ' ' + text);
     const bool soundOn = !state.muted();
@@ -1063,6 +1089,9 @@ void ControlWindow::refreshBanner(const Texts &s)
         case Banner::Kind::noProjector:
             text = s.noProjectorBanner();
             fill = Palette::live;
+            break;
+        case Banner::Kind::confirmPresentation:
+            text = s.confirmPresentation(banner->presentation);
             break;
         }
     }
@@ -1168,6 +1197,7 @@ void ControlWindow::refreshPreviews(const Texts &s)
     m_progress->set(look);
 
     std::vector<CueListView::Line> lines;
+    const std::set<int> blocked = m_model->blockedCues();
     QString placeholder;
     if (!m_model->document())
         placeholder = s.noShow();
@@ -1186,7 +1216,8 @@ void ControlWindow::refreshPreviews(const Texts &s)
                 cue.kind == Cue::Kind::clip ? m_model->duration(cue.url) : std::nullopt;
             const int role = row.number == state.liveIndex() ? 1 : row.number == state.armedIndex() ? 2 : 0;
             lines.push_back({false, s.number(cue), s.label(cue),
-                             duration ? clockText(*duration, Rounding::nearest) : QString(), role, row.number});
+                             duration ? clockText(*duration, Rounding::nearest) : QString(), role, row.number,
+                             blocked.count(row.number) > 0});
         }
     }
     m_list->set(lines, placeholder);
@@ -1268,8 +1299,13 @@ void ControlWindow::refreshChips(const Texts &s)
 {
     const std::vector<DisplayChoice> &displays = m_model->displays();
     const bool locked = m_model->state().mode() == Mode::concert;
-    QStringList signature{s.output(), s.automatic(), QString::number(m_model->automaticOutput()),
-                          QString::number(m_model->outputDisplay().value_or(0)), QString::number(locked)};
+    QStringList signature{s.output(),
+                          s.automatic(),
+                          QString::number(m_model->automaticOutput()),
+                          QString::number(m_model->outputDisplay().value_or(0)),
+                          QString::number(locked),
+                          s.view(),
+                          QString::number(int(m_model->presentation()))};
     for (const DisplayChoice &choice : displays)
         signature << QString::number(choice.id) << choice.name;
     if (signature.join('\n') == m_chipsShown)
@@ -1297,4 +1333,18 @@ void ControlWindow::refreshChips(const Texts &s)
     }
     for (const DisplayChoice &choice : displays)
         add(s.display(choice.name, choice.id), m_model->outputDisplay() == choice.id, OutputChoice{choice.id});
+    // Hidden, not just disabled, in concert: the output is always fullscreen there.
+    if (locked)
+        return;
+    m_chips->addSpacing(16);
+    auto *view = new QLabel(s.view() + ':', this);
+    applyStyle(view, QString("color:%1;").arg(Palette::dim.name()));
+    m_chips->addWidget(view);
+    for (const OutputPresentation presentation :
+         {OutputPresentation::fullscreen, OutputPresentation::window, OutputPresentation::off}) {
+        QPushButton *button = chip(s.presentation(presentation), this);
+        styleChip(button, m_model->presentation() == presentation);
+        connect(button, &QPushButton::clicked, this, [this, presentation] { m_model->pickPresentation(presentation); });
+        m_chips->addWidget(button);
+    }
 }

@@ -5,6 +5,7 @@
 #include "dropkind.h"
 #include "log.h"
 #include "paths.h"
+#include "preflightrunner.h"
 
 #include <QCollator>
 #include <QFile>
@@ -476,8 +477,11 @@ void EditMode::setDefaultPicture(int number, const SlotOverride &change)
         m_model->m_problems.push_back(problem);
     }
     m_model->m_defaultSlots = set;
-    // A picked file is loaded again, so a re-exported picture is not shown from its old copy.
+    // A picked file is loaded and probed again, so a re-exported picture is not judged by its old copy.
     m_model->refreshPictures(change.kind == SlotOverride::Kind::own);
+    if (change.kind == SlotOverride::Kind::own)
+        m_model->forgetProbe(number);
+    m_model->checkShow();
     emit m_model->changed();
 }
 
@@ -664,7 +668,10 @@ void EditMode::perform(const Edit &edit)
     const EditResult &result = std::get<EditResult>(outcome);
     logLine("edit " + describe(edit));
     m_model->m_document = result.document;
-    m_model->refreshPictures(edit.kind == Edit::Kind::setPicture && edit.change.kind == SlotOverride::Kind::own);
+    const bool picked = edit.kind == Edit::Kind::setPicture && edit.change.kind == SlotOverride::Kind::own;
+    m_model->refreshPictures(picked);
+    if (picked)
+        m_model->forgetProbe(edit.number);
     // Items may have shifted: a pending delete must never land on another item.
     m_deletePending.reset();
     switch (edit.kind) {
@@ -684,6 +691,11 @@ void EditMode::perform(const Edit &edit)
     }
     for (const QString &file : result.changed)
         write(file, result.document);
+    // The recovered clip keeps its place in the status line as items move.
+    if (std::optional<RecoveryNotice> &recovered = m_model->m_recoveryNotice; recovered && recovered->index) {
+        const int index = *recovered->index;
+        recovered->index = index < int(result.indexMap.size()) ? result.indexMap[index] : std::nullopt;
+    }
     m_model->run(m_model->m_state.applyEdit(result.document.cues(), result.indexMap), "edit");
     std::set<QString> clips;
     for (const Cue &cue : m_model->m_state.cues()) {
@@ -694,7 +706,7 @@ void EditMode::perform(const Edit &edit)
     errors.erase(
         std::remove_if(errors.begin(), errors.end(), [&](const LoadError &error) { return !clips.count(error.file); }),
         errors.end());
-    // An added clip's length is learnt again, so a re-exported file is not judged by its old one.
+    // An added clip is probed and its length learnt again, so a re-exported file is not judged by its old ones.
     std::set<int> kept;
     for (const std::optional<int> &index : result.indexMap) {
         if (index)
@@ -702,9 +714,13 @@ void EditMode::perform(const Edit &edit)
     }
     const std::vector<Cue> &cues = m_model->m_state.cues();
     for (int index = 0; index < int(cues.size()); ++index) {
-        if (!kept.count(index) && cues[index].kind == Cue::Kind::clip)
-            m_model->m_durations.erase(cues[index].url);
+        if (kept.count(index) || cues[index].kind != Cue::Kind::clip)
+            continue;
+        m_model->m_durations.erase(cues[index].url);
+        if (m_model->m_preflight)
+            m_model->m_preflight->forget(cues[index].url);
     }
+    m_model->checkShow();
     emit m_model->changed();
 }
 
