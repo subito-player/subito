@@ -16,10 +16,13 @@ Built entirely by Claude agents. Rules adapted from the temporal hub. Spec: `des
 5. Build and test locally (`make run`). CI is Bitrise only (root `bitrise.yml`, no GitHub Actions) and runs only on
    `v*` tags. `bitrise.yml` is also edited by the Workflow Editor, which strips comments: keep it comment-free.
 6. Release: bump `VERSION`, merge, tag `vX.Y.Z` on that commit. Release notes come from git history and merged PRs.
+7. Windows port (`windows-plan.md`): a core behaviour change ships its vector in `Tests/vectors` in the same PR.
+   Before a commit that touches `Sources/CueCore`, `Tests/vectors` or `windows/`, run
+   `make lint test win-lint win-test`.
 
 ## Commits and PRs
 
-- Subject `<area>: <what>`, short, lowercase. Areas: `core`, `app`, `build`, `ci`, `docs`. Body only for a
+- Subject `<area>: <what>`, short, lowercase. Areas: `core`, `app`, `build`, `ci`, `docs`, `win`. Body only for a
   non-obvious why.
 - No `Co-Authored-By`, no `Claude-Session`, no claude.ai links.
 - PR body: 3 to 5 bullets (what, why, merge order), last line `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
@@ -43,8 +46,8 @@ Built entirely by Claude agents. Rules adapted from the temporal hub. Spec: `des
 
 - KISS: simplest thing that works. No abstraction until its second real use.
 - Don't reinvent the wheel: standard library, then Apple frameworks, then (only if ~10 lines can't do it) one
-  well-known library. Today: no dependencies.
+  well-known library. Today: none in the Mac app; the Windows app uses Qt and libmpv (`windows-plan.md`).
 - Comments only for a non-obvious why: one line, present-tense rationale, never history or fix narration.
 - App name, command, bundle ID and update repository only in `app.env`; version only in `VERSION`.
-- Formatting and lint: `swift format` from the toolchain.
+- Formatting and lint: `swift format` from the toolchain; C++ in `windows/`: `clang-format` (`make win-lint`).
 - Every file ends with exactly one newline.

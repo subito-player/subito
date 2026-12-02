@@ -1,0 +1,15 @@
+BasedOnStyle: LLVM
+Standard: c++17
+ColumnLimit: 120
+IndentWidth: 4
+AccessModifierOffset: -4
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterFunction: true
+  AfterStruct: true
+  SplitEmptyFunction: false
+AllowShortFunctionsOnASingleLine: Inline
+InsertNewlineAtEOF: true
+KeepEmptyLines:
+  AtEndOfFile: false

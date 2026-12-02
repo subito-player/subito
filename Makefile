@@ -7,7 +7,7 @@ ARCHS := --arch arm64
 APP_DIR := build/$(APP_NAME).app
 
 .DEFAULT_GOAL := app
-.PHONY: app run zip dmg lint format test clean samples check
+.PHONY: app run zip dmg lint format test clean samples check win-lint win-test win-app win-zip win-wine
 
 define INFO_PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -122,3 +122,20 @@ clean:
 # Test clips, logos, movie and concert in build/samples (needs ffmpeg or nix).
 samples:
 	scripts/make-samples.sh build/samples
+
+# Windows app (windows/README.md): Nix toolchain, pinned downloads in build/windows.
+win-lint:
+	windows/build.sh lint
+
+win-test:
+	COVERAGE_MIN=$(COVERAGE_MIN) windows/build.sh test
+
+win-app:
+	windows/build.sh app
+
+win-zip:
+	windows/build.sh zip
+
+# The exe's --version under Wine; skips (exit 0) only on a Mac without Rosetta, any other failure fails.
+win-wine: win-app
+	windows/wine.sh

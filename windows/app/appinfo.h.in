@@ -1,0 +1,8 @@
+#pragma once
+
+namespace AppInfo {
+constexpr char name[] = "@APP_NAME@";
+constexpr char bundleId[] = "@BUNDLE_ID@";
+constexpr char updateRepository[] = "@UPDATE_REPO@";
+constexpr char version[] = "@VERSION@";
+}
