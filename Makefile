@@ -7,7 +7,7 @@ ARCHS := --arch arm64
 APP_DIR := build/$(APP_NAME).app
 
 .DEFAULT_GOAL := app
-.PHONY: app run zip dmg lint format test clean samples check win-lint win-test win-app win-zip win-wine
+.PHONY: app run zip dmg lint format test vectors clean samples check win-lint win-test win-app win-zip win-wine
 
 define INFO_PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -115,6 +115,10 @@ format:
 test:
 	swift test --enable-code-coverage
 	python3 -c "$$COVERAGE_CHECK" "$(COVERAGE_MIN)" "$$(swift test --show-codecov-path)"
+
+# Rewrites every `expected` in Tests/vectors from what CueCore computes now.
+vectors:
+	SUBITO_WRITE_VECTORS=1 swift test --filter VectorTests
 
 clean:
 	rm -rf .build build
