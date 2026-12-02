@@ -1,0 +1,527 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "a movie with every clip field",
+      "input": {
+        "kind": "movie",
+        "show": {
+          "format": 1,
+          "colour": "#7a4aff",
+          "items": [
+            {
+              "type": "clip",
+              "brief": "Pause on title, wait for conductor",
+              "colour": "#444",
+              "file": "clips/00_title.mp4",
+              "number": 0,
+              "planned_end_s": 45,
+              "tail_s": 0,
+              "title": "Title"
+            },
+            {
+              "type": "clip",
+              "file": "clips/01_the_greatest_show.mp4",
+              "number": 1,
+              "planned_end_s": 212.5,
+              "tail_s": 60,
+              "title": "The Greatest Show"
+            },
+            { "type": "black" }
+          ],
+          "title": "The Greatest Showman"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "colour": "#7a4aff",
+          "items": [
+            {
+              "clip": {
+                "brief": "Pause on title, wait for conductor",
+                "colour": "#444",
+                "file": "clips/00_title.mp4",
+                "number": 0,
+                "plannedEnd": 45,
+                "tail": 0,
+                "title": "Title"
+              }
+            },
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "clips/01_the_greatest_show.mp4",
+                "number": 1,
+                "plannedEnd": 212.5,
+                "tail": 60,
+                "title": "The Greatest Show"
+              }
+            },
+            "black"
+          ],
+          "title": "The Greatest Showman"
+        },
+        "saved": [
+          "{",
+          "  \"colour\" : \"#7a4aff\",",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "    {",
+          "      \"brief\" : \"Pause on title, wait for conductor\",",
+          "      \"colour\" : \"#444\",",
+          "      \"file\" : \"clips/00_title.mp4\",",
+          "      \"number\" : 0,",
+          "      \"planned_end_s\" : 45,",
+          "      \"tail_s\" : 0,",
+          "      \"title\" : \"Title\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"clips/01_the_greatest_show.mp4\",",
+          "      \"number\" : 1,",
+          "      \"planned_end_s\" : 212.5,",
+          "      \"tail_s\" : 60,",
+          "      \"title\" : \"The Greatest Show\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"type\" : \"black\"",
+          "    }",
+          "  ],",
+          "  \"title\" : \"The Greatest Showman\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "a concert with every item type",
+      "input": {
+        "kind": "concert",
+        "show": {
+          "format": 1,
+          "items": [
+            { "type": "black" },
+            { "type": "movie", "file": "showman.movie.json" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": ["logos/orchestra.png", "logos/event.png"],
+          "title": "Spring Gala 2026"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "items": [
+            "black",
+            { "movie": "showman.movie.json" },
+            { "break": { "countdown": true, "minutes": 20, "text": "Szünet" } },
+            { "logo": 1 }
+          ],
+          "logos": [
+            { "name": "", "file": "logos/orchestra.png", "loops": false },
+            { "name": "", "file": "logos/event.png", "loops": false }
+          ],
+          "slots": [],
+          "title": "Spring Gala 2026"
+        },
+        "saved": [
+          "{",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "    {",
+          "      \"type\" : \"black\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"showman.movie.json\",",
+          "      \"type\" : \"movie\"",
+          "    },",
+          "    {",
+          "      \"countdown\" : true,",
+          "      \"minutes\" : 20,",
+          "      \"text\" : \"Szünet\",",
+          "      \"type\" : \"break\"",
+          "    },",
+          "    {",
+          "      \"logo\" : 1,",
+          "      \"type\" : \"logo\"",
+          "    }",
+          "  ],",
+          "  \"logos\" : [",
+          "    \"logos/orchestra.png\",",
+          "    \"logos/event.png\"",
+          "  ],",
+          "  \"title\" : \"Spring Gala 2026\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "a movie without items",
+      "input": { "kind": "movie", "show": { "format": 1, "title": "T" } },
+      "expected": {
+        "decoded": { "colour": null, "items": [], "title": "T" },
+        "saved": ["{", "  \"format\" : 1,", "  \"items\" : [", "", "  ],", "  \"title\" : \"T\"", "}"]
+      }
+    },
+    {
+      "name": "a concert without logos, slots or items",
+      "input": { "kind": "concert", "show": { "format": 1, "title": "T" } },
+      "expected": {
+        "decoded": { "items": [], "logos": [], "slots": [], "title": "T" },
+        "saved": [
+          "{",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "",
+          "  ],",
+          "  \"logos\" : [",
+          "",
+          "  ],",
+          "  \"title\" : \"T\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "clip numbers and titles come from the file name unless given; a break counts down only when asked",
+      "input": {
+        "kind": "movie",
+        "show": {
+          "format": 1,
+          "items": [
+            { "type": "clip", "file": "01_the_greatest_show.mp4" },
+            { "type": "clip", "file": "clips/00_title.mp4" },
+            { "type": "clip", "file": "12_x.mov" },
+            { "type": "clip", "file": "intro_music.mp4" },
+            { "type": "clip", "file": "x1_intro.mp4" },
+            { "type": "clip", "file": "01_the_greatest_show.mp4", "number": 7, "title": "Overture" },
+            { "type": "break", "minutes": 5 },
+            { "type": "logo", "logo": 1 }
+          ],
+          "title": "T"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "colour": null,
+          "items": [
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "01_the_greatest_show.mp4",
+                "number": 1,
+                "plannedEnd": null,
+                "tail": null,
+                "title": "The Greatest Show"
+              }
+            },
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "clips/00_title.mp4",
+                "number": 0,
+                "plannedEnd": null,
+                "tail": null,
+                "title": "Title"
+              }
+            },
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "12_x.mov",
+                "number": 12,
+                "plannedEnd": null,
+                "tail": null,
+                "title": "X"
+              }
+            },
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "intro_music.mp4",
+                "number": null,
+                "plannedEnd": null,
+                "tail": null,
+                "title": "Intro Music"
+              }
+            },
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "x1_intro.mp4",
+                "number": null,
+                "plannedEnd": null,
+                "tail": null,
+                "title": "X1 Intro"
+              }
+            },
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "01_the_greatest_show.mp4",
+                "number": 7,
+                "plannedEnd": null,
+                "tail": null,
+                "title": "Overture"
+              }
+            },
+            { "break": { "countdown": false, "minutes": 5, "text": null } },
+            { "logo": 1 }
+          ],
+          "title": "T"
+        },
+        "saved": [
+          "{",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "    {",
+          "      \"file\" : \"01_the_greatest_show.mp4\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"clips/00_title.mp4\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"12_x.mov\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"intro_music.mp4\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"x1_intro.mp4\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"01_the_greatest_show.mp4\",",
+          "      \"number\" : 7,",
+          "      \"title\" : \"Overture\",",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"countdown\" : false,",
+          "      \"minutes\" : 5,",
+          "      \"type\" : \"break\"",
+          "    },",
+          "    {",
+          "      \"logo\" : 1,",
+          "      \"type\" : \"logo\"",
+          "    }",
+          "  ],",
+          "  \"title\" : \"T\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "old logo forms load unnamed and save back unchanged",
+      "input": {
+        "kind": "concert",
+        "show": {
+          "format": 1,
+          "items": [{ "type": "black" }],
+          "logos": [null, "", "logos/a.png", { "loop": "logos/b.gif" }],
+          "title": "Gala"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "items": ["black"],
+          "logos": [
+            null,
+            { "name": "", "file": "", "loops": false },
+            { "name": "", "file": "logos/a.png", "loops": false },
+            { "name": "", "file": "logos/b.gif", "loops": true }
+          ],
+          "slots": [],
+          "title": "Gala"
+        },
+        "saved": [
+          "{",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "    {",
+          "      \"type\" : \"black\"",
+          "    }",
+          "  ],",
+          "  \"logos\" : [",
+          "    null,",
+          "    \"\",",
+          "    \"logos/a.png\",",
+          "    {",
+          "      \"loop\" : \"logos/b.gif\"",
+          "    }",
+          "  ],",
+          "  \"title\" : \"Gala\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "a named logo is a slot entry looping by its extension",
+      "input": {
+        "kind": "concert",
+        "show": {
+          "format": 1,
+          "items": [],
+          "logos": [
+            { "name": "Blades of Chaos", "file": "logos/b.MP4" },
+            { "name": "Marika néni kávézója", "file": "logos/m.png" }
+          ],
+          "title": "T"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "items": [],
+          "logos": [
+            { "name": "Blades of Chaos", "file": "logos/b.MP4", "loops": true },
+            { "name": "Marika néni kávézója", "file": "logos/m.png", "loops": false }
+          ],
+          "slots": [],
+          "title": "T"
+        },
+        "saved": [
+          "{",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "",
+          "  ],",
+          "  \"logos\" : [",
+          "    {",
+          "      \"file\" : \"logos/b.MP4\",",
+          "      \"name\" : \"Blades of Chaos\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"logos/m.png\",",
+          "      \"name\" : \"Marika néni kávézója\"",
+          "    }",
+          "  ],",
+          "  \"title\" : \"T\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "slot overrides save as null, empty or object with trailing defaults dropped",
+      "input": {
+        "kind": "concert",
+        "show": {
+          "format": 1,
+          "items": [],
+          "logos": [null, "", null],
+          "slots": [null, { "name": "Sponsor 2026", "file": "slots/sponsor.png" }, "", null],
+          "title": "T"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "items": [],
+          "logos": [null, { "name": "", "file": "", "loops": false }, null],
+          "slots": [
+            "default",
+            { "name": "Sponsor 2026", "file": "slots/sponsor.png", "loops": false },
+            "empty",
+            "default"
+          ],
+          "title": "T"
+        },
+        "saved": [
+          "{",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "",
+          "  ],",
+          "  \"logos\" : [",
+          "    null,",
+          "    \"\"",
+          "  ],",
+          "  \"slots\" : [",
+          "    null,",
+          "    {",
+          "      \"file\" : \"slots/sponsor.png\",",
+          "      \"name\" : \"Sponsor 2026\"",
+          "    },",
+          "    \"\"",
+          "  ],",
+          "  \"title\" : \"T\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "a slot is never a bare path",
+      "input": { "kind": "concert", "show": { "format": 1, "slots": [null, "x.png"], "title": "T" } },
+      "expected": {
+        "error": "show.concert.json is not valid: a slot is null, \"\" or { \"name\": ..., \"file\": ... } at .slots[1]"
+      }
+    },
+    {
+      "name": "decomposed names save precomposed",
+      "input": {
+        "kind": "movie",
+        "show": {
+          "format": 1,
+          "items": [{ "type": "clip", "brief": "Szu\u0308net", "file": "01_o\u030br.mp4" }],
+          "title": "Showman va\u0301gott"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "colour": null,
+          "items": [
+            {
+              "clip": {
+                "brief": "Szu\u0308net",
+                "colour": null,
+                "file": "01_o\u030br.mp4",
+                "number": 1,
+                "plannedEnd": null,
+                "tail": null,
+                "title": "O\u030br"
+              }
+            }
+          ],
+          "title": "Showman va\u0301gott"
+        },
+        "saved": [
+          "{",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "    {",
+          "      \"brief\" : \"Szünet\",",
+          "      \"file\" : \"01_őr.mp4\",",
+          "      \"type\" : \"clip\"",
+          "    }",
+          "  ],",
+          "  \"title\" : \"Showman vágott\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "a newer format asks for an update even with an unreadable body",
+      "input": { "kind": "movie", "show": { "format": 2, "items": [{ "type": "hologram" }], "title": "T" } },
+      "expected": { "error": "show.movie.json uses format 2, but this version only reads format 1. Update the app." }
+    },
+    {
+      "name": "an unknown item type is named",
+      "input": { "kind": "movie", "show": { "format": 1, "items": [{ "type": "banana" }], "title": "T" } },
+      "expected": { "error": "show.movie.json is not valid: unknown item type \"banana\" at .items[0].type" }
+    },
+    {
+      "name": "a missing title is named",
+      "input": { "kind": "movie", "show": { "format": 1 } },
+      "expected": { "error": "show.movie.json is not valid: missing \"title\"" }
+    }
+  ]
+}

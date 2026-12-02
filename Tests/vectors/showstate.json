@@ -1,0 +1,3822 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "launch is black, muted, rehearsal, nothing armed",
+      "input": {
+        "cues": [
+          { "type": "black" },
+          { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+          { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+          { "type": "black", "movie": 0 },
+          { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+          { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+          { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+          { "type": "logo", "logo": 2 }
+        ],
+        "steps": []
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": []
+      }
+    },
+    {
+      "name": "a clip loads into the free slot and is ready once it reports",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": { "replaceCues": [{ "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 }] }
+          },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }], []]
+      }
+    },
+    {
+      "name": "a decomposed clip path comes out precomposed",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/Showman va\u0301gott/01_o\u030br.mp4", "movie": 0, "number": 1 }
+              ]
+            }
+          },
+          {
+            "at": 0,
+            "command": {
+              "armedReady": { "duration": 100, "file": "$ROOT/Showman va\u0301gott/01_o\u030br.mp4", "slot": "a" }
+            }
+          },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 0,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/Showman vágott/01_őr.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }]
+        ]
+      }
+    },
+    {
+      "name": "after GO the next clip loads into the other slot",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "arm": 3 } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 3,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "black, break and logo arm ready at once",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "arm": 7 } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 5, "command": "go" },
+          { "at": 0, "command": { "arm": 3 } },
+          { "at": 6, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 4,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 3,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "logo": 2 } }],
+          [],
+          [
+            { "show": { "break": { "countdown": true, "minutes": 20, "startedAt": 5, "text": "Szünet" } } },
+            { "load": { "at": 0, "file": "$ROOT/m1/0.mp4", "slot": "a" } }
+          ],
+          [],
+          [{ "show": "black" }]
+        ]
+      }
+    },
+    {
+      "name": "next and previous step within bounds and reset parking",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "armPrevious" },
+          { "at": 0, "command": "armNext" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmedAt": 40 } },
+          { "at": 0, "command": "armNext" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "arm": 7 } },
+          { "at": 0, "command": "armNext" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 7,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 40 } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }],
+          [],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "with nothing armed next and previous start from the live cue",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": "armNext" },
+          { "at": 0, "command": "armPrevious" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": false,
+          "base": { "clip": "b" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [{ "show": { "clip": "b" } }, { "play": "b" }, { "pause": "a" }],
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "a digit arms that clip number in the armed movie",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "armNumber": 1 } },
+          { "at": 0, "command": { "arm": 6 } },
+          { "at": 0, "command": { "armNumber": 0 } },
+          { "at": 0, "command": { "armNumber": 7 } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 5,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m1/1.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m1/0.mp4", "slot": "a" } }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "a digit falls back to the live movie when the armed cue has none",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 5 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m1/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "arm": 7 } },
+          { "at": 0, "command": { "armNumber": 1 } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 6,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 5,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m1/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m1/1.mp4", "slot": "b" } }],
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m1/1.mp4", "slot": "b" } }]
+        ]
+      }
+    },
+    {
+      "name": "a list click arms only valid indices",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": -1 } },
+          { "at": 0, "command": { "arm": 8 } },
+          { "at": 0, "command": { "arm": 6 } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 6,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [], [], [{ "load": { "at": 0, "file": "$ROOT/m1/1.mp4", "slot": "a" } }]]
+      }
+    },
+    {
+      "name": "GO is refused when nothing is armed or the clip is not ready",
+      "input": {
+        "cues": [
+          { "type": "black" },
+          { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+          { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+          { "type": "black", "movie": 0 },
+          { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+          { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+          { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+          { "type": "logo", "logo": 2 }
+        ],
+        "steps": [{ "at": 0, "command": "go" }, { "at": 0, "command": { "arm": 1 } }, { "at": 0, "command": "go" }]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 1,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "notice": "nothingArmed" }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "notice": "armedNotReady" }]
+        ]
+      }
+    },
+    {
+      "name": "clip to clip swaps slots and preloads the next into the old one",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "b" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [
+            { "show": { "clip": "b" } },
+            { "play": "b" },
+            { "pause": "a" },
+            { "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "a" } }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a ready clip goes live, clears the cover and arms the next",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 3,
+          "armedReady": true,
+          "base": { "clip": "b" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 2,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "setCover": "black" }],
+          [
+            { "show": { "clip": "a" } },
+            { "setCover": null },
+            { "play": "a" },
+            { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }
+          ],
+          [],
+          [{ "show": { "clip": "b" } }, { "play": "b" }, { "pause": "a" }]
+        ]
+      }
+    },
+    {
+      "name": "black, break and logo end the live clip",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "arm": 3 } },
+          { "at": 0, "command": { "toggleCover": { "logo": 1 } } },
+          { "at": 0, "command": "go" },
+          { "at": 10, "command": "go" },
+          { "at": 0, "command": { "arm": 7 } },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "logo": 2 },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 7,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [{ "setCover": { "logo": 1 } }],
+          [{ "show": "black" }, { "setCover": null }, { "pause": "a" }],
+          [
+            { "show": { "break": { "countdown": true, "minutes": 20, "startedAt": 10, "text": "Szünet" } } },
+            { "load": { "at": 0, "file": "$ROOT/m1/0.mp4", "slot": "a" } }
+          ],
+          [],
+          [{ "show": { "logo": 2 } }]
+        ]
+      }
+    },
+    {
+      "name": "GO on the last cue leaves nothing armed",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 7 } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "logo": 2 },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 7,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [], [{ "show": { "logo": 2 } }], [{ "notice": "nothingArmed" }]]
+      }
+    },
+    {
+      "name": "the cover key toggles and swaps without touching playback",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          { "at": 0, "command": { "toggleCover": { "logo": 1 } } },
+          { "at": 0, "command": { "toggleCover": { "logo": 1 } } },
+          { "at": 0, "command": "playPause" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          { "at": 0, "command": { "toggleCover": "black" } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "setCover": "black" }],
+          [{ "setCover": { "logo": 1 } }],
+          [{ "setCover": null }],
+          [{ "pause": "a" }],
+          [{ "setCover": "black" }],
+          [{ "setCover": null }]
+        ]
+      }
+    },
+    {
+      "name": "play and pause act on the live clip even when covered",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "playPause" },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          { "at": 0, "command": "playPause" },
+          { "at": 0, "command": "playPause" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": "black",
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "setCover": "black" }],
+          [{ "pause": "a" }],
+          [{ "play": "a" }]
+        ]
+      }
+    },
+    {
+      "name": "an ended clip holds its last frame",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "liveEnded": "a" } },
+          { "at": 0, "command": "playPause" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "seek and restart target the live slot",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "seekLive": 5 } },
+          { "at": 0, "command": "restartLive" },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -30 } },
+          { "at": 0, "command": "restartLive" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [],
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "seekBy": { "by": -30, "slot": "a" } }],
+          [{ "seekTo": { "slot": "a", "to": 0 } }]
+        ]
+      }
+    },
+    {
+      "name": "restart after the end waits for play",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "liveEnded": "a" } },
+          { "at": 0, "command": "restartLive" },
+          { "at": 0, "command": "playPause" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 0 } }],
+          [{ "play": "a" }]
+        ]
+      }
+    },
+    {
+      "name": "seeking back from the end allows play again",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "liveEnded": "a" } },
+          { "at": 0, "command": { "seekLive": 5 } },
+          { "at": 0, "command": "playPause" },
+          { "at": 0, "command": { "seekLive": -5 } },
+          { "at": 0, "command": "playPause" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [{ "seekBy": { "by": 5, "slot": "a" } }],
+          [],
+          [{ "seekBy": { "by": -5, "slot": "a" } }],
+          [{ "play": "a" }]
+        ]
+      }
+    },
+    {
+      "name": "rehearsal left past 0:00 continues before the previous planned end",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 },
+          { "at": 0, "command": { "armedReady": { "duration": 120, "file": "$ROOT/m0/2.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "armedReady": { "duration": 120, "file": "$ROOT/m0/2.mp4", "slot": "b" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 4,
+          "armedReady": false,
+          "base": { "clip": "b" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 3,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "b" } }],
+          [{ "seekTo": { "slot": "b", "to": 97 } }],
+          [
+            { "show": { "clip": "b" } },
+            { "play": "b" },
+            { "pause": "a" },
+            { "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "concert left stops at 0:00",
+      "input": {
+        "mode": "concert",
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 5,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 4,
+          "livePlaying": true,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "left after a black stops at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "left after a logo stops at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "logo", "logo": 1, "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "left after a break stops at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "break", "countdown": true, "minutes": 20, "movie": 0, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "left after a clip without a planned end stops at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 5 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/4.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 5,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "left on the first cue stops at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 0 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 1,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 0,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "left that stays in the clip or has no position only seeks",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 10 },
+          { "at": 0, "command": { "seekLive": -5 } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 5,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 4,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "left on the first clip of a movie stops at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/5.mp4", "movie": 0, "number": 5, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m1/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/5.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m1/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "a step longer than the planned end lands at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 3 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -30 }, "livePosition": 2 },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 3,
+          "armedReady": false,
+          "base": { "clip": "b" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 2,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "b" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [
+            { "show": { "clip": "b" } },
+            { "play": "b" },
+            { "pause": "a" },
+            { "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "a" } }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a paused clip crosses paused",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": "playPause" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 4,
+          "armedReady": false,
+          "base": { "clip": "b" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 3,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "pause": "a" }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "b" } }],
+          [{ "seekTo": { "slot": "b", "to": 97 } }],
+          [
+            { "show": { "clip": "b" } },
+            { "pause": "a" },
+            { "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "the cover stays when crossing",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "toggleCover": { "logo": 1 } } },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 4,
+          "armedReady": false,
+          "base": { "clip": "b" },
+          "cover": { "logo": 1 },
+          "editUnlocked": false,
+          "liveIndex": 3,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "setCover": { "logo": 1 } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "b" } }],
+          [{ "seekTo": { "slot": "b", "to": 97 } }],
+          [
+            { "show": { "clip": "b" } },
+            { "play": "b" },
+            { "pause": "a" },
+            { "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "seeks while a crossing is pending move the landing",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 1.5 },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 1.5 },
+          { "at": 0, "command": { "seekLive": 30 }, "livePosition": 1.5 },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 4,
+          "armedReady": false,
+          "base": { "clip": "b" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 3,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "b" } }],
+          [],
+          [{ "seekTo": { "slot": "b", "to": 92 } }],
+          [{ "seekTo": { "slot": "b", "to": 87 } }],
+          [{ "seekTo": { "slot": "b", "to": 99.5 } }],
+          [
+            { "show": { "clip": "b" } },
+            { "play": "b" },
+            { "pause": "a" },
+            { "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "arming while a crossing is pending cancels it",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 },
+          { "at": 0, "command": "armNext" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 10 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 4,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 4,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "b" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "b" } }],
+          [],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "an edit while a crossing is pending cancels it",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                  { "type": "black", "movie": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                  { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 50 },
+                  { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                  { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+                ],
+                "indexMap": [0, 1, 2, 3, 4, 5]
+              }
+            }
+          },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 97,
+          "armedIndex": 3,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 4,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "b" } }],
+          [],
+          [{ "seekTo": { "slot": "b", "to": 97 } }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "a mode change while a crossing is pending cancels it",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0, "plannedEnd": 30 },
+                { "type": "black", "movie": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1, "plannedEnd": 20 },
+                { "type": "clip", "file": "$ROOT/m0/2.mp4", "movie": 0, "number": 2, "plannedEnd": 100 },
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "clip", "file": "$ROOT/m0/4.mp4", "movie": 0, "number": 4 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 4 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/3.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/2.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "seekLive": -5 }, "livePosition": 2 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 97,
+          "armedIndex": 3,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 4,
+          "livePlaying": true,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/4.mp4", "slot": "b" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/2.mp4", "slot": "b" } }],
+          [{ "notice": { "confirmMode": "concert" } }],
+          [],
+          [{ "seekTo": { "slot": "b", "to": 97 } }],
+          [],
+          [{ "seekBy": { "by": -5, "slot": "a" } }]
+        ]
+      }
+    },
+    {
+      "name": "only a logo coming over the picture or leaving it fades; black, swaps and GO cut",
+      "input": {
+        "fadesCover": [
+          { "from": null, "to": { "logo": 1 }, "withGo": false },
+          { "from": { "logo": 2 }, "to": null, "withGo": false },
+          { "from": null, "to": { "logo": 5 }, "withGo": false },
+          { "from": { "logo": 8 }, "to": null, "withGo": false },
+          { "from": { "logo": 1 }, "to": null, "withGo": true },
+          { "from": null, "to": "black", "withGo": false },
+          { "from": "black", "to": null, "withGo": false },
+          { "from": { "logo": 1 }, "to": "black", "withGo": false },
+          { "from": "black", "to": { "logo": 2 }, "withGo": false },
+          { "from": { "logo": 1 }, "to": { "logo": 2 }, "withGo": false },
+          { "from": { "logo": 3 }, "to": { "logo": 4 }, "withGo": false }
+        ]
+      },
+      "expected": [true, true, true, true, false, false, false, false, false, false, false]
+    },
+    {
+      "name": "only an armed clip can be parked",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "parkArmed": 5 } },
+          { "at": 0, "command": { "parkArmedAt": 5 } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [], []]
+      }
+    },
+    {
+      "name": "parking before ready only moves the target and ready seeks there",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "parkArmed": -5 } },
+          { "at": 0, "command": { "parkArmedAt": 40 } },
+          { "at": 0, "command": { "parkArmed": 5 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 45 } }],
+          [{ "notice": "armedNotReady" }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }]
+        ]
+      }
+    },
+    {
+      "name": "parking while ready waits for the seek to land",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmedAt": 40 } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 40,
+          "armedIndex": 1,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 40 } }],
+          [{ "notice": "armedNotReady" }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "stale or foreign reports never mark a park seek ready",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmedAt": 40 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmedAt": 50 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "armNext" },
+          { "at": 0, "command": "armPrevious" },
+          { "at": 0, "command": { "parkArmedAt": 20 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 20,
+          "armedIndex": 1,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 40 } }],
+          [],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 50 } }],
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 20 } }]
+        ]
+      }
+    },
+    {
+      "name": "ready clamps a park past the end",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "parkArmedAt": 500 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 99.5,
+          "armedIndex": 1,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 99.5 } }]
+        ]
+      }
+    },
+    {
+      "name": "parking after ready seeks clamped and GO starts there",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmed": 130 } },
+          { "at": 0, "command": { "parkArmedAt": 40 } },
+          { "at": 0, "command": { "parkArmed": -5 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 99.5 } }],
+          [{ "seekTo": { "slot": "a", "to": 40 } }],
+          [{ "seekTo": { "slot": "a", "to": 35 } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }]
+        ]
+      }
+    },
+    {
+      "name": "a clip shorter than the margin parks at 0:00",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 0.3, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmedAt": 5 } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 1,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }], [], []]
+      }
+    },
+    {
+      "name": "parking where the clip already is keeps it ready",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmed": -5 } },
+          { "at": 0, "command": { "parkArmedAt": 0 } },
+          { "at": 0, "command": { "parkArmedAt": 40 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "parkArmedAt": 40 } },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [],
+          [],
+          [{ "seekTo": { "slot": "a", "to": 40 } }],
+          [],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }]
+        ]
+      }
+    },
+    {
+      "name": "mute is instant but unmute needs a second press within 3 s",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "toggleMute" },
+          { "at": 2.9, "command": "toggleMute" },
+          { "at": 3, "command": "toggleMute" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [{ "notice": "confirmUnmute" }], [{ "setMuted": false }], [{ "setMuted": true }]]
+      }
+    },
+    {
+      "name": "the unmute confirmation expires after 3 s",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "toggleMute" },
+          { "at": 3.1, "command": "toggleMute" },
+          { "at": 4, "command": "toggleMute" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": false,
+          "pending": null
+        },
+        "steps": [[], [{ "notice": "confirmUnmute" }], [{ "notice": "confirmUnmute" }], [{ "setMuted": false }]]
+      }
+    },
+    {
+      "name": "the banner shows only within the window",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "activePending" },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 2.9, "command": "activePending" },
+          { "at": 3, "command": "activePending" },
+          { "at": 1, "command": "requestQuit" },
+          { "at": 1, "command": "activePending" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "activePending": null }],
+          [{ "notice": "confirmQuit" }],
+          [{ "activePending": "confirmQuit" }],
+          [{ "activePending": null }],
+          ["quit"],
+          [{ "activePending": null }]
+        ]
+      }
+    },
+    {
+      "name": "concert locks the sound",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 0, "command": "toggleMute" },
+          { "at": 0, "command": "toggleMute" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "notice": { "confirmMode": "concert" } }],
+          [],
+          [{ "notice": "soundLockedInConcert" }],
+          [{ "notice": "soundLockedInConcert" }]
+        ]
+      }
+    },
+    {
+      "name": "recovery restores concert without a confirmation and the sound stays locked",
+      "input": {
+        "mode": "concert",
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "toggleMute" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [{ "notice": "soundLockedInConcert" }]]
+      }
+    },
+    {
+      "name": "a mode switch needs two presses and leaves the output alone",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          { "at": 0, "command": { "requestMode": "rehearsal" } },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 1, "command": { "requestMode": "concert" } },
+          { "at": 2, "command": { "requestMode": "rehearsal" } },
+          { "at": 5.5, "command": { "requestMode": "rehearsal" } },
+          { "at": 6, "command": { "requestMode": "rehearsal" } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": "black",
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "setCover": "black" }],
+          [],
+          [{ "notice": { "confirmMode": "concert" } }],
+          [],
+          [{ "notice": { "confirmMode": "rehearsal" } }],
+          [{ "notice": { "confirmMode": "rehearsal" } }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "entering concert forces mute",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "toggleMute" },
+          { "at": 0, "command": "toggleMute" },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 0, "command": { "requestMode": "concert" } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "notice": "confirmUnmute" }],
+          [{ "setMuted": false }],
+          [{ "notice": { "confirmMode": "concert" } }],
+          [{ "setMuted": true }]
+        ]
+      }
+    },
+    {
+      "name": "quit needs a second press within 3 s",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 3.5, "command": "requestQuit" },
+          { "at": 4, "command": "requestQuit" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [{ "notice": "confirmQuit" }], [{ "notice": "confirmQuit" }], ["quit"]]
+      }
+    },
+    {
+      "name": "concert quit needs two presses and a click within 5 s",
+      "input": {
+        "mode": "concert",
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "confirmQuitByClick" },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 1, "command": "requestQuit" },
+          { "at": 5.9, "command": "confirmQuitByClick" },
+          { "at": 10, "command": "requestQuit" },
+          { "at": 11, "command": "requestQuit" },
+          { "at": 16, "command": "confirmQuitByClick" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [],
+          [{ "notice": "confirmQuit" }],
+          [{ "notice": "confirmQuitClick" }],
+          ["quit"],
+          [{ "notice": "confirmQuit" }],
+          [{ "notice": "confirmQuitClick" }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "a key between the quit presses and the click cancels it",
+      "input": {
+        "mode": "concert",
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          { "at": 0, "command": "confirmQuitByClick" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": "black",
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [{ "notice": "confirmQuit" }], [{ "notice": "confirmQuitClick" }], [{ "setCover": "black" }], []]
+      }
+    },
+    {
+      "name": "rehearsal quit ignores the click",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 0, "command": "confirmQuitByClick" },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 0, "command": "requestQuit" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [{ "notice": "confirmQuit" }], [], [{ "notice": "confirmQuit" }], ["quit"]]
+      }
+    },
+    {
+      "name": "another press cancels the pending confirmation",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          { "at": 0, "command": "requestQuit" },
+          { "at": 0, "command": "toggleMute" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": "black",
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": "confirmUnmute"
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "notice": "confirmQuit" }],
+          [{ "setCover": "black" }],
+          [{ "notice": "confirmQuit" }],
+          [{ "notice": "confirmUnmute" }]
+        ]
+      }
+    },
+    {
+      "name": "a refused press cancels the pending confirmation too",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": "toggleMute" },
+          { "at": 0, "command": "cancelPending" },
+          { "at": 0, "command": "toggleMute" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": "confirmUnmute"
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "notice": "confirmUnmute" }],
+          [],
+          [{ "notice": "confirmUnmute" }]
+        ]
+      }
+    },
+    {
+      "name": "engine events do not cancel the pending confirmation",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": "toggleMute" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "liveEnded": "a" } },
+          { "at": 0, "command": "toggleMute" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": false,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "notice": "confirmUnmute" }],
+          [],
+          [],
+          [{ "setMuted": false }]
+        ]
+      }
+    },
+    {
+      "name": "events for the wrong slot are ignored",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "a" } } },
+          { "at": 0, "command": { "liveEnded": "b" } },
+          { "at": 0, "command": "playPause" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [],
+          [{ "pause": "a" }]
+        ]
+      }
+    },
+    {
+      "name": "a late ready from a replaced arm is ignored",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "arm": 2 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }],
+          [],
+          [{ "notice": "armedNotReady" }]
+        ]
+      }
+    },
+    {
+      "name": "ready for a slot when no clip is armed is ignored",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "arm": 3 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 3,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          []
+        ]
+      }
+    },
+    {
+      "name": "replacing keeps the output and arms the first cue",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "clip", "file": "$ROOT/m0/3.mp4", "movie": 0, "number": 3 },
+                { "type": "black" }
+              ]
+            }
+          },
+          { "at": 0, "command": { "seekLive": 5 } },
+          { "at": 0, "command": { "replaceCues": [] } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": "black",
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "setCover": "black" }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/3.mp4", "slot": "b" } }],
+          [{ "seekBy": { "by": 5, "slot": "a" } }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "rehearsal edits and concert locks until a confirmed unlock",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "unlockEditing" },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 1, "command": "unlockEditing" },
+          { "at": 2, "command": "unlockEditing" },
+          { "at": 3, "command": "unlockEditing" },
+          { "at": 4, "command": "lockEditing" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [], [{ "notice": { "confirmMode": "concert" } }], [], [{ "notice": "confirmUnlock" }], [], [], []]
+      }
+    },
+    {
+      "name": "the unlock confirmation expires after 3 s",
+      "input": {
+        "mode": "concert",
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": "unlockEditing" },
+          { "at": 3.5, "command": "unlockEditing" },
+          { "at": 4, "command": "unlockEditing" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": true,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": true,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [{ "notice": "confirmUnlock" }], [{ "notice": "confirmUnlock" }], []]
+      }
+    },
+    {
+      "name": "switching mode locks again",
+      "input": {
+        "mode": "concert",
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": "unlockEditing" },
+          { "at": 0, "command": "unlockEditing" },
+          { "at": 0, "command": { "requestMode": "rehearsal" } },
+          { "at": 0, "command": { "requestMode": "rehearsal" } },
+          { "at": 0, "command": { "requestMode": "concert" } },
+          { "at": 0, "command": { "requestMode": "concert" } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "concert",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [{ "notice": "confirmUnlock" }],
+          [],
+          [{ "notice": { "confirmMode": "rehearsal" } }],
+          [],
+          [{ "notice": { "confirmMode": "concert" } }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "live, armed, park, cover and play state survive an insert",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "parkArmedAt": 30 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "black" },
+                  { "type": "black" },
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                  { "type": "black", "movie": 0 },
+                  { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                  { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                  { "type": "logo", "logo": 2 }
+                ],
+                "indexMap": [1, 2, 3, 4, 5, 6, 7, 8]
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 30,
+          "armedIndex": 3,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": "black",
+          "editUnlocked": false,
+          "liveIndex": 2,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [{ "seekTo": { "slot": "b", "to": 30 } }],
+          [],
+          [{ "setCover": "black" }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "a deleted armed cue arms the next cue that stays",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "arm": 4 } },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "black" },
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                  { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                  { "type": "logo", "logo": 2 }
+                ],
+                "indexMap": [0, 1, 2, null, null, 3, 4, 5]
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 3,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m1/0.mp4", "slot": "b" } }]
+        ]
+      }
+    },
+    {
+      "name": "a deleted armed clip arms the black after it, ready",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "black" },
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "black", "movie": 0 },
+                  { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                  { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                  { "type": "logo", "logo": 2 }
+                ],
+                "indexMap": [0, 1, null, 2, 3, 4, 5, 6]
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": true,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          []
+        ]
+      }
+    },
+    {
+      "name": "deleting the last armed cue leaves nothing armed",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "arm": 7 } },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "black" },
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                  { "type": "black", "movie": 0 },
+                  { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                  { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 }
+                ],
+                "indexMap": [0, 1, 2, 3, 4, 5, 6, null]
+              }
+            }
+          },
+          { "at": 0, "command": "go" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [],
+          [{ "notice": "nothingArmed" }]
+        ]
+      }
+    },
+    {
+      "name": "an armed clip whose file changed loads again",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 1 } },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/1.mp4", "slot": "b" } } },
+          { "at": 0, "command": { "parkArmedAt": 30 } },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "black" },
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/9.mp4", "movie": 0, "number": 9 },
+                  { "type": "black", "movie": 0 },
+                  { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                  { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                  { "type": "logo", "logo": 2 }
+                ],
+                "indexMap": [0, 1, 2, 3, 4, 5, 6, 7]
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 2,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 1,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }, { "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }],
+          [],
+          [{ "seekTo": { "slot": "b", "to": 30 } }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/9.mp4", "slot": "b" } }]
+        ]
+      }
+    },
+    {
+      "name": "a show built from nothing arms its first cue",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [{ "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 }],
+                "indexMap": []
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 0,
+          "armedReady": false,
+          "base": "black",
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": null,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "a" } }]]
+      }
+    },
+    {
+      "name": "an edit after the last cue went live arms nothing",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 7 } },
+          { "at": 0, "command": "go" },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "black" },
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                  { "type": "black", "movie": 0 },
+                  { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                  { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                  { "type": "logo", "logo": 2 }
+                ],
+                "indexMap": [0, 1, 2, 3, 4, 5, 6, 7]
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": null,
+          "armedReady": false,
+          "base": { "logo": 2 },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 7,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [], [{ "show": { "logo": 2 } }], []]
+      }
+    },
+    {
+      "name": "a cue added after the live logo is armed without touching the output",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": {
+              "replaceCues": [
+                { "type": "black" },
+                { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                { "type": "black", "movie": 0 },
+                { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                { "type": "logo", "logo": 2 }
+              ]
+            }
+          },
+          { "at": 0, "command": { "arm": 7 } },
+          { "at": 0, "command": "go" },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "black" },
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 },
+                  { "type": "black", "movie": 0 },
+                  { "type": "break", "countdown": true, "minutes": 20, "text": "Szünet" },
+                  { "type": "clip", "file": "$ROOT/m1/0.mp4", "movie": 1, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m1/1.mp4", "movie": 1, "number": 1 },
+                  { "type": "logo", "logo": 2 },
+                  { "type": "black" }
+                ],
+                "indexMap": [0, 1, 2, 3, 4, 5, 6, 7]
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 8,
+          "armedReady": true,
+          "base": { "logo": 2 },
+          "cover": null,
+          "editUnlocked": false,
+          "liveIndex": 7,
+          "livePlaying": false,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [[], [], [{ "show": { "logo": 2 } }], []]
+      }
+    },
+    {
+      "name": "a clip added after the live clip is armed without touching the output",
+      "input": {
+        "steps": [
+          {
+            "at": 0,
+            "command": { "replaceCues": [{ "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 }] }
+          },
+          { "at": 0, "command": { "armedReady": { "duration": 100, "file": "$ROOT/m0/0.mp4", "slot": "a" } } },
+          { "at": 0, "command": "go" },
+          { "at": 0, "command": { "toggleCover": "black" } },
+          {
+            "at": 0,
+            "command": {
+              "applyEdit": {
+                "cues": [
+                  { "type": "clip", "file": "$ROOT/m0/0.mp4", "movie": 0, "number": 0 },
+                  { "type": "clip", "file": "$ROOT/m0/1.mp4", "movie": 0, "number": 1 }
+                ],
+                "indexMap": [0]
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "armedAt": 0,
+          "armedIndex": 1,
+          "armedReady": false,
+          "base": { "clip": "a" },
+          "cover": "black",
+          "editUnlocked": false,
+          "liveIndex": 0,
+          "livePlaying": true,
+          "mode": "rehearsal",
+          "muted": true,
+          "pending": null
+        },
+        "steps": [
+          [{ "load": { "at": 0, "file": "$ROOT/m0/0.mp4", "slot": "a" } }],
+          [],
+          [{ "show": { "clip": "a" } }, { "play": "a" }],
+          [{ "setCover": "black" }],
+          [{ "load": { "at": 0, "file": "$ROOT/m0/1.mp4", "slot": "b" } }]
+        ]
+      }
+    }
+  ]
+}

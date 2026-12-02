@@ -1,0 +1,242 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "no file means the default map",
+      "input": {
+        "keymap": null,
+        "presses": [
+          "Enter",
+          "b",
+          "Opt+Enter",
+          "Shift+B",
+          "Opt+L",
+          "Shift+L",
+          "Opt+Shift+Space",
+          "Opt+Shift+Left",
+          "Cmd+B",
+          "Ctrl+Shift+B",
+          "4",
+          "Opt+4",
+          "Shift+4",
+          "Opt+Shift+4",
+          "Num1",
+          "Num6",
+          "Num0",
+          "Num7",
+          "Opt+Shift+Num1",
+          "Escape",
+          "Cmd+Q",
+          "Ctrl+Opt+D",
+          "Cmd+Opt+D"
+        ]
+      },
+      "expected": {
+        "keys": {
+          "0": { "armNumber": 0 },
+          "1": { "armNumber": 1 },
+          "2": { "armNumber": 2 },
+          "3": { "armNumber": 3 },
+          "4": { "armNumber": 4 },
+          "5": { "armNumber": 5 },
+          "6": { "armNumber": 6 },
+          "7": { "armNumber": 7 },
+          "8": { "armNumber": 8 },
+          "9": { "armNumber": 9 },
+          "B": { "toggleCover": "black" },
+          "Ctrl+Opt+D": "advanced",
+          "Down": "armNext",
+          "Enter": "go",
+          "Home": "restartLive",
+          "KeypadEnter": "go",
+          "KeypadMinus": "armPrevious",
+          "KeypadPlus": "armNext",
+          "L": { "toggleCover": { "logo": 1 } },
+          "Left": { "seekLive": -5 },
+          "M": "toggleMute",
+          "Num1": { "toggleCover": { "logo": 3 } },
+          "Num2": { "toggleCover": { "logo": 4 } },
+          "Num3": { "toggleCover": { "logo": 5 } },
+          "Num4": { "toggleCover": { "logo": 6 } },
+          "Num5": { "toggleCover": { "logo": 7 } },
+          "Num6": { "toggleCover": { "logo": 8 } },
+          "Opt+Left": { "parkArmed": -5 },
+          "Opt+Right": { "parkArmed": 5 },
+          "Opt+Shift+Left": { "parkArmed": -30 },
+          "Opt+Shift+Right": { "parkArmed": 30 },
+          "Right": { "seekLive": 5 },
+          "Shift+L": { "toggleCover": { "logo": 2 } },
+          "Shift+Left": { "seekLive": -30 },
+          "Shift+Right": { "seekLive": 30 },
+          "Space": "playPause",
+          "Up": "armPrevious"
+        },
+        "presses": {
+          "4": { "armNumber": 4 },
+          "Cmd+B": null,
+          "Cmd+Opt+D": null,
+          "Cmd+Q": null,
+          "Ctrl+Opt+D": "advanced",
+          "Ctrl+Shift+B": null,
+          "Enter": "go",
+          "Escape": null,
+          "Num0": null,
+          "Num1": { "toggleCover": { "logo": 3 } },
+          "Num6": { "toggleCover": { "logo": 8 } },
+          "Num7": null,
+          "Opt+4": null,
+          "Opt+Enter": "go",
+          "Opt+L": { "toggleCover": { "logo": 1 } },
+          "Opt+Shift+4": null,
+          "Opt+Shift+Left": { "parkArmed": -30 },
+          "Opt+Shift+Num1": { "toggleCover": { "logo": 3 } },
+          "Opt+Shift+Space": "playPause",
+          "Shift+4": null,
+          "Shift+B": { "toggleCover": "black" },
+          "Shift+L": { "toggleCover": { "logo": 2 } },
+          "b": { "toggleCover": "black" }
+        }
+      }
+    },
+    {
+      "name": "an edited file replaces the default map",
+      "input": {
+        "keymap": { "format": 1, "keys": { "KeypadEnter": "go", "PageDown": "go" } },
+        "presses": ["Enter", "PageDown", "Opt+PageDown"]
+      },
+      "expected": {
+        "keys": { "KeypadEnter": "go", "PageDown": "go" },
+        "presses": { "Enter": null, "Opt+PageDown": "go", "PageDown": "go" }
+      }
+    },
+    {
+      "name": "a digit chord bound in the file still matches exactly",
+      "input": {
+        "keymap": { "format": 1, "keys": { "4": "arm:4", "Enter": "go", "Opt+4": "black", "Shift+5": "arm:5" } },
+        "presses": ["4", "Opt+4", "Opt+Shift+4", "Shift+5", "Opt+Shift+5"]
+      },
+      "expected": {
+        "keys": {
+          "4": { "armNumber": 4 },
+          "Enter": "go",
+          "Opt+4": { "toggleCover": "black" },
+          "Shift+5": { "armNumber": 5 }
+        },
+        "presses": {
+          "4": { "armNumber": 4 },
+          "Opt+4": { "toggleCover": "black" },
+          "Opt+Shift+4": { "toggleCover": "black" },
+          "Opt+Shift+5": null,
+          "Shift+5": { "armNumber": 5 }
+        }
+      }
+    },
+    {
+      "name": "every action name, modifiers in any order, letters in any case",
+      "input": {
+        "keymap": {
+          "format": 1,
+          "keys": {
+            "0": "arm:0",
+            "B": "black",
+            "Cmd+Opt+D": "advanced",
+            "Ctrl+Enter": "go",
+            "Home": "restart",
+            "KeypadPlus": "armNext",
+            "M": "mute",
+            "Num1": "slot:1",
+            "Num6": "slot:6",
+            "Opt+Left": "park:-5",
+            "PageDown": "logo2",
+            "PageUp": "logo1",
+            "Right": "seek:5",
+            "Shift+F12": "seek:-2.5",
+            "Shift+Opt+Right": "park:30",
+            "Space": "playPause",
+            "Up": "armPrevious",
+            "g": "go"
+          }
+        },
+        "presses": ["G", "Opt+Shift+Right", "Ctrl+Enter", "Enter"]
+      },
+      "expected": {
+        "keys": {
+          "0": { "armNumber": 0 },
+          "B": { "toggleCover": "black" },
+          "Cmd+Opt+D": "advanced",
+          "Ctrl+Enter": "go",
+          "G": "go",
+          "Home": "restartLive",
+          "KeypadPlus": "armNext",
+          "M": "toggleMute",
+          "Num1": { "toggleCover": { "logo": 3 } },
+          "Num6": { "toggleCover": { "logo": 8 } },
+          "Opt+Left": { "parkArmed": -5 },
+          "Opt+Shift+Right": { "parkArmed": 30 },
+          "PageDown": { "toggleCover": { "logo": 2 } },
+          "PageUp": { "toggleCover": { "logo": 1 } },
+          "Right": { "seekLive": 5 },
+          "Shift+F12": { "seekLive": -2.5 },
+          "Space": "playPause",
+          "Up": "armPrevious"
+        },
+        "presses": { "Ctrl+Enter": "go", "Enter": null, "G": "go", "Opt+Shift+Right": { "parkArmed": 30 } }
+      }
+    },
+    {
+      "name": "an unknown key name is refused",
+      "input": { "keymap": { "format": 1, "keys": { "Enter": "go", "Entr": "black" } } },
+      "expected": { "error": "keymap.json: unknown key \"Entr\"." }
+    },
+    {
+      "name": "modifier names are case sensitive",
+      "input": { "keymap": { "format": 1, "keys": { "Enter": "go", "shift+L": "black" } } },
+      "expected": { "error": "keymap.json: unknown key \"shift+L\"." }
+    },
+    {
+      "name": "an unknown action is refused",
+      "input": { "keymap": { "format": 1, "keys": { "B": "blackout", "Enter": "go" } } },
+      "expected": { "error": "keymap.json: \"B\" has an unknown action \"blackout\"." }
+    },
+    {
+      "name": "a seek needs a number of seconds",
+      "input": { "keymap": { "format": 1, "keys": { "Enter": "go", "Left": "seek:abc" } } },
+      "expected": { "error": "keymap.json: \"Left\" has an unknown action \"seek:abc\"." }
+    },
+    {
+      "name": "arm needs a number",
+      "input": { "keymap": { "format": 1, "keys": { "1": "arm", "Enter": "go" } } },
+      "expected": { "error": "keymap.json: \"1\" has an unknown action \"arm\"." }
+    },
+    {
+      "name": "slots run from 1 to 6",
+      "input": { "keymap": { "format": 1, "keys": { "Enter": "go", "Num7": "slot:7" } } },
+      "expected": { "error": "keymap.json: \"Num7\" has an unknown action \"slot:7\"." }
+    },
+    {
+      "name": "a shifted character names the chord to use",
+      "input": { "keymap": { "format": 1, "keys": { "?": "black", "Enter": "go" } } },
+      "expected": { "error": "keymap.json: \"?\" needs Shift on a US keyboard; write \"Shift+/\" instead." }
+    },
+    {
+      "name": "a shifted character keeps its modifiers",
+      "input": { "keymap": { "format": 1, "keys": { "Enter": "go", "Opt+!": "black" } } },
+      "expected": { "error": "keymap.json: \"Opt+!\" needs Shift on a US keyboard; write \"Opt+Shift+1\" instead." }
+    },
+    {
+      "name": "a newer format asks for an update even with an unreadable body",
+      "input": { "keymap": { "format": 2, "keys": { "B": "hologram" } } },
+      "expected": { "error": "keymap.json uses format 2, but this version only reads format 1. Update the app." }
+    },
+    {
+      "name": "a file without keys is not valid",
+      "input": { "keymap": { "format": 1 } },
+      "expected": { "error": "keymap.json is not valid: missing \"keys\"" }
+    },
+    {
+      "name": "a map without GO falls back to the default",
+      "input": { "keymap": { "format": 1, "keys": { "B": "black", "Space": "playPause" } } },
+      "expected": { "error": "keymap.json has no key for GO." }
+    }
+  ]
+}
