@@ -61,7 +61,9 @@ projector never shows a slot's name.
 ## Default set and concert overrides
 
 - A default set is saved on this Mac (`~/Library/Application Support/<bundle id>/slots.json`, absolute paths):
-  Logo 1, Logo 2 and slots 1 to 6.
+  Logo 1, Logo 2 and slots 1 to 6. A broken file is moved aside on the first picture change and the status line
+  names it; a file that exists but cannot be read (permissions), or one written by a newer Subito, is never moved:
+  the change is refused with a status line until this app can read it.
 - A concert file stores only what it changes: `"slots": [null, {"name": "Sponsor 2026", "file": "slots/sponsor.png"},
   null, ""]`, where `null` = use the default, `""` = empty in this concert. Paths relative to the concert as usual.
 - The concert's `"logos"` are the Logo 1 and 2 overrides with the same rule: `null` or missing = default, `""` =

@@ -36,6 +36,8 @@ enum MCP {
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: id)
             .filter { $0.processIdentifier != getpid() }
         guard !others.isEmpty else { return [] }
-        return MCPServer.openFiles(showPath: StateFile.load()?.showPath)
+        // A running app whose state file cannot be read may have any show open, so nothing is written.
+        guard let state = StateFile.load() else { return nil }
+        return MCPServer.openFiles(showPath: state.showPath)
     }
 }

@@ -109,8 +109,9 @@ tool argument (tool paths are absolute or start with `~`).
 
 Write guard: `write_show` refuses a file that a running Subito has open (the open show, or a movie of the open
 concert), because the app's next save would overwrite it. Close the show in Subito (open another show or quit), let
-Claude write, then open it again. Started from a bare build binary (no app bundle) it cannot tell, so it refuses
-every write: always point Claude at `Subito.app/Contents/MacOS/Subito`. Each tool call is one line on stderr, which
+Claude write, then open it again. Started from a bare build binary (no app bundle), or while the running app's
+state file cannot be read, it cannot tell, so it refuses every write: always point Claude at
+`Subito.app/Contents/MacOS/Subito`. Each tool call is one line on stderr, which
 Claude Desktop keeps in its MCP logs (`~/Library/Logs/Claude/mcp*.log`).
 
 ## Clip formats
