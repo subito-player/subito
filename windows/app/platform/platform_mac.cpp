@@ -1,10 +1,15 @@
 #include "platform.h"
 
+#include "appinfo.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QKeyEvent>
+#include <QLockFile>
 #include <QScreen>
+#include <QStandardPaths>
 #include <QWindow>
+#include <memory>
 
 // Note: the native Mac build only runs tests; none of this reaches a screen.
 namespace Platform {
@@ -62,6 +67,47 @@ QString cursorClip()
 QString keyDetails(const QKeyEvent *event)
 {
     return QString("scan 0x%1 vk 0x%2").arg(event->nativeScanCode(), 0, 16).arg(event->nativeVirtualKey(), 0, 16);
+}
+
+QString keyCharacter(quint32)
+{
+    return {};
+}
+
+bool altGr()
+{
+    return false;
+}
+
+void guardSystemMenu() {}
+
+// Not the Mac app's folder, which is named by its bundle ID.
+QString settingsFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + '/' + AppInfo::name;
+}
+
+// A lock file stands in for the named mutex; a dead holder's lock counts as free.
+bool claimInstance(const QString &name)
+{
+    static std::unique_ptr<QLockFile> held;
+    auto lock = std::make_unique<QLockFile>(QDir::temp().filePath(name + ".lock"));
+    if (!lock->tryLock(0))
+        return false;
+    held = std::move(lock);
+    return true;
+}
+
+bool raiseRunningInstance()
+{
+    return true;
+}
+
+void markControlWindow(QWindow *, const QString &) {}
+
+bool isBuiltIn(QScreen *screen)
+{
+    return screen->name().contains("Built-in", Qt::CaseInsensitive);
 }
 
 QString refreshRates(QScreen *screen)

@@ -40,6 +40,23 @@ QString cursorClip();
 
 // Scan code, virtual key, extended flag and NumLock, for the log.
 QString keyDetails(const QKeyEvent *event);
+// The character the key types with no modifier, on any keyboard layout; empty for none.
+QString keyCharacter(quint32 virtualKey);
+// AltGr is down (Windows sends it as left Ctrl plus right Alt); it never matches a chord.
+bool altGr();
+// Alt+Space, Alt alone and F10 never open the system menu, a modal menu that would take Enter.
+void guardSystemMenu();
+
+// %APPDATA%\Subito: settings.json, keymap.json, slots.json.
+QString settingsFolder();
+// A named mutex held for the process's life; false when another instance holds it.
+bool claimInstance(const QString &name);
+// Brings the running instance's control window to the front; it may still be starting, so this waits up to 2 s.
+bool raiseRunningInstance();
+// So a second launch can find the control window, and logout and shutdown wait with a reason Windows shows.
+void markControlWindow(QWindow *window, const QString &shutdownReason);
+// A laptop's own panel (QueryDisplayConfig).
+bool isBuiltIn(QScreen *screen);
 QString refreshRates(QScreen *screen);
 QString power();
 QString audioDevice();

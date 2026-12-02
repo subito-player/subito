@@ -1,21 +1,64 @@
 #include "platform.h"
 
 #include "../log.h"
+#include "appinfo.h"
 
+#include <QAbstractNativeEventFilter>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QKeyEvent>
 #include <QScreen>
+#include <QStandardPaths>
 #include <QWindow>
 #include <QtGui/qscreen_platform.h>
 #include <dwmapi.h>
 #include <mmdeviceapi.h>
 #include <set>
+#include <string>
+#include <vector>
 #include <windows.h>
 
 namespace {
 QWindow *placing = nullptr;
 int blocked = 0;
+
+HANDLE instance = nullptr;
+
+// Set on the control window, so a second launch finds it among every window of the session.
+std::wstring controlProperty()
+{
+    return (QString(AppInfo::name) + ".control").toStdWString();
+}
+
+// Qt opens the system menu on Alt+Space itself, and Windows on Alt or F10 alone: a modal that would take Enter.
+class SystemMenuGuard : public QAbstractNativeEventFilter
+{
+public:
+    bool nativeEventFilter(const QByteArray &, void *message, qintptr *result) override
+    {
+        const auto *msg = static_cast<MSG *>(message);
+        if (msg->message == WM_SYSCOMMAND && (msg->wParam & 0xFFF0) == SC_KEYMENU) {
+            *result = 0;
+            return true;
+        }
+        if (msg->message != WM_SYSKEYDOWN || msg->wParam != VK_SPACE)
+            return false;
+        // The press still counts, as Alt+Space: a stray Alt reaches Space.
+        if (QWindow *window = QGuiApplication::focusWindow()) {
+            Qt::KeyboardModifiers modifiers = Qt::AltModifier;
+            if (GetKeyState(VK_SHIFT) & 0x8000)
+                modifiers |= Qt::ShiftModifier;
+            if (GetKeyState(VK_CONTROL) & 0x8000)
+                modifiers |= Qt::ControlModifier;
+            QKeyEvent event(QEvent::KeyPress, Qt::Key_Space, modifiers, quint32(msg->lParam >> 16) & 0x1ff, VK_SPACE, 0,
+                            " ", (msg->lParam >> 30) & 1);
+            QGuiApplication::sendEvent(window, &event);
+        }
+        *result = 0;
+        return true;
+    }
+};
 
 // PKEY_Device_FriendlyName, spelled out so no GUID library is needed.
 const PROPERTYKEY friendlyName = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
@@ -260,6 +303,120 @@ QString keyDetails(const QKeyEvent *event)
         .arg(scan & 0x100 ? " extended" : "")
         .arg(event->nativeVirtualKey(), 2, 16, QChar('0'))
         .arg(GetKeyState(VK_NUMLOCK) & 1 ? "on" : "off");
+}
+
+QString keyCharacter(quint32 virtualKey)
+{
+    const UINT character = MapVirtualKeyW(virtualKey, MAPVK_VK_TO_CHAR);
+    // The high bit marks a dead key, which types nothing by itself.
+    if (character < 0x20 || character & 0x80000000u)
+        return {};
+    return QString(QChar(char16_t(character)));
+}
+
+bool altGr()
+{
+    return (GetKeyState(VK_RMENU) & 0x8000) && (GetKeyState(VK_LCONTROL) & 0x8000);
+}
+
+void guardSystemMenu()
+{
+    static SystemMenuGuard guard;
+    QCoreApplication::instance()->installNativeEventFilter(&guard);
+}
+
+QString settingsFolder()
+{
+    const QString base = qEnvironmentVariable("APPDATA");
+    if (base.isEmpty())
+        return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + '/' + AppInfo::name;
+    return QDir::fromNativeSeparators(base) + '/' + AppInfo::name;
+}
+
+// Released by Windows when the process ends, a crash or taskkill included.
+bool claimInstance(const QString &name)
+{
+    const std::wstring wide = ("Local\\" + name).toStdWString();
+    instance = CreateMutexW(nullptr, FALSE, wide.c_str());
+    if (instance && GetLastError() == ERROR_ALREADY_EXISTS) {
+        CloseHandle(instance);
+        instance = nullptr;
+        return false;
+    }
+    if (!instance)
+        logLine(QString("instance mutex failed: error %1, running anyway").arg(GetLastError()));
+    return true;
+}
+
+// The new process is the foreground one, so Windows lets it hand the foreground over.
+bool raiseRunningInstance()
+{
+    struct Search
+    {
+        std::wstring property;
+        HWND found = nullptr;
+    } search{controlProperty()};
+    const ULONGLONG deadline = GetTickCount64() + 2000;
+    while (true) {
+        EnumWindows(
+            [](HWND hwnd, LPARAM data) -> BOOL {
+                auto *search = reinterpret_cast<Search *>(data);
+                if (!GetPropW(hwnd, search->property.c_str()))
+                    return TRUE;
+                search->found = hwnd;
+                return FALSE;
+            },
+            reinterpret_cast<LPARAM>(&search));
+        if (search.found || GetTickCount64() >= deadline)
+            break;
+        Sleep(100);
+    }
+    if (!search.found)
+        return false;
+    if (IsIconic(search.found))
+        ShowWindow(search.found, SW_RESTORE);
+    SetForegroundWindow(search.found);
+    return true;
+}
+
+void markControlWindow(QWindow *window, const QString &shutdownReason)
+{
+    const HWND hwnd = existing(window);
+    if (!hwnd)
+        return;
+    SetPropW(hwnd, controlProperty().c_str(), reinterpret_cast<HANDLE>(1));
+    ShutdownBlockReasonCreate(hwnd, shutdownReason.toStdWString().c_str());
+}
+
+bool isBuiltIn(QScreen *screen)
+{
+    MONITORINFOEXW info{};
+    UINT32 pathCount = 0;
+    UINT32 modeCount = 0;
+    if (!monitorInfo(screen, &info) ||
+        GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount, &modeCount) != ERROR_SUCCESS)
+        return false;
+    std::vector<DISPLAYCONFIG_PATH_INFO> paths(pathCount);
+    std::vector<DISPLAYCONFIG_MODE_INFO> modes(modeCount);
+    if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &pathCount, paths.data(), &modeCount, modes.data(), nullptr) !=
+        ERROR_SUCCESS)
+        return false;
+    for (UINT32 i = 0; i < pathCount; ++i) {
+        DISPLAYCONFIG_SOURCE_DEVICE_NAME source{};
+        source.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+        source.header.size = sizeof source;
+        source.header.adapterId = paths[i].sourceInfo.adapterId;
+        source.header.id = paths[i].sourceInfo.id;
+        if (DisplayConfigGetDeviceInfo(&source.header) != ERROR_SUCCESS ||
+            std::wstring(source.viewGdiDeviceName) != std::wstring(info.szDevice))
+            continue;
+        const auto technology = paths[i].targetInfo.outputTechnology;
+        if (technology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL ||
+            technology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED ||
+            technology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED)
+            return true;
+    }
+    return false;
 }
 
 QString refreshRates(QScreen *screen)

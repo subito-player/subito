@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lang.h"
 #include "showstate.h"
 
 #include <QByteArray>
@@ -8,8 +9,6 @@
 #include <optional>
 #include <utility>
 #include <vector>
-
-// Note: KeyChord.label and KeyMap.installDefault come with the Windows key names and keymap.json path (W3).
 
 struct Modifier
 {
@@ -29,6 +28,8 @@ struct KeyChord
 
     // Ctrl, Cmd, Opt, Shift: one spelling per chord, and keymap.json reads it back.
     QString name() const;
+    // For people on Windows: Ctrl for Cmd and Ctrl, Alt for Opt, arrows as symbols, names in the operator's language.
+    QString label(Lang lang) const;
     bool operator==(const KeyChord &other) const;
 };
 
@@ -67,6 +68,8 @@ public:
     explicit KeyMap(const QByteArray &json);
     // A broken file, or one without GO, falls back to the default map, so the show keys always work.
     static std::pair<KeyMap, std::optional<KeyMapError>> load(const QString &path);
+    // A missing file, or one with the v0.2 default keys, gets the current default; throws WriteError.
+    static bool installDefault(const QString &path);
 
     // Every bound action once, in no particular order.
     std::vector<KeyAction> actions() const;
@@ -75,6 +78,8 @@ public:
     std::vector<qint64> slotsWithoutKeys() const;
     // Stray Shift/Option falls to the plain binding, never an arm-by-number one (Opt+Shift+4 is a screenshot).
     std::optional<KeyAction> action(const KeyChord &chord) const;
+    // The same bindings in any order.
+    bool operator==(const KeyMap &other) const;
 
 private:
     std::vector<std::pair<KeyChord, KeyAction>> m_bindings;

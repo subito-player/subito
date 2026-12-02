@@ -163,13 +163,13 @@ void Compositor::paint(const QSize &pixels) const
     m_program->release();
 }
 
-void Compositor::paintPlayer(const MpvPlayer *player, const QSize &pixels) const
+void Compositor::paintLayer(const std::optional<Layer> &layer, const QSize &pixels) const
 {
     if (!m_program || pixels.isEmpty())
         return;
     begin(pixels);
-    if (player)
-        draw({Layer::Player, player, {}}, 1, pixels);
+    if (layer && layer->kind != Layer::Black)
+        draw(*layer, 1, pixels);
     m_program->disableAttributeArray(0);
     m_program->release();
 }
