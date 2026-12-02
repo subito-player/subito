@@ -83,6 +83,14 @@ Written without a Hungarian Windows at hand; the docs give each with the English
 | A naplók nem másolhatók az Asztalra | Cannot copy the logs to the Desktop |  |
 | A napló nem írható: %1 | The log cannot be written: %1 |  |
 
+## The key list, the Advanced view, updates and the Claude command (W6)
+
+| Hungarian | English | Closest on the Mac |
+|---|---|---|
+| Naprakész | Up to date | Naprakész{} |
+| Claude Code: PowerShell-parancs, illeszd be a PowerShellbe | Claude Code: a PowerShell command, paste it into PowerShell |  |
+| Előbb csomagold ki a zipet egy saját mappába, és onnan indítsd | Extract the zip to a folder of its own first, and start the app from there |  |
+
 ## Drill (only in Subito.exe --drill, hardware run 1)
 
 | Hungarian | English | Closest on the Mac |

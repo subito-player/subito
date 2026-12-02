@@ -1,6 +1,6 @@
 configure_file(appinfo.h.in appinfo.h @ONLY)
 
-find_package(Qt6 REQUIRED COMPONENTS OpenGL OpenGLWidgets)
+find_package(Qt6 REQUIRED COMPONENTS Network OpenGL OpenGLWidgets)
 
 # Engine and platform seam, shared by the app and tst_engine.
 if(WIN32)
@@ -26,12 +26,13 @@ if(WIN32)
     target_link_libraries(engine PUBLIC dwmapi ole32)
 endif()
 
-# The show model and what it reads (keys, settings, displays, strings), the editor and the safety parts, shared by the
-# app and tests.
+# The show model and what it reads (keys, settings, displays, strings), the editor, the safety parts and the Advanced
+# view, shared by the app and tests.
 add_library(appcore STATIC appmodel.cpp displays.cpp keyinput.cpp settings.cpp strings.cpp
     editmode.cpp editlist.cpp editorpanel.cpp inspector.cpp
-    headless.cpp preflightpanel.cpp preflightrunner.cpp statefile.cpp)
-target_link_libraries(appcore PUBLIC engine)
+    headless.cpp preflightpanel.cpp preflightrunner.cpp statefile.cpp
+    advanced.cpp advancedpanel.cpp claudeconnect.cpp keyspanel.cpp updatechecker.cpp)
+target_link_libraries(appcore PUBLIC engine Qt6::Network)
 # The --mcp show_file_format tool serves this copy, next to the binary as in the zip.
 configure_file("${repo_root}/docs/show-files.md" show-files.md COPYONLY)
 

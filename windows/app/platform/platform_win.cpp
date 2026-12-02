@@ -17,7 +17,9 @@
 #include <fcntl.h>
 #include <io.h>
 #include <mmdeviceapi.h>
+#include <psapi.h>
 #include <set>
+#include <shlobj.h>
 #include <string>
 #include <vector>
 #include <windows.h>
@@ -745,5 +747,24 @@ void watchSystem(const std::function<void()> &onChange)
 void allowOutputMoves(bool allow)
 {
     movable = allow;
+}
+
+std::optional<quint64> memory()
+{
+    PROCESS_MEMORY_COUNTERS counters{};
+    if (!GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof counters))
+        return std::nullopt;
+    return quint64(counters.WorkingSetSize);
+}
+
+bool reveal(const QString &path)
+{
+    const std::wstring native = QDir::toNativeSeparators(path).toStdWString();
+    PIDLIST_ABSOLUTE item = ILCreateFromPathW(native.c_str());
+    if (!item)
+        return false;
+    const HRESULT result = SHOpenFolderAndSelectItems(item, 0, nullptr, 0);
+    ILFree(item);
+    return SUCCEEDED(result);
 }
 } // namespace Platform

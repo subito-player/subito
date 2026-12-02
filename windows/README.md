@@ -6,7 +6,9 @@ state, key map, show files and path rules (W2b), its editor model, pictures and 
 recovery, display roles and the small helpers (W2c), the playback engine and the output window, and `--drill` for
 hardware run 1 (`HARDWARE-RUN-1.md`) (W1), the playing app: keys, covers, break screen, modes, quit, single
 instance, display roles and the control window (W3), preflight, crash recovery, logs, the output view modes,
-`--check` and `--mcp` (W4), the editor and the picture inspector (W5).
+`--check` and `--mcp` (W4), the editor and the picture inspector (W5), the key list, cheat sheet, Advanced view,
+update check and Claude command (W6a), and the release zip with its licences, pinned Qt archives, the tests zip and
+the run 2 docs (W6b).
 
 ## Build (on the Mac)
 
@@ -202,8 +204,7 @@ archive Qt rebuilt under the same version:
   Alt+Space, Alt alone and F10 never open the system menu. Labels read Ctrl and Alt.
 - W3 differs from the Mac app, on purpose: Open picks a `.concert.json`, a `.movie.json` or any clip of a clip folder
   (one Windows dialog cannot take a file or a folder); the Mac's `Delete` key is Backspace here and is labelled so;
-  Ctrl+Alt+D shows "Advanced view" as the last key, the view itself comes in W6; logout and shutdown never count as a
-  quit press (the Mac app treats them as one).
+  logout and shutdown never count as a quit press (the Mac app treats them as one).
 - The safety parts (W4), after `AppModel.swift`, `PreflightRunner.swift`, `PreflightPanel.swift`, `StateFile.swift`,
   `Log.swift`, `Check.swift` and `MCP.swift`:
   - `preflightrunner`: `Probe::clip` is one libmpv core per file with no picture or sound out (`vo=null`, `ao=null`,
@@ -225,8 +226,8 @@ archive Qt rebuilt under the same version:
     (`IMMNotificationClient`) and when the panel opens.
   - `preflightpanel`: the Mac panel on the status line's click, non-modal, no control takes keyboard focus; the
     Windows tick list (Do not disturb, Windows Update paused, black background on every display, backup rig ready),
-    no converter (deferred), and "Copy logs to Desktop" (the Mac's log folder button lives in its Advanced view, W6
-    here). Cues that cannot play get a red dot in the list, in edit mode too.
+    no converter (deferred) and no log button: "Copy logs to Desktop" is in the Advanced view, where the Mac keeps
+    its log folder button. Cues that cannot play get a red dot in the list, in edit mode too.
   - `statefile`: `state.json` beside the settings, written on one writer thread after every command and every
     second; a snapshot not written yet is replaced by a newer one, so a slow disk never builds a queue, and the clean
     quit waits for at most the write in flight and its own. Launch plan, "Recovered. Was playing 02 at 1:14." until
@@ -235,7 +236,7 @@ archive Qt rebuilt under the same version:
     per line from any thread, local `yyyy-MM-dd HH:mm:ss.zzz` stamps (the Mac writes ISO 8601 with the offset).
     `mpv-A.log` and `mpv-B.log` (the last run's clip players) sit there too. `.log` files older than 14 days go at
     launch. A file that cannot be opened is said once on stderr and in the panel and tried again 5 s later (the
-    lines between are lost), never on every line. "Copy logs to Desktop" copies the folder to
+    lines between are lost), never on every line. "Copy logs to Desktop" (Advanced view) copies the folder to
     `Subito logs <date> <time>` on the Desktop off the GUI thread; a copy that fails leaves no folder there.
   - Output view (status line chips, rehearsal only, two clicks): Window floats on the control screen, titled,
     topmost, never activated, 40% of its width at 16:9; Off hides the window while the hub keeps rendering, so arming
@@ -258,6 +259,31 @@ archive Qt rebuilt under the same version:
   the like, which libmpv plays), the Mac any movie type; the picture picker offers the image formats Qt decodes here;
   a `slots.json` that exists but cannot be opened (in use, no permission) is never moved aside: the picture change is
   refused and the status line says so (the Mac treats it as broken), and a broken one moved aside is named there.
+- The rest (W6a), after `KeysPanel.swift`, `Advanced.swift`, `AdvancedPanel.swift`, `UpdateChecker.swift` and
+  `ClaudeConnect.swift`; `tests/tst_polish` pins it (offscreen widgets and clipboard, canned GitHub answers, never
+  the network):
+  - `keyspanel`: the `?` button at the end of the top bar opens the key list, the core's `CheatSheet::sections` in
+    Windows names (Ctrl, Alt, `Num` in HU, `Keypad` in EN), closed by `?` again or its Close button; never focusable.
+  - `advanced` and `advancedpanel` (Ctrl+Alt+D, owner only): output and refresh rate; memory, the working set, now
+    and at launch; the last 20 GO times from key to switch (from the model's clock at the key press to the engine
+    call; the Mac counts from the event's own time stamp); the stress runner (rehearsal only; Start first takes the
+    focus from any text field; any key stops it and does nothing else; any click on the show, an edit, a file picker,
+    the cheat sheet or key map button, or a text field taking the keys stops it, and the click still does its own
+    action; the count field gives the keys back on Enter, Esc, a click elsewhere or a switch to another window);
+    Cheat sheet (`cheatsheet.html` in the settings folder, written on every click, opened in the default browser),
+    Open key map (Explorer with `keymap.json` selected), "Copy logs to Desktop"; the update check; the Claude Code
+    command; the log tail (today's file, last 200 lines). Cheat sheet, Open key map and the update check are
+    rehearsal only, as on the Mac; Copy logs and Copy take no focus and work in concert too.
+  - `updatechecker`: GitHub's `releases/latest` of `UPDATE_REPO` over QtNetwork (https, 10 s transfer timeout, no
+    redirect to a less safe scheme, `User-Agent: Subito/<version>`, an answer over 512 KB is malformed: past it the
+    read buffer stalls the transfer until the timeout), 5 s after launch and on the button. The core's
+    Windows rule offers `*-windows-x64.zip`; a release without one is "no usable release" and shows no badge. The top
+    bar badge opens the zip's link in the browser; the app downloads nothing. Concert sends nothing, aborts a check
+    in flight and hides the badge. The zip needs `Qt6Network.dll` and `tls/qschannelbackend.dll` (Windows' own TLS).
+  - `claudeconnect`: the core's PowerShell Claude Code command for this exe, labelled as a PowerShell command; Copy
+    puts it on the clipboard. Refused, with "extract the zip first", when the exe runs under `%TEMP%` or in a folder
+    named `*.zip` (Explorer's run from the zip): the Windows form of the Mac's `/Volumes` and AppTranslocation rule
+    (`ClaudeSetup::isTemporaryLocation`). "Install in Claude Desktop" stays deferred.
 - `tests/`: QtTest programs, one per area, run by `ctest` in the native build. `tst_editor` runs on the offscreen
   platform with real widgets: Enter, the arrows and Space typed in a field never reach the show, and every
   autosave case of `document.json` saved through the editor equals the Mac's bytes (`git diff --no-index` too).

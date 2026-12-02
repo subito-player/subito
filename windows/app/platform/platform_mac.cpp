@@ -171,4 +171,14 @@ bool clonedDisplay()
 void watchSystem(const std::function<void()> &) {}
 
 void allowOutputMoves(bool) {}
+
+std::optional<quint64> memory()
+{
+    return std::nullopt;
+}
+
+bool reveal(const QString &)
+{
+    return false;
+}
 } // namespace Platform

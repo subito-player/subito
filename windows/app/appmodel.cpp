@@ -2,15 +2,24 @@
 
 #include "log.h"
 #include "paths.h"
+#include "platform/platform.h"
 #include "preflightrunner.h"
 #include "statefile.h"
 
+#include <QDesktopServices>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <algorithm>
 #include <cmath>
 
 namespace {
 const char keyMapName[] = "keymap.json";
+const char cheatSheetName[] = "cheatsheet.html";
+
+QString chordLabel(const KeyChord &chord, Lang lang)
+{
+    return chord.label(lang);
+}
 
 QString slotText(Slot slot)
 {
@@ -110,6 +119,15 @@ AppModel::AppModel(Player *player, Settings *settings, std::function<double()> c
     refreshPictures();
     m_timer.setInterval(tickMs);
     connect(&m_timer, &QTimer::timeout, this, &AppModel::tick);
+    m_advanced.send = [this](const Command &command) {
+        m_stressPress = true;
+        send(command);
+        m_stressPress = false;
+    };
+    m_advanced.mode = [this] { return m_state.mode(); };
+    connect(&m_advanced, &Advanced::changed, this, &AppModel::changed);
+    connect(&m_updates, &UpdateChecker::changed, this, &AppModel::changed);
+    m_opener = [](const QUrl &url) { return QDesktopServices::openUrl(url); };
 }
 
 void AppModel::setPlayer(Player *player)
@@ -219,7 +237,16 @@ bool AppModel::keyPress(const KeyPress &press)
 {
     if (press.repeat)
         return true;
+    const double receivedAt = m_clock();
     const std::optional<KeyChord> chord = KeyInput::chord(press);
+    // The key that stops a stress run does nothing else, so stopping never switches the projector.
+    if (m_advanced.stressRunning()) {
+        m_advanced.stopStress("key " + (chord ? chord->name() : QString("code %1").arg(press.key)));
+        if (chord)
+            m_lastKey = LastKey{*chord, {KeyResult::Kind::stressStopped}};
+        emit changed();
+        return true;
+    }
     if (!chord)
         return true;
     // Windows turns Alt+F4 into a close, which asks like Ctrl+Q; taking the key here would stop that.
@@ -230,15 +257,16 @@ bool AppModel::keyPress(const KeyPress &press)
     }
     const std::optional<KeyAction> action = KeyInput::action(m_keyMap, *chord);
     if (action && action->kind == KeyAction::Kind::command) {
-        send(action->command, chord);
+        send(action->command, chord, receivedAt);
         return true;
     }
     if (action) {
         m_lastKey = LastKey{*chord, {KeyResult::Kind::advanced}};
-        logLine("key " + chord->name() + " -> advanced view (not in this build yet)");
+        logLine("key " + chord->name() + " -> advanced view");
+        m_advanced.toggle();
     } else if (chord->key == QLatin1String("Q") && chord->modifiers == Modifier::control) {
         // Not in the map: the quit key, as the Mac's Cmd+Q menu item.
-        send({Command::Kind::requestQuit}, chord);
+        send({Command::Kind::requestQuit}, chord, receivedAt);
         return true;
     } else {
         m_lastKey = LastKey{*chord, {KeyResult::Kind::nothing}};
@@ -247,9 +275,12 @@ bool AppModel::keyPress(const KeyPress &press)
     return true;
 }
 
-void AppModel::send(const Command &command, const std::optional<KeyChord> &chord)
+void AppModel::send(const Command &command, const std::optional<KeyChord> &chord, std::optional<double> receivedAt)
 {
     if (!isEngineEvent(command)) {
+        // Keys stop it in keyPress; a click stops it here and still does what it says.
+        if (!m_stressPress)
+            m_advanced.stopStress("click " + commandText(command));
         m_outputPending.reset();
         m_presentationPending.reset();
         m_editor.cancelPending();
@@ -280,7 +311,7 @@ void AppModel::send(const Command &command, const std::optional<KeyChord> &chord
         if (const std::optional<PlayTime> time = m_player->time(*slot))
             position = time->position;
     }
-    run(m_state.handle(command, m_clock(), position), commandText(command));
+    run(m_state.handle(command, m_clock(), position), commandText(command), receivedAt);
     if ((m_recoveryNotice || m_recoveries > 0) && m_state.liveIndex()) {
         m_recoveryNotice.reset();
         m_recoveries = 0;
@@ -288,8 +319,9 @@ void AppModel::send(const Command &command, const std::optional<KeyChord> &chord
     }
 }
 
-void AppModel::run(const Effects &effects, const QString &label)
+void AppModel::run(const Effects &effects, const QString &label, std::optional<double> receivedAt)
 {
+    const double start = receivedAt.value_or(m_clock());
     for (const Effect &effect : effects) {
         if (effect.kind != Effect::Kind::load)
             continue;
@@ -302,10 +334,14 @@ void AppModel::run(const Effects &effects, const QString &label)
         return effect.kind == Effect::Kind::show || effect.kind == Effect::Kind::setCover;
     });
     if (switches) {
+        const double ms = (m_clock() - start) * 1000;
         QStringList parts;
         for (const Effect &effect : effects)
             parts << effectText(effect);
-        logLine("switch " + label + " -> " + parts.join(", "));
+        logLine(QString("switch %1 -> %2 in %3 ms").arg(label, parts.join(", ")).arg(ms, 0, 'f', 1));
+        m_advanced.recordSwitch(ms, std::any_of(effects.begin(), effects.end(), [](const Effect &effect) {
+                                    return effect.kind == Effect::Kind::show;
+                                }));
     }
     for (const Effect &effect : effects) {
         if (effect.kind == Effect::Kind::notice)
@@ -355,6 +391,7 @@ void AppModel::tick()
 
 void AppModel::requestQuitFromSystem(const QString &reason)
 {
+    m_advanced.stopStress(reason);
     logLine("quit requested by " + reason + ", treated as requestQuit");
     send({Command::Kind::requestQuit});
 }
@@ -366,13 +403,16 @@ bool AppModel::allowsSessionEnd() const
     return m_quitConfirmed;
 }
 
+// Confirm-type clicks stop a stress run first, or its next random key would cancel the confirmation.
 void AppModel::confirmQuitByClick()
 {
+    m_advanced.stopStress("quit click");
     send({Command::Kind::confirmQuitByClick});
 }
 
 void AppModel::requestMode(Mode mode)
 {
+    m_advanced.stopStress("mode click");
     m_editor.commitDrafts();
     send(Command::requestMode(mode));
 }
@@ -380,6 +420,7 @@ void AppModel::requestMode(Mode mode)
 // Edit mode selects; without a numpad the click is the only way to show a slot, so the status line says so.
 void AppModel::clickPicture(int number)
 {
+    m_advanced.stopStress("picture click");
     if (!m_editor.clickPicture(number))
         send(Command::toggleCover(Cover::logo(number)));
 }
@@ -417,6 +458,8 @@ void AppModel::setFocusLost(bool lost)
 
 void AppModel::setFilePickerOpen(bool open)
 {
+    if (open)
+        m_advanced.stopStress("file picker");
     m_filePickerOpen = open;
     emit changed();
 }
@@ -424,6 +467,7 @@ void AppModel::setFilePickerOpen(bool open)
 // Compared by what settings.json names, so Automatic still clears a pick whose display is unplugged.
 void AppModel::pickOutput(const OutputChoice &choice)
 {
+    m_advanced.stopStress("output picker click");
     if (m_state.mode() != Mode::rehearsal)
         return;
     QString identity;
@@ -704,9 +748,12 @@ void AppModel::syncMode()
 {
     if (m_state.mode() != m_appliedMode) {
         m_appliedMode = m_state.mode();
+        m_advanced.stopStress("mode changed");
         logLine("mode " + modeName(m_appliedMode));
-        if (m_appliedMode == Mode::concert)
+        if (m_appliedMode == Mode::concert) {
             m_presentation = OutputPresentation::fullscreen;
+            m_updates.cancel();
+        }
         applyPresentation("mode " + modeName(m_appliedMode));
     }
     m_editor.sync();
@@ -826,6 +873,7 @@ std::set<int> AppModel::blockedCues() const
 
 void AppModel::pickPresentation(OutputPresentation presentation)
 {
+    m_advanced.stopStress("view click");
     if (m_state.mode() != Mode::rehearsal || presentation == m_presentation)
         return;
     m_outputPending.reset();
@@ -869,4 +917,81 @@ void AppModel::checkShow()
 {
     if (m_preflight)
         m_preflight->checkShow(m_state.cues(), m_pictures, [this](int number) { return m_showable.count(number) > 0; });
+}
+
+// --- The key list, the Advanced view and updates (W6) ---
+
+std::vector<CheatSheet::Section> AppModel::keySections() const
+{
+    return CheatSheet::sections(m_keyMap, m_lang, chordLabel);
+}
+
+QString AppModel::cheatSheetHtml() const
+{
+    return CheatSheet::html(m_keyMap, m_lang, chordLabel);
+}
+
+// Written again on every click from the loaded map, so a remapped key always prints as it works.
+void AppModel::openCheatSheet()
+{
+    m_advanced.stopStress("cheat sheet click");
+    if (m_state.mode() != Mode::rehearsal)
+        return;
+    const QString path = m_settings->file(cheatSheetName);
+    m_problems.erase(std::remove_if(m_problems.begin(), m_problems.end(),
+                                    [](const Problem &problem) {
+                                        return problem.kind == Problem::Kind::save && problem.file == cheatSheetName;
+                                    }),
+                     m_problems.end());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(cheatSheetHtml().toUtf8()) < 0 || !file.commit()) {
+        logLine("error: cannot write " + path + ": " + file.errorString());
+        Problem problem{Problem::Kind::save, cheatSheetName};
+        problem.first = file.errorString();
+        m_problems.push_back(problem);
+        emit changed();
+        return;
+    }
+    logLine("cheat sheet written: " + path);
+    if (!m_opener(QUrl::fromLocalFile(path)))
+        logLine("error: no app opened " + path);
+    emit changed();
+}
+
+void AppModel::revealKeyMap()
+{
+    m_advanced.stopStress("key map click");
+    if (m_state.mode() != Mode::rehearsal)
+        return;
+    const QString path = m_settings->file(keyMapName);
+    if (!Platform::reveal(path))
+        logLine("error: cannot show " + path + " in Explorer");
+}
+
+void AppModel::checkForUpdates()
+{
+    if (m_state.mode() != Mode::rehearsal)
+        return;
+    m_updates.check();
+}
+
+std::optional<std::pair<AppVersion, QString>> AppModel::availableUpdate() const
+{
+    if (m_state.mode() != Mode::rehearsal || !m_updates.result())
+        return std::nullopt;
+    const auto *verdict = std::get_if<Update::Verdict>(&*m_updates.result());
+    return verdict ? *verdict : std::nullopt;
+}
+
+// Only ever an https link from GitHub's answer; the browser downloads it, the app never does.
+void AppModel::openUpdate()
+{
+    const std::optional<std::pair<AppVersion, QString>> update = availableUpdate();
+    if (!update)
+        return;
+    const QUrl url(update->second);
+    if (url.scheme() != QLatin1String("https"))
+        return;
+    logLine("update: opening " + update->second);
+    m_opener(url);
 }

@@ -1,12 +1,15 @@
 #pragma once
 
+#include "advanced.h"
 #include "displays.h"
 #include "editmode.h"
 #include "engine/player.h"
 #include "keyinput.h"
 #include "settings.h"
 #include "strings.h"
+#include "updatechecker.h"
 
+#include "cheatsheet.h"
 #include "keymap.h"
 #include "outputpresentation.h"
 #include "recovery.h"
@@ -16,6 +19,7 @@
 
 #include <QObject>
 #include <QTimer>
+#include <QUrl>
 #include <functional>
 #include <map>
 #include <optional>
@@ -110,7 +114,9 @@ public:
     // --- Keys and clicks ---
     // Returns false for a key the window must not swallow (Alt+F4 closes through closeEvent).
     bool keyPress(const KeyPress &press);
-    void send(const Command &command, const std::optional<KeyChord> &chord = std::nullopt);
+    // receivedAt: the key's time on the model's clock, for the switch timings; nullopt is now.
+    void send(const Command &command, const std::optional<KeyChord> &chord = std::nullopt,
+              std::optional<double> receivedAt = std::nullopt);
     // Alt+F4 and the close button: one quit press each.
     void requestQuitFromSystem(const QString &reason);
     // Logout and shutdown: refused until the operator's own presses have confirmed the quit, and never a press.
@@ -194,6 +200,24 @@ public:
     // Rehearsal debugging; press twice like the display chips, because it changes the projector.
     void pickPresentation(OutputPresentation presentation);
 
+    // --- The key list, the Advanced view and updates (W6) ---
+    Advanced &advanced() { return m_advanced; }
+    const Advanced &advanced() const { return m_advanced; }
+    UpdateChecker &updates() { return m_updates; }
+    const UpdateChecker &updates() const { return m_updates; }
+    // Opens a file or a link in its default app; tests pass their own.
+    void setOpener(std::function<bool(const QUrl &)> opener) { m_opener = std::move(opener); }
+    // The ? list and the printable page: the active map in Windows key names.
+    std::vector<CheatSheet::Section> keySections() const;
+    QString cheatSheetHtml() const;
+    // These hand the focus to the browser or Explorer, so rehearsal only.
+    void openCheatSheet();
+    void revealKeyMap();
+    void checkForUpdates();
+    // The badge: rehearsal only, a newer release with a Windows zip.
+    std::optional<std::pair<AppVersion, QString>> availableUpdate() const;
+    void openUpdate();
+
 signals:
     void changed();
     // A confirmed quit; the window closes and the app ends.
@@ -207,7 +231,7 @@ signals:
 private:
     void loadKeyMap();
     void loadDefaultSlots();
-    void run(const Effects &effects, const QString &label);
+    void run(const Effects &effects, const QString &label, std::optional<double> receivedAt = std::nullopt);
     void showNotice(const Notice &notice);
     void refreshPictures(bool retry = false);
     void refreshShowable();
@@ -265,4 +289,11 @@ private:
     std::optional<OutputPresentation> m_presentationPending;
     double m_presentationPendingUntil = 0;
     EditMode m_editor{this};
+
+    // --- W6 ---
+    Advanced m_advanced;
+    UpdateChecker m_updates;
+    std::function<bool(const QUrl &)> m_opener;
+    // Set while the stress runner presses, so only the operator's own clicks stop it.
+    bool m_stressPress = false;
 };

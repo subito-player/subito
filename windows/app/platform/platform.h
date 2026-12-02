@@ -89,4 +89,10 @@ bool clonedDisplay();
 void watchSystem(const std::function<void()> &onChange);
 // The Window and Off output views: the output may move then.
 void allowOutputMoves(bool allow);
+
+// --- Advanced view (W6) ---
+// This process's working set in bytes; nullopt when Windows cannot tell.
+std::optional<quint64> memory();
+// Explorer on the file's folder with the file selected.
+bool reveal(const QString &path);
 } // namespace Platform

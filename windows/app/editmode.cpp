@@ -177,11 +177,13 @@ void EditMode::toggleEditing()
 
 void EditMode::unlockEditing()
 {
+    m_model->m_advanced.stopStress("unlock click");
     m_model->send({Command::Kind::unlockEditing});
 }
 
 void EditMode::lockEditing()
 {
+    m_model->m_advanced.stopStress("lock click");
     commitDrafts();
     m_model->send({Command::Kind::lockEditing});
 }
@@ -242,6 +244,7 @@ void EditMode::resetPicture(int number)
 
 void EditMode::requestEmptyPicture(int number)
 {
+    m_model->m_advanced.stopStress("empty click");
     m_deletePending.reset();
     const double now = m_model->m_clock();
     if (m_emptyPending != number || !(now < m_emptyPendingUntil)) {
@@ -257,6 +260,7 @@ void EditMode::requestEmptyPicture(int number)
 // Drafts first, so a name typed just before a file pick is the name the file keeps.
 void EditMode::writePicture(int number, const PictureChange &change)
 {
+    m_model->m_advanced.stopStress("picture change");
     commitDrafts();
     const std::vector<std::optional<Picture>> &pictures = m_model->m_pictures;
     const std::optional<Picture> shown =
@@ -279,6 +283,7 @@ void EditMode::writePicture(int number, const PictureChange &change)
 
 void EditMode::requestDelete(const Place &place)
 {
+    m_model->m_advanced.stopStress("delete click");
     m_emptyPending.reset();
     const double now = m_model->m_clock();
     if (!(m_deletePending == place) || !(now < m_deletePendingUntil)) {
@@ -605,6 +610,9 @@ void EditMode::setTyping(bool typing)
 {
     if (typing == m_typing)
         return;
+    // Keys typed into a field never reach the runner, so a field taking them stops it.
+    if (typing)
+        m_model->m_advanced.stopStress("typing");
     m_typing = typing;
     emit m_model->changed();
 }
@@ -656,6 +664,7 @@ void EditMode::cancelPending()
 
 void EditMode::perform(const Edit &edit)
 {
+    m_model->m_advanced.stopStress("edit");
     if (!canEdit() || !m_model->m_document)
         return;
     const EditOutcome outcome = m_model->m_document->apply(edit, m_model->m_state.liveIndex());

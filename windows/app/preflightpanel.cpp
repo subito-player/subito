@@ -3,17 +3,14 @@
 #include "appmodel.h"
 #include "editstyle.h"
 #include "log.h"
-#include "platform/platform.h"
 #include "preflightrunner.h"
 
 #include <QCheckBox>
-#include <QDateTime>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QStandardPaths>
 #include <QVBoxLayout>
 #include <algorithm>
 
@@ -107,16 +104,6 @@ PreflightPanel::PreflightPanel(AppModel *model, QWidget *statusLine, QWidget *pa
     body->addWidget(byHand);
     for (const auto &[tick, check] : m_ticks)
         body->addWidget(tick);
-    auto *logs = new QHBoxLayout;
-    m_copy = button(m_content);
-    connect(m_copy, &QPushButton::clicked, this, &PreflightPanel::copyLogs);
-    logs->addWidget(m_copy);
-    m_copied = new QLabel(m_content);
-    m_copied->setTextFormat(Qt::PlainText);
-    m_copied->setWordWrap(true);
-    logs->addWidget(m_copied, 1);
-    body->addSpacing(6);
-    body->addLayout(logs);
     body->addStretch();
     scroll->setWidget(m_content);
     column->addWidget(scroll, 1);
@@ -125,11 +112,6 @@ PreflightPanel::PreflightPanel(AppModel *model, QWidget *statusLine, QWidget *pa
     hide();
     parent->installEventFilter(this);
     connect(m_model, &AppModel::changed, this, &PreflightPanel::refresh);
-}
-
-PreflightPanel::~PreflightPanel()
-{
-    m_copier.waitForDone();
 }
 
 void PreflightPanel::toggle()
@@ -219,7 +201,7 @@ void PreflightPanel::refresh()
         system.push_back({live.name(), {}, s.logNotWritten(*failure), {}});
     sections.push_back({s.systemSection(), system});
 
-    QStringList signature{QString::number(int(s.lang)), m_copyResult.value_or("-"), QString::number(m_copying)};
+    QStringList signature{QString::number(int(s.lang))};
     for (const auto &[title, lines] : sections) {
         signature << title;
         for (const Line &line : lines)
@@ -242,37 +224,5 @@ void PreflightPanel::refresh()
     m_content->findChild<QLabel *>("byHand")->setText(s.byHand().toUpper());
     for (const auto &[tick, check] : m_ticks)
         tick->setText(s.manual(check));
-    m_copy->setText(s.copyLogs());
-    m_copy->setEnabled(!m_copying);
-    m_copied->setText(m_copying                 ? s.copyingLogs()
-                      : !m_copyResult           ? QString()
-                      : m_copyResult->isEmpty() ? s.logsNotCopied()
-                                                : s.logsCopied(*m_copyResult));
-    m_copied->setStyleSheet(
-        QString("color:%1; font-size:13px;").arg(m_copyResult && m_copyResult->isEmpty() ? live.name() : dim.name()));
     place();
-}
-
-// The owner brings the folder back from a hardware run; today's file is still being written, which Windows allows.
-void PreflightPanel::copyLogs()
-{
-    if (m_copying)
-        return;
-    m_copying = true;
-    refresh();
-    const QString folder = Platform::logsFolder();
-    const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
-    const QDateTime now = QDateTime::currentDateTime();
-    m_copier.start([this, folder, desktop, now] {
-        const std::optional<QString> result = Logs::copy(folder, desktop, now);
-        logLine(result ? "logs copied to " + *result : "logs: cannot copy " + folder + " to " + desktop);
-        QMetaObject::invokeMethod(this, [this, result] { copied(result); }, Qt::QueuedConnection);
-    });
-}
-
-void PreflightPanel::copied(const std::optional<QString> &folder)
-{
-    m_copying = false;
-    m_copyResult = folder.value_or(QString());
-    refresh();
 }

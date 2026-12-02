@@ -7,6 +7,8 @@
 #include "preflight.h"
 #include "showloader.h"
 #include "slots.h"
+#include "stress.h"
+#include "update.h"
 
 #include <QString>
 #include <optional>
@@ -56,7 +58,7 @@ struct Problem
 
 struct KeyResult
 {
-    enum class Kind { command, advanced, nothing };
+    enum class Kind { command, advanced, stressStopped, nothing };
     Kind kind = Kind::nothing;
     Command command;
 
@@ -241,6 +243,40 @@ struct Texts
     QString confirmPresentation(OutputPresentation presentation) const;
     // Empty while fullscreen: only the rehearsal debug views need a word on the status line.
     QString presentationNotice(OutputPresentation presentation) const;
+
+    // --- The key list, the Advanced view, updates and the Claude command (W6) ---
+    QString keys() const { return pick("Billentyűk", "Keys"); }
+    QString updateBadge(const AppVersion &version) const;
+    QString advanced() const { return pick("HALADÓ", "ADVANCED"); }
+    QString version() const { return pick("Verzió", "Version"); }
+    QString memory() const { return pick("Memória", "Memory"); }
+    QString memory(const QString &now, const QString &launch) const;
+    QString cheatSheet() const { return pick("Puskalap", "Cheat sheet"); }
+    QString openKeyMap() const { return pick("Billentyűkiosztás megnyitása", "Open key map"); }
+    QString goTimings(int count) const;
+    QString noGoYet() const { return pick("Még nem volt GO", "No GO yet"); }
+    QString timings(const TimingStats &stats) const;
+    QString stressTest() const { return pick("Stresszteszt", "Stress test"); }
+    QString switches() const { return pick("váltás", "switches"); }
+    QString start() const { return pick("Indítás", "Start"); }
+    QString stop() const { return pick("Leállítás", "Stop"); }
+    QString stressRunning() const { return pick("fut, bármelyik billentyű leállítja", "running, any key stops it"); }
+    QString stressDone() const { return pick("kész", "done"); }
+    QString stressStopped() const { return pick("leállítva", "stopped"); }
+    QString stressRehearsalOnly() const;
+    QString updates() const { return pick("Frissítések", "Updates"); }
+    QString checkForUpdates() const { return pick("Frissítések keresése", "Check for updates"); }
+    QString checkingForUpdates() const { return pick("Keresés...", "Checking..."); }
+    QString upToDate(const std::optional<AppVersion> &version) const;
+    QString updateAvailable(const AppVersion &version) const;
+    QString updateFailed(const Update::Failure &failure) const;
+    // Labelled as PowerShell: cmd.exe would read the line differently.
+    QString claudeCodeCommand() const;
+    QString copyCommand() const { return pick("Másolás", "Copy"); }
+    QString copied() const { return pick("Kimásolva", "Copied"); }
+    // The exe runs from a zip or %TEMP%, so the command would point at a path that goes away.
+    QString extractFirst() const;
+    QString logTail(int count) const;
 };
 
 // The drill's text in both languages; Hungarian unless options.txt says lang=en. Logs stay English.

@@ -1,5 +1,6 @@
 #include "controlwindow.h"
 
+#include "advancedpanel.h"
 #include "appinfo.h"
 #include "displays.h"
 #include "editlist.h"
@@ -8,6 +9,7 @@
 #include "engine/outputwindow.h"
 #include "engine/previewwidget.h"
 #include "engine/renderhub.h"
+#include "keyspanel.h"
 #include "log.h"
 #include "paths.h"
 #include "platform/platform.h"
@@ -593,6 +595,8 @@ ControlWindow::ControlWindow(AppModel *model, DisplayWatcher *watcher, QWidget *
     QWidget *statusLine = buildStatusLine();
     layout->addWidget(statusLine);
     m_preflight = new PreflightPanel(m_model, statusLine, this);
+    m_keysPanel = new KeysPanel(m_model, m_banner, this);
+    m_advancedPanel = new AdvancedPanel(m_model, this, m_banner, statusLine, this);
 
     connect(m_model, &AppModel::changed, this, &ControlWindow::refresh);
     connect(m_model, &AppModel::languageChanged, this, &ControlWindow::languageChanged);
@@ -662,6 +666,11 @@ QWidget *ControlWindow::buildTopBar()
     m_audio->setMaximumWidth(320);
     row->addWidget(m_audio);
     row->addStretch();
+    m_updateBadge = chip({}, bar);
+    styleChip(m_updateBadge, true);
+    m_updateBadge->hide();
+    connect(m_updateBadge, &QPushButton::clicked, this, [this] { m_model->openUpdate(); });
+    row->addWidget(m_updateBadge);
     m_lastKey = new QLabel(bar);
     m_lastKey->setTextFormat(Qt::RichText);
     m_lastKey->setFixedWidth(320);
@@ -675,6 +684,12 @@ QWidget *ControlWindow::buildTopBar()
     languages->addWidget(m_hungarian);
     languages->addWidget(m_english);
     row->addLayout(languages);
+    m_keysButton = chip("?", bar);
+    connect(m_keysButton, &QPushButton::clicked, this, [this] {
+        m_keysPanel->toggle();
+        refresh();
+    });
+    row->addWidget(m_keysButton);
     return bar;
 }
 
@@ -1039,6 +1054,11 @@ void ControlWindow::refreshTopBar(const Texts &s)
     setText(m_lastKey, lastKey);
     styleChip(m_hungarian, m_model->lang() == Lang::hu);
     styleChip(m_english, m_model->lang() == Lang::en);
+    const std::optional<std::pair<AppVersion, QString>> update = m_model->availableUpdate();
+    m_updateBadge->setVisible(update.has_value());
+    if (update)
+        m_updateBadge->setText(s.updateBadge(update->first));
+    styleChip(m_keysButton, m_keysPanel->isVisible());
     m_modeBanner->setVisible(mode == Mode::concert);
     setText(m_modeBanner, state.editUnlocked() ? s.unlockedBanner() : s.concertBanner());
     applyStyle(

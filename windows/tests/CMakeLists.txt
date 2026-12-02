@@ -12,6 +12,11 @@ target_link_libraries(tst_editor PRIVATE appcore Qt6::Test)
 target_compile_definitions(tst_editor PRIVATE SUBITO_ROOT="${repo_root}")
 add_test(NAME tst_editor COMMAND tst_editor)
 
+# The key list, the cheat sheet, updates, the stress runner and the Claude command (offscreen clipboard).
+add_executable(tst_polish tst_polish.cpp)
+target_link_libraries(tst_polish PRIVATE appcore Qt6::Test)
+add_test(NAME tst_polish COMMAND tst_polish)
+
 add_executable(tst_vectors tst_vectors.cpp)
 target_link_libraries(tst_vectors PRIVATE core Qt6::Test)
 # Under Wine the zip's exe comes in SUBITO_EXE instead (wine.sh).

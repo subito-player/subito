@@ -21,6 +21,7 @@
 #include <QApplication>
 #include <QSessionManager>
 #include <QSysInfo>
+#include <QTimer>
 #include <clocale>
 #include <cstdio>
 #include <cstring>
@@ -139,6 +140,8 @@ int runShow(const Options &options)
     model.launch(plan, Recovery::recoveries(plan, saved));
     model.start();
     window.start();
+    // Once per launch, after the show is up; checkForUpdates refuses it in concert.
+    QTimer::singleShot(5000, &model, &AppModel::checkForUpdates);
     const int code = QCoreApplication::exec();
     // A confirmed quit marks the state clean, so the next launch opens the last show.
     if (model.quitConfirmed())
