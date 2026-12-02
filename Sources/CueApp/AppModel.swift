@@ -54,6 +54,9 @@ enum Problem: Equatable {
     case save(file: String, reason: String)
     // slots.json is broken; it stays on disk until a change from the app moves it aside.
     case defaultSet(ShowError)
+    // slots.json exists but cannot be read (lock, permissions), so picture changes wait.
+    case defaultSetUnreadable
+    case defaultSetMoved(file: String)
 }
 
 // Editor messages for the status line; they fade like notices.
@@ -202,7 +205,7 @@ final class AppModel {
         let (keyMap, keyMapError) = Self.loadKeyMap()
         if let keyMapError { problems.append(.keyMap(keyMapError)) }
         let (defaultSlots, slotsError) = Self.loadDefaultSlots()
-        if let slotsError { problems.append(.defaultSet(slotsError)) }
+        if let slotsError { problems.append(Self.defaultSetProblem(slotsError)) }
         self.lang = lang
         self.keyMap = keyMap
         slotsWithoutKeys = keyMap.slotsWithoutKeys
@@ -603,8 +606,11 @@ final class AppModel {
         let name = file.lastPathComponent
         problems.removeAll { if case .save(name, _) = $0 { true } else { false } }
         do {
-            if let aside = try set.save(to: file, overBroken: overBroken) {
+            let aside = try set.save(to: file, overBroken: overBroken)
+            problems.removeAll { if case .defaultSetMoved = $0 { true } else { false } }
+            if let aside {
                 Log.info("default set: the broken file was moved to \(aside.path)")
+                problems.append(.defaultSetMoved(file: aside.lastPathComponent))
             }
             return true
         } catch {
@@ -773,9 +779,12 @@ final class AppModel {
         let concert = document?.concert
         guard let write = Pictures.write(change, to: number, shown: shown, concert: concert, scope: pictureScope)
         else { return }
+        // Read once and checked before either half, so "Every concert" never drops the concert's copy for nothing.
+        let loaded = write.defaultSet == nil ? nil : Self.loadDefaultSlots()
+        if let error = loaded?.1, Self.keepsDefaultSet(error) { return refuseDefaultSetChange(error) }
         // The concert's setting first, so the new default file is the one shown when its probe is reset.
         if let override = write.concert { edit(.setPicture(number, override)) }
-        if let override = write.defaultSet { setDefaultPicture(number, override) }
+        if let override = write.defaultSet { setDefaultPicture(number, override, loaded: loaded) }
     }
 
     // Press twice within the confirm window; a delete cannot be undone.
@@ -878,21 +887,51 @@ final class AppModel {
     }
 
     // Edit mode only; .useDefault and .empty both clear it. Applied to the file as it is now, so hand edits stay.
-    func setDefaultPicture(_ number: Int, _ change: SlotOverride) {
+    func setDefaultPicture(_ number: Int, _ change: SlotOverride, loaded: (SlotSet, ShowError?)? = nil) {
         guard canEdit, (1...pictureCount).contains(number) else { return }
         commitDrafts()
-        let (fresh, error) = Self.loadDefaultSlots()
+        let (fresh, error) = loaded ?? Self.loadDefaultSlots()
+        if let error, Self.keepsDefaultSet(error) { return refuseDefaultSetChange(error) }
         var set = fresh
         set.setPicture(number, change)
         Log.info("default set: picture \(number) -> \(change)")
         // A change that changes nothing writes nothing, so a broken file stays as the owner left it.
         let saved = set != fresh && saveDefaultSlots(set, overBroken: error != nil)
-        problems.removeAll { if case .defaultSet = $0 { true } else { false } }
+        problems.removeAll {
+            switch $0 {
+            case .defaultSet, .defaultSetUnreadable: true
+            default: false
+            }
+        }
         if let error, !saved { problems.append(.defaultSet(error)) }
         defaultSlots = set
         refreshPictures()
         if case .own = change { forgetProbe(of: number) }
         checkShow()
+    }
+
+    // An existing file SlotSet.load cannot read (reported as missing) or one from a newer app is valid, not broken.
+    private static func keepsDefaultSet(_ error: ShowError) -> Bool {
+        switch error {
+        case .fileMissing, .unsupportedFormat: true
+        default: false
+        }
+    }
+
+    private static func defaultSetProblem(_ error: ShowError) -> Problem {
+        if case .fileMissing = error { .defaultSetUnreadable } else { .defaultSet(error) }
+    }
+
+    // Never moved aside and never overwritten: the change waits until this app can read the file.
+    private func refuseDefaultSetChange(_ error: ShowError) {
+        Log.info("default set: \(Self.slotsFile.path) is kept (\(error)), the picture change is refused")
+        problems.removeAll {
+            switch $0 {
+            case .defaultSet, .defaultSetUnreadable: true
+            default: false
+            }
+        }
+        problems.append(Self.defaultSetProblem(error))
     }
 
     func setCountdown(_ place: Place, _ on: Bool) {

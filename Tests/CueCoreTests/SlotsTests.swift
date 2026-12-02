@@ -201,6 +201,19 @@ private func merge(_ concert: Concert?) -> [Picture?] {
         }
     }
 
+    // The app tells a locked file from a broken one by this error, and never moves a locked file aside.
+    @Test func aFileThatCannotBeReadIsReportedMissingNotBroken() throws {
+        try withTempDir { dir in
+            let url = dir.appendingPathComponent(SlotSet.fileName)
+            try write(#"{ "format": 1, "logos": ["/set/a.png"] }"#, to: url)
+            try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path) }
+            let (set, error) = SlotSet.load(from: url)
+            #expect(set == SlotSet())
+            #expect(error == .fileMissing(url))
+        }
+    }
+
     // Clearing a picture leaves no null tail, so an emptied set saves as a bare format.
     @Test func settingADefaultPictureStoresItAndClearingRemovesIt() {
         var set = SlotSet()

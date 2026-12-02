@@ -394,6 +394,12 @@ struct Strings {
             pick(
                 "Az alapkészlet (logók és slotok) üres: \(showError(error))",
                 "The default set (logos and slots) is empty: \(showError(error))")
+        case .defaultSetUnreadable:
+            pick(
+                "A slots.json nem olvasható (ellenőrizd a jogosultságait), a kép nincs mentve",
+                "slots.json cannot be read (check its permissions), the picture was not saved")
+        case .defaultSetMoved(let file):
+            pick("A hibás slots.json félretéve: \(file)", "The broken slots.json was set aside as \(file)")
         }
     }
 

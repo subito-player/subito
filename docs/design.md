@@ -288,7 +288,8 @@ show files or run `--check` without a server; in Claude Code the server saves ha
 - Write guard: `write_show` refuses a file the running app has open (the open show, or a movie of the open concert),
   because the app's next save would overwrite it. Open = another Subito process is running and `state.json` names
   the show. Close the show in Subito, write, open it again. Without a bundle ID (a bare build binary) the server
-  cannot find the app or its state file, so it refuses every write.
+  cannot find the app or its state file, so it refuses every write; the same while the app runs and its
+  `state.json` cannot be read (or was never written: a launch whose show did not open).
 - Setup: Claude Desktop `claude_desktop_config.json` and `claude mcp add` both point at
   `<app>/Contents/MacOS/Subito --mcp` (README).
 - Setup buttons (Advanced view, "Claude" section, 2026-11-11): "Install in Claude Desktop" builds a `.mcpb` Desktop
