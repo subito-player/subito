@@ -257,8 +257,9 @@ archive Qt rebuilt under the same version:
   `.movie.json` or any clip of a clip folder, as Open does; a text field takes every key until Enter or Esc, Ctrl+Q
   and Alt+F4 included; + Clip and drops take MP4, MOV, M4V and the formats a folder import lists (MKV, WebM, AVI and
   the like, which libmpv plays), the Mac any movie type; the picture picker offers the image formats Qt decodes here;
-  a `slots.json` that exists but cannot be opened (in use, no permission) is never moved aside: the picture change is
-  refused and the status line says so (the Mac treats it as broken), and a broken one moved aside is named there.
+  a `slots.json` that exists but cannot be opened (in use, no permission) or that a newer app wrote is never moved
+  aside: the picture change is refused and the status line says so (the Mac does the same since #25), and a broken
+  one moved aside is named there.
 - The rest (W6a), after `KeysPanel.swift`, `Advanced.swift`, `AdvancedPanel.swift`, `UpdateChecker.swift` and
   `ClaudeConnect.swift`; `tests/tst_polish` pins it (offscreen widgets and clipboard, canned GitHub answers, never
   the network):

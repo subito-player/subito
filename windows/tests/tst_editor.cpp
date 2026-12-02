@@ -42,6 +42,7 @@ private slots:
     void savedForDecidesWhereAPictureGoes();
     void aBrokenDefaultSetIsMovedAsideOnlyByAChange();
     void anUnreadableDefaultSetIsNeverReplaced();
+    void aDefaultSetFromANewerAppIsNeverReplaced();
 };
 
 namespace {
@@ -734,6 +735,33 @@ void TestEditor::anUnreadableDefaultSetIsNeverReplaced()
     QCOMPARE(rig.model->pictures()[2]->source, PictureSource::defaultSet);
     for (const Problem &problem : rig.model->problems())
         QVERIFY(problem.kind != Problem::Kind::defaultSetUnreadable);
+}
+
+void TestEditor::aDefaultSetFromANewerAppIsNeverReplaced()
+{
+    // Valid for the app that wrote it: never moved aside, never written over, and the concert keeps its copy.
+    const QByteArray defaults = R"({"format": 2, "logos": ["/pictures/logo1.png"]})";
+    Rig rig(defaults);
+    const QString slotsJson = rig.settingsFolder.filePath("slots.json");
+    const QString concert = rig.concert();
+    QVERIFY(rig.model->open(concert));
+    rig.editor().toggleEditing();
+    rig.editor().selectPicture(3);
+    rig.editor().setPictureFile(3, rig.path("slots/own.png"));
+    const QByteArray concertSaved = read(concert);
+    QVERIFY(concertSaved.contains("slots/own.png"));
+
+    rig.editor().setPictureScope(PictureScope::everyConcert);
+    rig.editor().setPictureFile(3, rig.path("slots/thanks.png"));
+    rig.editor().setDefaultPicture(1, {});
+    QCOMPARE(read(slotsJson), defaults);
+    QCOMPARE(read(concert), concertSaved);
+    QVERIFY(QDir(rig.settingsFolder.path()).entryList({"slots.broken-*.json"}).isEmpty());
+    bool shown = false;
+    for (const Problem &problem : rig.model->problems())
+        shown = shown || (problem.kind == Problem::Kind::defaultSet && problem.showError &&
+                          problem.showError->kind == ShowError::Kind::unsupportedFormat);
+    QVERIFY(shown);
 }
 
 int main(int argc, char *argv[])
