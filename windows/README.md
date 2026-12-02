@@ -95,7 +95,9 @@ archive Qt rebuilt under the same version:
 - `make win-tests-zip`: one folder `Subito-tests/` with `tst_vectors`, `tst_paths` and `tst_core` as `make win-wine`
   runs them, `Tests/vectors` and `run-tests.cmd`, for hardware run 2 (`HARDWARE-RUN-2.md`): the path and NFC rules
   on real NTFS, which neither Wine nor the Mac has. A zip of its own, so the operator's folder holds only the app.
-  `run-tests.cmd` (from `tests/run-tests.cmd.in`, CRLF in the zip) expects the app's `Subito` folder beside its own
+  `run-tests.cmd` (from `tests/run-tests.cmd.in`, CRLF in the zip) finds the app's `Subito` folder beside its own, or
+  one level up as Explorer's Extract All lays the two zips out (`Subito-<v>-windows-x64\Subito` next to
+  `Subito-<v>-windows-x64-tests\Subito-tests`), and prints which `Subito.exe` it uses
   (`tst_vectors` replays `mcp.json` through that `Subito.exe`), writes `tst_*-report.txt` next to itself, counts a
   test without a `Totals: ... 0 failed, 0 skipped` line or with a non-zero exit as failed, exits with that count, and
   waits for a key at the end unless started with `/nopause`. A double-click check on `%cmdcmdline%` broke on real

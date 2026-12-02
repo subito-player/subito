@@ -2,6 +2,9 @@
 cd /d "%~dp0"
 set "SUBITO_VECTORS=%~dp0vectors"
 set "SUBITO_EXE=%~dp0..\@APP_NAME@\@APP_NAME@.exe"
+rem Extract All puts each zip in a folder of its own, so the app may sit one level further up.
+if not exist "%SUBITO_EXE%" for /d %%d in ("%~dp0..\..\*") do if exist "%%~fd\@APP_NAME@\@APP_NAME@.exe" set "SUBITO_EXE=%%~fd\@APP_NAME@\@APP_NAME@.exe"
+echo App: %SUBITO_EXE%
 set failed=0
 call :run tst_vectors
 call :run tst_paths
