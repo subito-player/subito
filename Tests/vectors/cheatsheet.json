@@ -1,0 +1,660 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "the default map in English: every key, slots and digits share a row",
+      "input": { "keymap": null, "lang": "en" },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"en\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Cheat sheet</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Cheat sheet</h1>",
+          "<p class=\"note\">The projector changes only on a key press. Anything that asks to confirm: press again within 3 s.</p>",
+          "<h2>Show</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Enter</kbd> <kbd>Keypad Enter</kbd></td><td>GO: start the armed item</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Space</kbd></td><td>Live clip: play / pause</td></tr>",
+          "<tr><td class=\"keys\"><kbd>B</kbd></td><td>Black cover on / off</td></tr>",
+          "<tr><td class=\"keys\"><kbd>L</kbd></td><td>Logo 1 cover on / off</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Shift+L</kbd></td><td>Logo 2 cover on / off</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Keypad 1</kbd> <kbd>Keypad 2</kbd> <kbd>Keypad 3</kbd> <kbd>Keypad 4</kbd> <kbd>Keypad 5</kbd> <kbd>Keypad 6</kbd></td><td>Slot cover on / off, by slot number</td></tr>",
+          "</table>",
+          "<h2>Moving</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>←</kbd></td><td>Live clip: back 5 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>→</kbd></td><td>Live clip: forward 5 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Shift+←</kbd></td><td>Live clip: back 30 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Shift+→</kbd></td><td>Live clip: forward 30 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Home</kbd></td><td>Live clip: back to the start</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+←</kbd></td><td>Next clip start point: back 5 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+→</kbd></td><td>Next clip start point: forward 5 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+Shift+←</kbd></td><td>Next clip start point: back 30 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+Shift+→</kbd></td><td>Next clip start point: forward 30 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>↑</kbd> <kbd>Keypad -</kbd></td><td>Arm the previous item</td></tr>",
+          "<tr><td class=\"keys\"><kbd>↓</kbd> <kbd>Keypad +</kbd></td><td>Arm the next item</td></tr>",
+          "<tr><td class=\"keys\"><kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd></td><td>Arm a clip by its number (in this movie)</td></tr>",
+          "</table>",
+          "<h2>Sound and safety</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>M</kbd></td><td>Sound off; on: press twice within 3 s (rehearsal only)</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Quit: press twice within 3 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Does nothing</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Ctrl+Opt+D</kbd></td><td>Advanced view (owner)</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              { "keys": ["Enter", "Keypad Enter"], "label": "GO: start the armed item" },
+              { "keys": ["Space"], "label": "Live clip: play / pause" },
+              { "keys": ["B"], "label": "Black cover on / off" },
+              { "keys": ["L"], "label": "Logo 1 cover on / off" },
+              { "keys": ["Shift+L"], "label": "Logo 2 cover on / off" },
+              {
+                "keys": ["Keypad 1", "Keypad 2", "Keypad 3", "Keypad 4", "Keypad 5", "Keypad 6"],
+                "label": "Slot cover on / off, by slot number"
+              }
+            ],
+            "title": "Show"
+          },
+          {
+            "rows": [
+              { "keys": ["←"], "label": "Live clip: back 5 s" },
+              { "keys": ["→"], "label": "Live clip: forward 5 s" },
+              { "keys": ["Shift+←"], "label": "Live clip: back 30 s" },
+              { "keys": ["Shift+→"], "label": "Live clip: forward 30 s" },
+              { "keys": ["Home"], "label": "Live clip: back to the start" },
+              { "keys": ["Opt+←"], "label": "Next clip start point: back 5 s" },
+              { "keys": ["Opt+→"], "label": "Next clip start point: forward 5 s" },
+              { "keys": ["Opt+Shift+←"], "label": "Next clip start point: back 30 s" },
+              { "keys": ["Opt+Shift+→"], "label": "Next clip start point: forward 30 s" },
+              { "keys": ["↑", "Keypad -"], "label": "Arm the previous item" },
+              { "keys": ["↓", "Keypad +"], "label": "Arm the next item" },
+              {
+                "keys": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+                "label": "Arm a clip by its number (in this movie)"
+              }
+            ],
+            "title": "Moving"
+          },
+          {
+            "rows": [
+              { "keys": ["M"], "label": "Sound off; on: press twice within 3 s (rehearsal only)" },
+              { "keys": ["Cmd+Q"], "label": "Quit: press twice within 3 s" },
+              { "keys": ["Esc"], "label": "Does nothing" },
+              { "keys": ["Ctrl+Opt+D"], "label": "Advanced view (owner)" }
+            ],
+            "title": "Sound and safety"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the default map in Hungarian names keys in Hungarian",
+      "input": { "keymap": null, "lang": "hu" },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"hu\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Puskalap</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Puskalap</h1>",
+          "<p class=\"note\">A kivetítő csak billentyűre vált. Ami megerősítést kér: nyomd meg újra 3 mp-en belül.</p>",
+          "<h2>Műsor</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Enter</kbd> <kbd>Num Enter</kbd></td><td>GO: indul az előkészített elem</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Szóköz</kbd></td><td>Élő klip: lejátszás / megállítás</td></tr>",
+          "<tr><td class=\"keys\"><kbd>B</kbd></td><td>Fekete takarás be / ki</td></tr>",
+          "<tr><td class=\"keys\"><kbd>L</kbd></td><td>1. logó takarás be / ki</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Shift+L</kbd></td><td>2. logó takarás be / ki</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Num 1</kbd> <kbd>Num 2</kbd> <kbd>Num 3</kbd> <kbd>Num 4</kbd> <kbd>Num 5</kbd> <kbd>Num 6</kbd></td><td>Slot takarás be / ki, a slot száma szerint</td></tr>",
+          "</table>",
+          "<h2>Mozgás</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>←</kbd></td><td>Élő klip: 5 mp vissza</td></tr>",
+          "<tr><td class=\"keys\"><kbd>→</kbd></td><td>Élő klip: 5 mp előre</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Shift+←</kbd></td><td>Élő klip: 30 mp vissza</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Shift+→</kbd></td><td>Élő klip: 30 mp előre</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Home</kbd></td><td>Élő klip: vissza az elejére</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+←</kbd></td><td>Következő klip indulópontja: 5 mp vissza</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+→</kbd></td><td>Következő klip indulópontja: 5 mp előre</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+Shift+←</kbd></td><td>Következő klip indulópontja: 30 mp vissza</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+Shift+→</kbd></td><td>Következő klip indulópontja: 30 mp előre</td></tr>",
+          "<tr><td class=\"keys\"><kbd>↑</kbd> <kbd>Num -</kbd></td><td>Előző elem előkészítése</td></tr>",
+          "<tr><td class=\"keys\"><kbd>↓</kbd> <kbd>Num +</kbd></td><td>Következő elem előkészítése</td></tr>",
+          "<tr><td class=\"keys\"><kbd>0</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd></td><td>Klip előkészítése a száma alapján (ebben a filmben)</td></tr>",
+          "</table>",
+          "<h2>Hang és biztonság</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>M</kbd></td><td>Hang ki; bekapcsolás: nyomd meg kétszer 3 mp-en belül (csak próbán)</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Kilépés: nyomd meg kétszer 3 mp-en belül</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Nem csinál semmit</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Ctrl+Opt+D</kbd></td><td>Haladó nézet (tulajdonosnak)</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              { "keys": ["Enter", "Num Enter"], "label": "GO: indul az előkészített elem" },
+              { "keys": ["Szóköz"], "label": "Élő klip: lejátszás / megállítás" },
+              { "keys": ["B"], "label": "Fekete takarás be / ki" },
+              { "keys": ["L"], "label": "1. logó takarás be / ki" },
+              { "keys": ["Shift+L"], "label": "2. logó takarás be / ki" },
+              {
+                "keys": ["Num 1", "Num 2", "Num 3", "Num 4", "Num 5", "Num 6"],
+                "label": "Slot takarás be / ki, a slot száma szerint"
+              }
+            ],
+            "title": "Műsor"
+          },
+          {
+            "rows": [
+              { "keys": ["←"], "label": "Élő klip: 5 mp vissza" },
+              { "keys": ["→"], "label": "Élő klip: 5 mp előre" },
+              { "keys": ["Shift+←"], "label": "Élő klip: 30 mp vissza" },
+              { "keys": ["Shift+→"], "label": "Élő klip: 30 mp előre" },
+              { "keys": ["Home"], "label": "Élő klip: vissza az elejére" },
+              { "keys": ["Opt+←"], "label": "Következő klip indulópontja: 5 mp vissza" },
+              { "keys": ["Opt+→"], "label": "Következő klip indulópontja: 5 mp előre" },
+              { "keys": ["Opt+Shift+←"], "label": "Következő klip indulópontja: 30 mp vissza" },
+              { "keys": ["Opt+Shift+→"], "label": "Következő klip indulópontja: 30 mp előre" },
+              { "keys": ["↑", "Num -"], "label": "Előző elem előkészítése" },
+              { "keys": ["↓", "Num +"], "label": "Következő elem előkészítése" },
+              {
+                "keys": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+                "label": "Klip előkészítése a száma alapján (ebben a filmben)"
+              }
+            ],
+            "title": "Mozgás"
+          },
+          {
+            "rows": [
+              { "keys": ["M"], "label": "Hang ki; bekapcsolás: nyomd meg kétszer 3 mp-en belül (csak próbán)" },
+              { "keys": ["Cmd+Q"], "label": "Kilépés: nyomd meg kétszer 3 mp-en belül" },
+              { "keys": ["Esc"], "label": "Nem csinál semmit" },
+              { "keys": ["Ctrl+Opt+D"], "label": "Haladó nézet (tulajdonosnak)" }
+            ],
+            "title": "Hang és biztonság"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a remapped GO prints its new key",
+      "input": {
+        "keymap": { "format": 1, "keys": { "B": "black", "KeypadEnter": "go", "PageDown": "go" } },
+        "lang": "hu"
+      },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"hu\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Puskalap</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Puskalap</h1>",
+          "<p class=\"note\">A kivetítő csak billentyűre vált. Ami megerősítést kér: nyomd meg újra 3 mp-en belül.</p>",
+          "<h2>Műsor</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Page Down</kbd> <kbd>Num Enter</kbd></td><td>GO: indul az előkészített elem</td></tr>",
+          "<tr><td class=\"keys\"><kbd>B</kbd></td><td>Fekete takarás be / ki</td></tr>",
+          "</table>",
+          "<h2>Hang és biztonság</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Kilépés: nyomd meg kétszer 3 mp-en belül</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Nem csinál semmit</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              { "keys": ["Page Down", "Num Enter"], "label": "GO: indul az előkészített elem" },
+              { "keys": ["B"], "label": "Fekete takarás be / ki" }
+            ],
+            "title": "Műsor"
+          },
+          {
+            "rows": [
+              { "keys": ["Cmd+Q"], "label": "Kilépés: nyomd meg kétszer 3 mp-en belül" },
+              { "keys": ["Esc"], "label": "Nem csinál semmit" }
+            ],
+            "title": "Hang és biztonság"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Esc is listed as doing nothing only while unbound",
+      "input": { "keymap": { "format": 1, "keys": { "Enter": "go", "Escape": "black" } }, "lang": "en" },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"en\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Cheat sheet</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Cheat sheet</h1>",
+          "<p class=\"note\">The projector changes only on a key press. Anything that asks to confirm: press again within 3 s.</p>",
+          "<h2>Show</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Enter</kbd></td><td>GO: start the armed item</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Black cover on / off</td></tr>",
+          "</table>",
+          "<h2>Sound and safety</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Quit: press twice within 3 s</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              { "keys": ["Enter"], "label": "GO: start the armed item" },
+              { "keys": ["Esc"], "label": "Black cover on / off" }
+            ],
+            "title": "Show"
+          },
+          { "rows": [{ "keys": ["Cmd+Q"], "label": "Quit: press twice within 3 s" }], "title": "Sound and safety" }
+        ]
+      }
+    },
+    {
+      "name": "Cmd+Q bound to an action gets that row instead of the quit row",
+      "input": {
+        "keymap": {
+          "format": 1,
+          "keys": { "Cmd+Q": "mute", "Ctrl+Opt+Shift+KeypadPlus": "armNext", "Enter": "go", "Tab": "advanced" }
+        },
+        "lang": "en"
+      },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"en\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Cheat sheet</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Cheat sheet</h1>",
+          "<p class=\"note\">The projector changes only on a key press. Anything that asks to confirm: press again within 3 s.</p>",
+          "<h2>Show</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Enter</kbd></td><td>GO: start the armed item</td></tr>",
+          "</table>",
+          "<h2>Moving</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Ctrl+Opt+Shift+Keypad +</kbd></td><td>Arm the next item</td></tr>",
+          "</table>",
+          "<h2>Sound and safety</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Sound off; on: press twice within 3 s (rehearsal only)</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Does nothing</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Tab</kbd></td><td>Advanced view (owner)</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          { "rows": [{ "keys": ["Enter"], "label": "GO: start the armed item" }], "title": "Show" },
+          { "rows": [{ "keys": ["Ctrl+Opt+Shift+Keypad +"], "label": "Arm the next item" }], "title": "Moving" },
+          {
+            "rows": [
+              { "keys": ["Cmd+Q"], "label": "Sound off; on: press twice within 3 s (rehearsal only)" },
+              { "keys": ["Esc"], "label": "Does nothing" },
+              { "keys": ["Tab"], "label": "Advanced view (owner)" }
+            ],
+            "title": "Sound and safety"
+          }
+        ]
+      }
+    },
+    {
+      "name": "digits on other keys say which number they arm",
+      "input": {
+        "keymap": { "format": 1, "keys": { "3": "arm:3", "F1": "arm:1", "Num0": "arm:0", "Shift+F2": "arm:12" } },
+        "lang": "en"
+      },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"en\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Cheat sheet</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Cheat sheet</h1>",
+          "<p class=\"note\">The projector changes only on a key press. Anything that asks to confirm: press again within 3 s.</p>",
+          "<h2>Moving</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Keypad 0 (0)</kbd> <kbd>F1 (1)</kbd> <kbd>3</kbd> <kbd>Shift+F2 (12)</kbd></td><td>Arm a clip by its number (in this movie)</td></tr>",
+          "</table>",
+          "<h2>Sound and safety</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Quit: press twice within 3 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Does nothing</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              {
+                "keys": ["Keypad 0 (0)", "F1 (1)", "3", "Shift+F2 (12)"],
+                "label": "Arm a clip by its number (in this movie)"
+              }
+            ],
+            "title": "Moving"
+          },
+          {
+            "rows": [
+              { "keys": ["Cmd+Q"], "label": "Quit: press twice within 3 s" },
+              { "keys": ["Esc"], "label": "Does nothing" }
+            ],
+            "title": "Sound and safety"
+          }
+        ]
+      }
+    },
+    {
+      "name": "slots on other keys say which slot they toggle",
+      "input": {
+        "keymap": { "format": 1, "keys": { "F5": "slot:1", "Num1": "slot:3", "Num2": "slot:2", "Opt+Num4": "slot:4" } },
+        "lang": "hu"
+      },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"hu\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Puskalap</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Puskalap</h1>",
+          "<p class=\"note\">A kivetítő csak billentyűre vált. Ami megerősítést kér: nyomd meg újra 3 mp-en belül.</p>",
+          "<h2>Műsor</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>F5 (1)</kbd> <kbd>Num 2</kbd> <kbd>Num 1 (3)</kbd> <kbd>Opt+Num 4 (4)</kbd></td><td>Slot takarás be / ki, a slot száma szerint</td></tr>",
+          "</table>",
+          "<h2>Hang és biztonság</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Kilépés: nyomd meg kétszer 3 mp-en belül</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Nem csinál semmit</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              {
+                "keys": ["F5 (1)", "Num 2", "Num 1 (3)", "Opt+Num 4 (4)"],
+                "label": "Slot takarás be / ki, a slot száma szerint"
+              }
+            ],
+            "title": "Műsor"
+          },
+          {
+            "rows": [
+              { "keys": ["Cmd+Q"], "label": "Kilépés: nyomd meg kétszer 3 mp-en belül" },
+              { "keys": ["Esc"], "label": "Nem csinál semmit" }
+            ],
+            "title": "Hang és biztonság"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other seconds read as their own rows, Hungarian with a decimal comma",
+      "input": {
+        "keymap": {
+          "format": 1,
+          "keys": {
+            "Delete": "seek:-30",
+            "End": "park:-1e-05",
+            "K": "logo2",
+            "L": "logo1",
+            "Opt+Delete": "park:2.5",
+            "Opt+PageUp": "park:10",
+            "PageDown": "seek:0.125",
+            "PageUp": "seek:-2.5"
+          }
+        },
+        "lang": "hu"
+      },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"hu\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Puskalap</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Puskalap</h1>",
+          "<p class=\"note\">A kivetítő csak billentyűre vált. Ami megerősítést kér: nyomd meg újra 3 mp-en belül.</p>",
+          "<h2>Műsor</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>L</kbd></td><td>1. logó takarás be / ki</td></tr>",
+          "<tr><td class=\"keys\"><kbd>K</kbd></td><td>2. logó takarás be / ki</td></tr>",
+          "</table>",
+          "<h2>Mozgás</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Page Down</kbd></td><td>Élő klip: 0,125 mp előre</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Page Up</kbd></td><td>Élő klip: 2,5 mp vissza</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Törlés</kbd></td><td>Élő klip: 30 mp vissza</td></tr>",
+          "<tr><td class=\"keys\"><kbd>End</kbd></td><td>Következő klip indulópontja: 1e-05 mp vissza</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+Törlés</kbd></td><td>Következő klip indulópontja: 2,5 mp előre</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Opt+Page Up</kbd></td><td>Következő klip indulópontja: 10 mp előre</td></tr>",
+          "</table>",
+          "<h2>Hang és biztonság</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Kilépés: nyomd meg kétszer 3 mp-en belül</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Nem csinál semmit</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              { "keys": ["L"], "label": "1. logó takarás be / ki" },
+              { "keys": ["K"], "label": "2. logó takarás be / ki" }
+            ],
+            "title": "Műsor"
+          },
+          {
+            "rows": [
+              { "keys": ["Page Down"], "label": "Élő klip: 0,125 mp előre" },
+              { "keys": ["Page Up"], "label": "Élő klip: 2,5 mp vissza" },
+              { "keys": ["Törlés"], "label": "Élő klip: 30 mp vissza" },
+              { "keys": ["End"], "label": "Következő klip indulópontja: 1e-05 mp vissza" },
+              { "keys": ["Opt+Törlés"], "label": "Következő klip indulópontja: 2,5 mp előre" },
+              { "keys": ["Opt+Page Up"], "label": "Következő klip indulópontja: 10 mp előre" }
+            ],
+            "title": "Mozgás"
+          },
+          {
+            "rows": [
+              { "keys": ["Cmd+Q"], "label": "Kilépés: nyomd meg kétszer 3 mp-en belül" },
+              { "keys": ["Esc"], "label": "Nem csinál semmit" }
+            ],
+            "title": "Hang és biztonság"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty map still lists quit and Esc",
+      "input": { "keymap": { "format": 1, "keys": {} }, "lang": "en" },
+      "expected": {
+        "html": [
+          "<!doctype html>",
+          "<html lang=\"en\">",
+          "<head>",
+          "<meta charset=\"utf-8\">",
+          "<title>Cheat sheet</title>",
+          "<style>",
+          "@page { size: A4; margin: 12mm; }",
+          "html, body { background: #fff; color: #000; }",
+          "body { font: 18px/1.25 -apple-system, \"Helvetica Neue\", Arial, sans-serif; max-width: 186mm; margin: 0 auto; }",
+          "h1 { font-size: 30px; margin: 0 0 2mm; }",
+          ".note { margin: 0 0 3mm; }",
+          "h2 { font-size: 20px; margin: 4mm 0 1mm; border-bottom: 2px solid #000; }",
+          "table { width: 100%; border-collapse: collapse; }",
+          "td { padding: 1mm 2mm 1mm 0; vertical-align: top; border-bottom: 1px solid #999; }",
+          "td.keys { width: 45%; }",
+          "kbd { font: 700 16px Menlo, monospace; border: 1.5px solid #000; border-radius: 4px; padding: 0 4px; }",
+          "</style>",
+          "</head>",
+          "<body>",
+          "<h1>Cheat sheet</h1>",
+          "<p class=\"note\">The projector changes only on a key press. Anything that asks to confirm: press again within 3 s.</p>",
+          "<h2>Sound and safety</h2>",
+          "<table>",
+          "<tr><td class=\"keys\"><kbd>Cmd+Q</kbd></td><td>Quit: press twice within 3 s</td></tr>",
+          "<tr><td class=\"keys\"><kbd>Esc</kbd></td><td>Does nothing</td></tr>",
+          "</table>",
+          "</body>",
+          "</html>",
+          ""
+        ],
+        "sections": [
+          {
+            "rows": [
+              { "keys": ["Cmd+Q"], "label": "Quit: press twice within 3 s" },
+              { "keys": ["Esc"], "label": "Does nothing" }
+            ],
+            "title": "Sound and safety"
+          }
+        ]
+      }
+    }
+  ]
+}

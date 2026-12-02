@@ -94,5 +94,7 @@ struct Out
 
 // Foundation's prettyPrinted, sortedKeys, withoutEscapingSlashes layout, no trailing newline; throws EncodingError.
 QString write(const Out &value);
+// JSONSerialization's sortedKeys, withoutEscapingSlashes line: no spaces, a fraction in 17 digits.
+QString compact(const Out &value);
 
 } // namespace json

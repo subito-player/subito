@@ -60,7 +60,7 @@ the first differing field. The Windows port replays the same files against its C
 - `expected`: `decoded` (clip number and title as the app shows them, logos and slots with `loops`) and `saved`, the
   file `ShowLoader` writes, as lines: each line followed by `\n`, byte for byte. Or `error`.
 
-## Files on disk (document, loader, slots `file`, recovery, misc `textTail`)
+## Files on disk (document, loader, slots `file`, recovery, misc `textTail`, mcp)
 
 - Each case (or row) gets a fresh folder as `$ROOT`, its real path with symlinks resolved, so the paths the core
   resolves map back to `$ROOT`. A path that does not start with `$ROOT/` stays as written (`/Volumes/USB/x.mp4`); no
@@ -135,3 +135,49 @@ the first differing field. The Windows port replays the same files against its C
   `textTail` (`text` or `null`, `count`, `maxBytes`?), `timingStats` (value lists), `recentTimings` (`capacity`,
   `record`), `stressRun` (`total`, `mode`, `steps` of `{ "record": ms }`, `"count"`, `"stop"`; `null` when it does
   not start).
+
+## preflight.json
+
+- One family per case. `clip`: rows of `{ "clip": { "file", "plannedEnd"?, "tail"? }, "probe" }`, the findings of
+  each. `cues`: `cues` as in `showstate.json`, `probes` by path, `logos` (`null`, `{ "image": path }` or
+  `{ "loop": path }`); gives `findings` and `convertible`, the clips `Conversion.candidates` picks. `pictures`: each
+  `null` or `{ "name"?, "image" | "loop": path }`, with `images` (decoded), `probes` and `failedLoops`; gives `findings`
+  and `showable`. `system`: rows of system probes, the findings of each. `recommendedRate`: rate lists, a rate or
+  `null` each.
+- A probe holds `ClipProbe`'s fields (`exists`, `playable`, `width`, `height`, `fps`, `codec`, `duration`, `hasVideo`,
+  `hasAudio`); fields left out keep its defaults, so `{}` is a missing file. A system probe likewise, `projector`
+  being `true` unless given.
+- A finding is `{ "severity", "kind", "detail", "cue"? }`, `cue` only on a cue's own finding.
+
+## cheatsheet.json
+
+- `input`: `keymap`, the keymap.json content read as `KeyMap(json:)` reads it (no GO needed; `null`: the default
+  map), and `lang`. `expected`: `sections` (`title`, `rows` of `label` and `keys`) and the page as `html` lines.
+- Keys read as Swift's `KeyChord.label` writes them (Cmd, Opt); the Windows names (Ctrl, Alt) are W3's.
+
+## checkreport.json
+
+- `arguments`: argument lists without the program name, each to `"app"`, `{ "check": path }`, `"mcp"` or `"usage"`.
+  `usage`: a program name to the usage `text` (lines) and `exitCode`.
+- `report`: `{ "show", "title", "cues", "findings" }` or `{ "show", "error" }` to `exitCode` and the report as `json`
+  lines, NFC. Findings are given as `{ "severity", "kind", "cue"?, "detail"? }`.
+
+## mcp.json
+
+- The server is named `Player`, version `9.8.7`. Its check loads the show read only and reports its title and cues
+  without findings, or the error report when it does not load (probing is the app's). Its trash moves a file into
+  `$ROOT/Trash/`.
+- `input`: `files`; `showFileFormat` (the text, `null` for none; `# Show files` when left out); `open`, the files open
+  in the app (`null`: it cannot tell; none when left out), or `openShow`, an open show through
+  `MCPServer.openFiles(showPath:)`; `steps`, request lines, a string as written or an object sent as compact JSON,
+  `$ROOT` replaced in both; `read`, files to show afterwards.
+- `expected`: `replies` (each reply line, `null` for none), `log`, `tree` and `read` (lines). Replies, log and lines
+  show the folder as `$ROOT`, NFC.
+- Not pinned: a missing show's message, which names its path in the platform's spelling.
+
+## update.json
+
+- `versions`: texts to the version or `null`. `compare`: pairs to `<`, `=` or `>`.
+- `release`: `body`, the GitHub answer (an object as JSON, a string as text), and `running`, the version that asks;
+  gives the outcome for `mac` and `windows`: `"upToDate"`, `{ "available": { "version", "url" } }` or
+  `{ "failure": name }`.

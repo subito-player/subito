@@ -57,20 +57,41 @@ clang-format can fail `win-lint` until the sources are reformatted).
   `Result`. `LogoFile` lives in `slots.h`, which `models.h` includes last (Concert needs `SlotOverride`, the default
   set needs `Logo`). `tests/tst_vectors` replays `Tests/vectors` against it; `tests/tst_core` holds what a vector
   cannot carry (Qt drag formats, the random stress step, NaN, the set-aside name of a broken `slots.json` under a
-  fixed `TZ`).
+  fixed `TZ`, the PowerShell form of the Claude Code command, the write guard that ignores case, `--mcp` hooks that
+  are missing, refuse or throw, and the NFC name of a new show, which only NTFS can show: Qt on macOS stores every
+  name decomposed, Wine lists names composed).
+  - Complete since W2d but for `Rename` and the Mac-only parts (the converter, the `.mcpb` extension). `MCPServer`
+    keeps its tools in `mcptools.cpp` (`MCPTools.swift`); Swift's `openFiles(showPath:)` is `showFiles`, as a member
+    holds the injected `openFiles`. `CheatSheet` takes the chord label as a function: W3 names keys Ctrl and Alt, the
+    vectors pass Swift's Cmd and Opt label. `Conversion` only picks the convertible clips. `Update::release` takes the
+    platform: Windows offers `*-windows-x64.zip`, and a release without one is `noRelease`, so no badge.
 - Read differently from Swift, on purpose: a time typed as hex (`0x10`) is refused; a log tail splits `\r\n` lines
   (Swift keeps a CRLF file as one line); a folder that cannot be listed is a missing show (`ShowError`), not the
   operating system's error; a relative default-set picture or `relativePath` target stays relative (Swift resolves it
   against the working folder; the app only hands in absolute paths). Drops are classified by Qt's MIME formats
-  (`text/uri-list` for files, `text/plain` for a row) instead of macOS type identifiers.
+  (`text/uri-list` for files, `text/plain` for a row) instead of macOS type identifiers. The `--mcp` write guard
+  ignores case and NFC/NFD in paths, and a show found under another spelling goes to the trash and is replaced
+  through its stored name; a new show file is named NFC; a show the trash hook cannot take is not written over
+  (Swift writes over it); a missing `openFiles` hook refuses every write, a missing `check` hook or one that throws
+  is a tool error, never a crash; `~name/` stays as written (Swift: that user's home). The Claude Code command is a
+  PowerShell line: the path in double quotes, a backtick before `` ` ``, `$`, `"` and curly quotes, and `'--'` quoted,
+  as npm's `claude.ps1` shim eats a bare `--` (checked with PowerShell 7.6 against a native `claude` and a `.ps1`
+  shim; Windows PowerShell 5.1 not checked). Update links pass as GitHub writes them: Foundation percent-encodes a
+  space or a non-ASCII letter, and refuses the whole answer for any link it cannot parse, the port only for an empty
+  one.
 - Kept as Swift does it, though odd: a folder import lists sub-folders named like clips (`01_x.mp4/`), as
   `contentsOfDirectory` does. `Recovery::plan` compares the show as spelled (plus the Windows case and NFC rule): the
   app standardizes the launch argument first (`StateFile.showPath` in `Sources/CueApp`: absolute, no dot segments, a
-  folder becomes its movie file), which W3 ports with the app.
+  folder becomes its movie file), which W3 ports with the app. `write_show` takes only the lowercase `.movie.json`
+  and `.concert.json` suffixes. The cheat sheet names Mac fonts (`-apple-system`, `Menlo`); Windows falls back to
+  Arial and monospace.
 - JSON read differently from Foundation (`QJsonDocument`), all malformed input: a trailing comma is refused (Foundation
   accepts it), a duplicate key keeps the last value (Foundation the first), `-0.0` reads as `0`, an out-of-range number
   fails the file even in a key the app ignores, a lone surrogate escape is accepted, and a top-level string or number
-  reads as "not valid JSON". In `keymap.json`, hex numbers (`seek:0x10`) are refused.
+  reads as "not valid JSON". In `keymap.json`, hex numbers (`seek:0x10`) are refused. `--mcp` request lines and the
+  update answer read the same way (a trailing comma, a duplicate key, a lone surrogate); a request id that is a whole
+  number written with an exponent (`1e18`) echoes as digits, one beyond 64 bits in 17 digits (Foundation: `1e+18`,
+  all digits).
 - `app/`: the Qt Widgets app (`Subito.exe`), `appinfo.h.in`, `app.rc.in`.
   - `engine/`: `MpvPlayer` (one libmpv core, `vo=libmpv`, every call async; `RestartMatcher` pairs each restart with
     its load or seek whichever of reply and restart comes first), `RenderHub` (one offscreen GL context in the app's

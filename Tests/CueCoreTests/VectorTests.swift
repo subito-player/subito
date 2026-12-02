@@ -10,8 +10,9 @@ private let vectorsFolder = URL(fileURLWithPath: #filePath).deletingLastPathComp
 @Suite struct VectorTests {
     @Test(arguments: [
         "showstate", "keymap", "models", "document", "loader", "slots", "recovery", "clock", "displayroles", "misc",
+        "preflight", "cheatsheet", "checkreport", "mcp", "update",
     ])
-    func storedExpectationsMatchCueCore(module: String) throws {
+    func storedExpectationsMatchCueCore(module: String) async throws {
         let url = vectorsFolder.appendingPathComponent("\(module).json")
         let fileName = url.lastPathComponent
         var file = try VectorInput.object(JSONSerialization.jsonObject(with: Data(contentsOf: url)), fileName)
@@ -23,7 +24,7 @@ private let vectorsFolder = URL(fileURLWithPath: #filePath).deletingLastPathComp
             let label = "\(fileName), case \"\(entry["name"] as? String ?? "#\(index)")\""
             let computed: Any
             do {
-                computed = try Self.run(module, entry["input"])
+                computed = try await Self.run(module, entry["input"])
             } catch {
                 Issue.record("\(label): \(error)")
                 continue
@@ -45,14 +46,14 @@ private let vectorsFolder = URL(fileURLWithPath: #filePath).deletingLastPathComp
         try Data(VectorJSON.text(file).utf8).write(to: url, options: .atomic)
     }
 
-    private static func run(_ module: String, _ input: Any?) throws -> Any {
+    private static func run(_ module: String, _ input: Any?) async throws -> Any {
         let input = try VectorInput.object(input, "input")
         switch module {
         case "showstate": return try input["fadesCover"] == nil ? showState(input) : fadesCover(input)
         case "keymap": return try keyMap(input)
         case "models": return try models(input)
         default:
-            guard let result = try VectorRunners.run(module, input) else {
+            guard let result = try await VectorRunners.run(module, input) else {
                 throw VectorInputError(description: "no runner for \(module)")
             }
             return result

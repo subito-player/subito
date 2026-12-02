@@ -271,4 +271,42 @@ QString write(const Out &value)
     return out;
 }
 
+static void line(QString &out, const Out &value)
+{
+    switch (value.type) {
+    case Out::Type::number:
+        out += QString::asprintf("%.17g", value.number);
+        return;
+    case Out::Type::array:
+    case Out::Type::object:
+        break;
+    default:
+        write(out, value, 0);
+        return;
+    }
+    const bool object = value.type == Out::Type::object;
+    out += object ? '{' : '[';
+    std::vector<size_t> order(value.items.size());
+    std::iota(order.begin(), order.end(), 0);
+    if (object)
+        std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return value.keys[a] < value.keys[b]; });
+    for (size_t index = 0; index < order.size(); ++index) {
+        if (index > 0)
+            out += ',';
+        if (object) {
+            quote(out, value.keys[order[index]]);
+            out += ':';
+        }
+        line(out, value.items[order[index]]);
+    }
+    out += object ? '}' : ']';
+}
+
+QString compact(const Out &value)
+{
+    QString out;
+    line(out, value);
+    return out;
+}
+
 } // namespace json

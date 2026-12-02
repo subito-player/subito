@@ -1,0 +1,659 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "a version is dotted numbers, with or without a v",
+      "input": { "versions": ["v0.3.1", "0.3.1", "0.3", "0.10.0", "007.1", "9223372036854775807", "1"] },
+      "expected": ["0.3.1", "0.3.1", "0.3", "0.10.0", "7.1", "9223372036854775807", "1"]
+    },
+    {
+      "name": "a tag that is no version is ignored",
+      "input": {
+        "versions": [
+          "",
+          "v",
+          "nightly",
+          "0.3.0-rc1",
+          "0.3.x",
+          "1..2",
+          "v0.3.",
+          " 0.3.0",
+          "+1.2",
+          "-1",
+          "99999999999999999999",
+          "9223372036854775808",
+          "V1.0",
+          "vv1",
+          "1.٣",
+          "１",
+          "1\u0301",
+          "0.3.0 "
+        ]
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "parts compare as numbers, a missing part counts as zero",
+      "input": {
+        "compare": [
+          ["v0.3.1", "0.3.1"],
+          ["v0.3.1", "0.3.0"],
+          ["0.10.0", "0.9.1"],
+          ["1.0.0", "0.99.99"],
+          ["0.3", "0.3.0"],
+          ["0.3.0", "0.3.0.1"],
+          ["0.3.1", "0.3.1.0.0"],
+          ["0.9", "0.10"]
+        ]
+      },
+      "expected": ["=", ">", ">", ">", "=", "<", "=", "<"]
+    },
+    {
+      "name": "a newer release offers the disk image on the Mac and the Windows zip on Windows",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg",
+            "version": "0.4.0"
+          }
+        },
+        "windows": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip",
+            "version": "0.4.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "the same or an older release is up to date",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.4.0"
+        }
+      },
+      "expected": { "mac": "upToDate", "windows": "upToDate" }
+    },
+    {
+      "name": "an older release is up to date too",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "v1.0"
+        }
+      },
+      "expected": { "mac": "upToDate", "windows": "upToDate" }
+    },
+    {
+      "name": "without a disk image the Mac offers the page; without the Windows zip Windows shows no badge",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg.sha256",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg.sha256"
+              },
+              {
+                "name": "Subito-0.4.0-windows-arm64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-arm64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": { "url": "https://github.com/subito-player/subito/releases/tag/v0.4.0", "version": "0.4.0" }
+        },
+        "windows": { "failure": "noRelease" }
+      }
+    },
+    {
+      "name": "a release with only the disk image shows no badge on Windows",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg",
+            "version": "0.4.0"
+          }
+        },
+        "windows": { "failure": "noRelease" }
+      }
+    },
+    {
+      "name": "asset names match in any case, the first match wins",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "SUBITO-0.4.0.DMG",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/SUBITO-0.4.0.DMG"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-Windows-X64.ZIP",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-Windows-X64.ZIP"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.4.0/SUBITO-0.4.0.DMG",
+            "version": "0.4.0"
+          }
+        },
+        "windows": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-Windows-X64.ZIP",
+            "version": "0.4.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "no assets, or null flags, read as absent",
+      "input": {
+        "release": {
+          "body": {
+            "assets": null,
+            "draft": null,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": null,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": { "url": "https://github.com/subito-player/subito/releases/tag/v0.4.0", "version": "0.4.0" }
+        },
+        "windows": { "failure": "noRelease" }
+      }
+    },
+    {
+      "name": "a release without the assets key",
+      "input": {
+        "release": {
+          "body": { "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0", "tag_name": "v0.4.0" },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": { "url": "https://github.com/subito-player/subito/releases/tag/v0.4.0", "version": "0.4.0" }
+        },
+        "windows": { "failure": "noRelease" }
+      }
+    },
+    {
+      "name": "a draft is no release",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": true,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "noRelease" }, "windows": { "failure": "noRelease" } }
+    },
+    {
+      "name": "a prerelease is no release",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": true,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "noRelease" }, "windows": { "failure": "noRelease" } }
+    },
+    {
+      "name": "a tag that is no version is no release",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/nightly",
+            "prerelease": false,
+            "tag_name": "nightly"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "noRelease" }, "windows": { "failure": "noRelease" } }
+    },
+    {
+      "name": "an answer that is no release is malformed: empty",
+      "input": { "release": { "body": "", "running": "0.3.1" } },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an answer that is no release is malformed: not json",
+      "input": { "release": { "body": "not json", "running": "0.3.1" } },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an answer that is no release is malformed: []",
+      "input": { "release": { "body": "[]", "running": "0.3.1" } },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an answer that is no release is malformed: {}",
+      "input": { "release": { "body": "{}", "running": "0.3.1" } },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an answer that is no release is malformed: {\"tag_name\": \"v0.3.1\"}",
+      "input": { "release": { "body": "{\"tag_name\": \"v0.3.1\"}", "running": "0.3.1" } },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an answer that is no release is malformed: null",
+      "input": { "release": { "body": "null", "running": "0.3.1" } },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an answer that is no release is malformed: \"v0.4.0\"",
+      "input": { "release": { "body": "\"v0.4.0\"", "running": "0.3.1" } },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an asset without its link makes the answer malformed",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [{ "name": "Subito-0.4.0.dmg" }],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "a tag that is a number makes the answer malformed",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": 4
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "a draft flag that is a number makes the answer malformed",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": 0,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "only an https page is kept",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "file:///Applications/Utilities/Terminal.app",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an http page link is malformed",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "http://github.com/x",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    },
+    {
+      "name": "an http disk image is malformed on the Mac; Windows does not use it",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              { "name": "Subito.dmg", "browser_download_url": "http://example.com/Subito.dmg" },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": { "failure": "malformed" },
+        "windows": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip",
+            "version": "0.4.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "an http Windows zip is malformed on Windows; the Mac does not use it",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              { "name": "Subito-0.4.0-windows-x64.zip", "browser_download_url": "http://example.com/Subito.zip" }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.4.0",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg",
+            "version": "0.4.0"
+          }
+        },
+        "windows": { "failure": "malformed" }
+      }
+    },
+    {
+      "name": "an empty link is malformed",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.4.0.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.zip"
+              },
+              {
+                "name": "Subito-0.4.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0.dmg"
+              },
+              {
+                "name": "Subito-0.4.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.4.0/Subito-0.4.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "",
+            "prerelease": false,
+            "tag_name": "v0.4.0"
+          },
+          "running": "0.3.1"
+        }
+      },
+      "expected": { "mac": { "failure": "malformed" }, "windows": { "failure": "malformed" } }
+    }
+  ]
+}

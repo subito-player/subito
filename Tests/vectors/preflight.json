@@ -1,0 +1,978 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "an own export passes clean; a missing, unplayable or pictureless clip blocks",
+      "input": {
+        "clip": [
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          { "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 }, "probe": {} },
+          { "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 }, "probe": { "exists": true } },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": { "duration": 272.5, "exists": true, "hasAudio": true, "playable": true }
+          }
+        ]
+      },
+      "expected": [
+        [],
+        [{ "detail": "clips/01_x.mp4", "kind": "fileMissing", "severity": "block" }],
+        [{ "detail": "clips/01_x.mp4", "kind": "notPlayable", "severity": "block" }],
+        [{ "detail": "clips/01_x.mp4", "kind": "noVideo", "severity": "block" }]
+      ]
+    },
+    {
+      "name": "another size or rate still plays with a warning",
+      "input": {
+        "clip": [
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 25,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 720,
+              "playable": true,
+              "width": 1280
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1088,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 123456.7,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 2160,
+              "playable": true,
+              "width": 3840
+            }
+          }
+        ]
+      },
+      "expected": [
+        [
+          { "detail": "1280x720", "kind": "size", "severity": "warn" },
+          { "detail": "25 fps", "kind": "frameRate", "severity": "warn" }
+        ],
+        [{ "detail": "1920x1088", "kind": "size", "severity": "warn" }],
+        [
+          { "detail": "3840x2160", "kind": "size", "severity": "warn" },
+          { "detail": "1.2346e+05 fps", "kind": "frameRate", "severity": "warn" }
+        ]
+      ]
+    },
+    {
+      "name": "the frame rate may be a hundredth off film rate",
+      "input": {
+        "clip": [
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.976,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.9859,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.9661,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.9861,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.9659,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 24,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 29.97,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 0,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          }
+        ]
+      },
+      "expected": [
+        [],
+        [],
+        [],
+        [{ "detail": "23.986 fps", "kind": "frameRate", "severity": "warn" }],
+        [{ "detail": "23.966 fps", "kind": "frameRate", "severity": "warn" }],
+        [{ "detail": "24 fps", "kind": "frameRate", "severity": "warn" }],
+        [{ "detail": "29.97 fps", "kind": "frameRate", "severity": "warn" }],
+        [{ "detail": "0 fps", "kind": "frameRate", "severity": "warn" }]
+      ]
+    },
+    {
+      "name": "the length may be a second and a frame off planned end plus tail",
+      "input": {
+        "clip": [
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 272.5,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 273.5,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 273.54170833333336,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 273.54,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 271.46,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 273.56,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 271.44,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "clips/01_x.mp4", "plannedEnd": 212.5, "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 280,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          }
+        ]
+      },
+      "expected": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [{ "detail": "4:33.6 / 4:32.5", "kind": "length", "severity": "warn" }],
+        [{ "detail": "4:31.4 / 4:32.5", "kind": "length", "severity": "warn" }],
+        [{ "detail": "4:40.0 / 4:32.5", "kind": "length", "severity": "warn" }]
+      ]
+    },
+    {
+      "name": "the length needs both planned end and tail",
+      "input": {
+        "clip": [
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 212.5 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 230,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4", "tail": 60 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 230,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4" },
+            "probe": {
+              "codec": "avc1",
+              "duration": 230,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          }
+        ]
+      },
+      "expected": [[], [], []]
+    },
+    {
+      "name": "a planned end past the clip end warns; times round to tenths and clamp",
+      "input": {
+        "clip": [
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 100 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 100,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 100 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 99.9,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 100, "tail": 0 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 90,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 1 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 0.25,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 1 },
+            "probe": {
+              "codec": "avc1",
+              "duration": -5,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 100, "tail": 0 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 1000000000,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          },
+          {
+            "clip": { "file": "x.mp4", "plannedEnd": 3600.04, "tail": 0 },
+            "probe": {
+              "codec": "avc1",
+              "duration": 3599.95,
+              "exists": true,
+              "fps": 23.976023976023978,
+              "hasAudio": true,
+              "hasVideo": true,
+              "height": 1080,
+              "playable": true,
+              "width": 1920
+            }
+          }
+        ]
+      },
+      "expected": [
+        [],
+        [{ "detail": "1:40.0 / 1:39.9", "kind": "plannedEnd", "severity": "warn" }],
+        [
+          { "detail": "1:30.0 / 1:40.0", "kind": "length", "severity": "warn" },
+          { "detail": "1:40.0 / 1:30.0", "kind": "plannedEnd", "severity": "warn" }
+        ],
+        [{ "detail": "0:01.0 / 0:00.3", "kind": "plannedEnd", "severity": "warn" }],
+        [{ "detail": "0:01.0 / 0:00.0", "kind": "plannedEnd", "severity": "warn" }],
+        [{ "detail": "5999:59.0 / 1:40.0", "kind": "length", "severity": "warn" }],
+        [{ "detail": "60:00.0 / 60:00.0", "kind": "plannedEnd", "severity": "warn" }]
+      ]
+    },
+    {
+      "name": "cue findings carry their index, an unprobed clip is missing, an unplayable one convertible once",
+      "input": {
+        "cues": [
+          { "type": "black" },
+          { "type": "clip", "file": "$ROOT/show/01_x.mp4", "movie": 0, "plannedEnd": 212.5 },
+          { "type": "clip", "file": "$ROOT/show/02_y.mp4", "movie": 0 },
+          { "type": "clip", "file": "$ROOT/show/03_z.mp4", "movie": 0 },
+          { "type": "clip", "file": "$ROOT/show/04_w.mkv", "movie": 0 },
+          { "type": "break", "minutes": 20 },
+          { "type": "clip", "file": "$ROOT/show/04_w.mkv", "movie": 1 }
+        ],
+        "probes": {
+          "$ROOT/show/01_x.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 23.976023976023978,
+            "hasAudio": true,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": true,
+            "width": 1920
+          },
+          "$ROOT/show/02_y.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 25,
+            "hasAudio": true,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": true,
+            "width": 1920
+          },
+          "$ROOT/show/04_w.mkv": { "exists": true }
+        }
+      },
+      "expected": {
+        "convertible": ["$ROOT/show/04_w.mkv"],
+        "findings": [
+          { "cue": 2, "detail": "25 fps", "kind": "frameRate", "severity": "warn" },
+          { "cue": 3, "detail": "03_z.mp4", "kind": "fileMissing", "severity": "block" },
+          { "cue": 4, "detail": "04_w.mkv", "kind": "notPlayable", "severity": "block" },
+          { "cue": 6, "detail": "04_w.mkv", "kind": "notPlayable", "severity": "block" }
+        ]
+      }
+    },
+    {
+      "name": "a logo cue above the logo count warns",
+      "input": {
+        "cues": [{ "type": "logo", "logo": 1 }, { "type": "logo", "logo": 2 }, { "type": "logo", "logo": 3 }],
+        "logos": [{ "image": "$ROOT/logos/a.png" }, { "image": "$ROOT/logos/b.png" }]
+      },
+      "expected": {
+        "convertible": [],
+        "findings": [{ "cue": 2, "detail": "3", "kind": "logoNumber", "severity": "warn" }]
+      }
+    },
+    {
+      "name": "without logos every logo cue warns",
+      "input": { "cues": [{ "type": "logo", "logo": 1 }, { "type": "logo", "logo": 2 }, { "type": "logo", "logo": 3 }] },
+      "expected": {
+        "convertible": [],
+        "findings": [
+          { "cue": 0, "detail": "1", "kind": "logoNumber", "severity": "warn" },
+          { "cue": 1, "detail": "2", "kind": "logoNumber", "severity": "warn" },
+          { "cue": 2, "detail": "3", "kind": "logoNumber", "severity": "warn" }
+        ]
+      }
+    },
+    {
+      "name": "a logo cue on a slot number warns even when the slot has a file",
+      "input": {
+        "cues": [
+          { "type": "logo", "logo": 0 },
+          { "type": "logo", "logo": 3 },
+          { "type": "logo", "logo": 8 },
+          { "type": "logo", "logo": 9 },
+          { "type": "logo", "logo": -1 }
+        ],
+        "logos": [
+          { "image": "$ROOT/logos/a.png" },
+          { "image": "$ROOT/logos/a.png" },
+          { "image": "$ROOT/logos/a.png" },
+          { "image": "$ROOT/logos/a.png" },
+          { "image": "$ROOT/logos/a.png" },
+          { "image": "$ROOT/logos/a.png" },
+          { "image": "$ROOT/logos/a.png" },
+          { "image": "$ROOT/logos/a.png" }
+        ]
+      },
+      "expected": {
+        "convertible": [],
+        "findings": [
+          { "cue": 0, "detail": "0", "kind": "logoNumber", "severity": "warn" },
+          { "cue": 1, "detail": "3", "kind": "logoNumber", "severity": "warn" },
+          { "cue": 2, "detail": "8", "kind": "logoNumber", "severity": "warn" },
+          { "cue": 3, "detail": "9", "kind": "logoNumber", "severity": "warn" },
+          { "cue": 4, "detail": "-1", "kind": "logoNumber", "severity": "warn" }
+        ]
+      }
+    },
+    {
+      "name": "a logo cue on a number with no file warns",
+      "input": {
+        "cues": [{ "type": "logo", "logo": 1 }, { "type": "logo", "logo": 2 }],
+        "logos": [null, { "loop": "$ROOT/logos/b.mp4" }]
+      },
+      "expected": {
+        "convertible": [],
+        "findings": [{ "cue": 0, "detail": "1", "kind": "logoNumber", "severity": "warn" }]
+      }
+    },
+    {
+      "name": "a picture that did not load warns with its name or number and its file name",
+      "input": {
+        "images": ["$ROOT/logos/a.png"],
+        "pictures": [
+          { "image": "$ROOT/logos/a.png" },
+          { "name": "Event", "image": "$ROOT/logos/b.png" },
+          { "name": "Sponsor", "image": "$ROOT/logos/c.png" },
+          { "image": "$ROOT/logos/d.png" }
+        ]
+      },
+      "expected": {
+        "findings": [
+          { "detail": "Event · b.png", "kind": "logo", "severity": "warn" },
+          { "detail": "Sponsor · c.png", "kind": "slot", "severity": "warn" },
+          { "detail": "Slot 2 · d.png", "kind": "slot", "severity": "warn" }
+        ],
+        "showable": [1]
+      }
+    },
+    {
+      "name": "pictures that all loaded say nothing",
+      "input": {
+        "images": ["$ROOT/logos/a.png", "$ROOT/logos/b.png", "$ROOT/logos/c.png", "$ROOT/logos/d.png"],
+        "pictures": [
+          { "image": "$ROOT/logos/a.png" },
+          { "name": "Event", "image": "$ROOT/logos/b.png" },
+          { "name": "Sponsor", "image": "$ROOT/logos/c.png" },
+          { "image": "$ROOT/logos/d.png" }
+        ]
+      },
+      "expected": { "findings": [], "showable": [1, 2, 3, 4] }
+    },
+    {
+      "name": "a broken loop warns like a missing image but never blocks",
+      "input": {
+        "pictures": [
+          { "loop": "$ROOT/logos/a.mp4" },
+          { "loop": "$ROOT/logos/b.mp4" },
+          { "loop": "$ROOT/logos/c.mp4" },
+          { "loop": "$ROOT/logos/d.mp4" }
+        ],
+        "probes": {
+          "$ROOT/logos/a.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 23.976023976023978,
+            "hasAudio": true,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": true,
+            "width": 1920
+          },
+          "$ROOT/logos/b.mp4": {},
+          "$ROOT/logos/c.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 23.976023976023978,
+            "hasAudio": true,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": false,
+            "width": 1920
+          },
+          "$ROOT/logos/d.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 23.976023976023978,
+            "hasAudio": true,
+            "hasVideo": false,
+            "height": 1080,
+            "playable": true,
+            "width": 1920
+          }
+        }
+      },
+      "expected": {
+        "findings": [
+          { "detail": "2 · b.mp4", "kind": "logo", "severity": "warn" },
+          { "detail": "Slot 1 · c.mp4", "kind": "slot", "severity": "warn" },
+          { "detail": "Slot 2 · d.mp4", "kind": "slot", "severity": "warn" }
+        ],
+        "showable": [1]
+      }
+    },
+    {
+      "name": "a loop is not judged on clip warnings or before its probe",
+      "input": {
+        "pictures": [{ "loop": "$ROOT/logos/a.mp4" }, { "loop": "$ROOT/logos/b.mp4" }],
+        "probes": {
+          "$ROOT/logos/a.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 30,
+            "hasAudio": false,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": true,
+            "width": 1280
+          }
+        }
+      },
+      "expected": { "findings": [], "showable": [1, 2] }
+    },
+    {
+      "name": "a number with no file is left to the logo cues",
+      "input": { "images": ["$ROOT/logos/b.png"], "pictures": [null, { "image": "$ROOT/logos/b.png" }] },
+      "expected": { "findings": [], "showable": [2] }
+    },
+    {
+      "name": "only pictures that loaded are showable; a failed loop player is out despite its probe",
+      "input": {
+        "failedLoops": ["$ROOT/l/dead.mp4"],
+        "images": ["$ROOT/l/a.png"],
+        "pictures": [
+          { "image": "$ROOT/l/a.png" },
+          null,
+          { "image": "$ROOT/l/gone.png" },
+          { "loop": "$ROOT/l/ok.mp4" },
+          { "loop": "$ROOT/l/bad.mkv" },
+          { "loop": "$ROOT/l/probing.mp4" },
+          { "loop": "$ROOT/l/missing.mp4" },
+          { "name": "Thanks", "loop": "$ROOT/l/dead.mp4" }
+        ],
+        "probes": {
+          "$ROOT/l/bad.mkv": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 23.976023976023978,
+            "hasAudio": true,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": false,
+            "width": 1920
+          },
+          "$ROOT/l/dead.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 23.976023976023978,
+            "hasAudio": true,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": true,
+            "width": 1920
+          },
+          "$ROOT/l/missing.mp4": {},
+          "$ROOT/l/ok.mp4": {
+            "codec": "avc1",
+            "duration": 272.5,
+            "exists": true,
+            "fps": 23.976023976023978,
+            "hasAudio": true,
+            "hasVideo": true,
+            "height": 1080,
+            "playable": true,
+            "width": 1920
+          }
+        }
+      },
+      "expected": {
+        "findings": [
+          { "detail": "Slot 1 · gone.png", "kind": "slot", "severity": "warn" },
+          { "detail": "Slot 3 · bad.mkv", "kind": "slot", "severity": "warn" },
+          { "detail": "Slot 5 · missing.mp4", "kind": "slot", "severity": "warn" },
+          { "detail": "Thanks · dead.mp4", "kind": "slot", "severity": "warn" }
+        ],
+        "showable": [1, 4, 6]
+      }
+    },
+    {
+      "name": "a good rig is all ok",
+      "input": {
+        "system": [
+          { "availableHz": [24, 60], "projectorName": "Epson", "refreshHz": 24, "soundDevice": "MacBook Pro Speakers" }
+        ]
+      },
+      "expected": [
+        [
+          { "detail": "Epson", "kind": "projector", "severity": "ok" },
+          { "detail": "24 Hz (24, 60)", "kind": "refreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ]
+      ]
+    },
+    {
+      "name": "a missing or mirrored projector blocks",
+      "input": {
+        "system": [
+          {
+            "availableHz": [24, 60],
+            "projector": false,
+            "projectorName": "Epson",
+            "refreshHz": 24,
+            "soundDevice": "MacBook Pro Speakers"
+          },
+          {
+            "availableHz": [24, 60],
+            "mirrored": true,
+            "projectorName": "Epson",
+            "refreshHz": 24,
+            "soundDevice": "MacBook Pro Speakers"
+          }
+        ]
+      },
+      "expected": [
+        [
+          { "detail": "", "kind": "projector", "severity": "block" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ],
+        [
+          { "detail": "Epson", "kind": "mirrored", "severity": "block" },
+          { "detail": "24 Hz (24, 60)", "kind": "refreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ]
+      ]
+    },
+    {
+      "name": "battery, a display spanning spaces and sound to the display warn",
+      "input": {
+        "system": [
+          {
+            "availableHz": [24, 60],
+            "onBattery": true,
+            "projectorName": "Epson",
+            "refreshHz": 24,
+            "soundDevice": "EPSON PJ",
+            "soundToDisplay": true,
+            "spansDisplays": true
+          }
+        ]
+      },
+      "expected": [
+        [
+          { "detail": "Epson", "kind": "projector", "severity": "ok" },
+          { "detail": "24 Hz (24, 60)", "kind": "refreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "warn" },
+          { "detail": "", "kind": "spaces", "severity": "warn" },
+          { "detail": "EPSON PJ", "kind": "sound", "severity": "warn" }
+        ]
+      ]
+    },
+    {
+      "name": "a better rate is information only; an unknown rate reads as a question mark",
+      "input": {
+        "system": [
+          {
+            "availableHz": [60, 50, 23.976023, 24, 60.0004],
+            "projectorName": "Epson",
+            "refreshHz": 60,
+            "soundDevice": "MacBook Pro Speakers"
+          },
+          { "availableHz": [24, 60], "projectorName": "Epson", "refreshHz": 0, "soundDevice": "MacBook Pro Speakers" },
+          {
+            "availableHz": [59.94, 59.945, 59.95, 0, -24, 119.88, 143.856],
+            "projectorName": "Epson",
+            "refreshHz": 59.94,
+            "soundDevice": "MacBook Pro Speakers"
+          },
+          { "availableHz": [], "projectorName": "Epson", "refreshHz": 24, "soundDevice": "MacBook Pro Speakers" }
+        ]
+      },
+      "expected": [
+        [
+          { "detail": "Epson", "kind": "projector", "severity": "ok" },
+          { "detail": "60 Hz → 23.976 Hz (23.976, 24, 50, 60)", "kind": "betterRefreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ],
+        [
+          { "detail": "Epson", "kind": "projector", "severity": "ok" },
+          { "detail": "? Hz (24, 60)", "kind": "refreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ],
+        [
+          { "detail": "Epson", "kind": "projector", "severity": "ok" },
+          { "detail": "59.94 Hz (59.94, 59.95, 119.88, 143.86)", "kind": "refreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ],
+        [
+          { "detail": "Epson", "kind": "projector", "severity": "ok" },
+          { "detail": "24 Hz", "kind": "refreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ]
+      ]
+    },
+    {
+      "name": "no preferred rate means no recommendation",
+      "input": {
+        "system": [
+          { "availableHz": [50, 75], "projectorName": "Epson", "refreshHz": 50, "soundDevice": "MacBook Pro Speakers" }
+        ]
+      },
+      "expected": [
+        [
+          { "detail": "Epson", "kind": "projector", "severity": "ok" },
+          { "detail": "50 Hz (50, 75)", "kind": "refreshRate", "severity": "ok" },
+          { "detail": "", "kind": "power", "severity": "ok" },
+          { "detail": "", "kind": "spaces", "severity": "ok" },
+          { "detail": "MacBook Pro Speakers", "kind": "sound", "severity": "ok" }
+        ]
+      ]
+    },
+    {
+      "name": "the recommendation prefers exact film rates, then whole ones, then 60",
+      "input": {
+        "recommendedRate": [
+          [60, 24, 72, 47.952048, 71.928072, 23.976023],
+          [60, 24, 48, 72, 71.928072, 47.952048],
+          [60, 24, 48, 72, 71.928072],
+          [60, 72, 48, 24],
+          [60, 72, 48],
+          [60, 72],
+          [50, 60, 75],
+          [120, 165, 60],
+          [59.94, 60.004],
+          [50, 75],
+          [],
+          [23.98, 23.97]
+        ]
+      },
+      "expected": [23.976023, 47.952048, 71.928072, 24, 48, 72, 60, 60, 60.004, null, null, 23.98]
+    }
+  ]
+}

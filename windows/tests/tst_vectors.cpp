@@ -1,10 +1,16 @@
+#include "cheatsheet.h"
+#include "checkcommand.h"
+#include "checkreport.h"
 #include "clock.h"
+#include "conversion.h"
 #include "displayroles.h"
 #include "dropkind.h"
 #include "keymap.h"
 #include "launcharguments.h"
+#include "mcpserver.h"
 #include "outputpresentation.h"
 #include "paths.h"
+#include "preflight.h"
 #include "recovery.h"
 #include "screengeometry.h"
 #include "showdocument.h"
@@ -13,6 +19,7 @@
 #include "slots.h"
 #include "stress.h"
 #include "texttail.h"
+#include "update.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -1477,6 +1484,421 @@ static QJsonValue misc(const QJsonObject &input)
     throw InputError{"misc: no known family"};
 }
 
+// --- preflight, cheatsheet, checkreport, mcp, update (VectorToolRunners) ---
+
+static QJsonArray lines(const QString &text)
+{
+    return QJsonArray::fromStringList(text.split('\n'));
+}
+
+// A cue finding carries `cue`; show-level ones leave it out.
+static QJsonArray findings(const std::vector<Finding> &list)
+{
+    QJsonArray result;
+    for (const Finding &finding : list) {
+        QJsonObject fields{{"severity", severityName(finding.severity)},
+                           {"kind", Finding::kindName(finding.kind)},
+                           {"detail", finding.detail}};
+        if (finding.cueIndex)
+            fields["cue"] = *finding.cueIndex;
+        result.append(fields);
+    }
+    return result;
+}
+
+static Clip clip(const QJsonValue &value)
+{
+    const QJsonObject fields = in::object(value, "clip");
+    Clip clip{in::string(fields["file"], "file")};
+    if (const auto end = in::present(fields["plannedEnd"]))
+        clip.plannedEndS = in::number(*end, "plannedEnd");
+    if (const auto tail = in::present(fields["tail"]))
+        clip.tailS = in::number(*tail, "tail");
+    return clip;
+}
+
+// Fields left out keep ClipProbe's defaults: an empty object is a file that does not exist.
+static ClipProbe probe(const QJsonValue &value)
+{
+    const QJsonObject fields = in::object(value, "probe");
+    const auto flag = [&](const char *key) {
+        const auto found = in::present(fields[key]);
+        return found && in::boolean(*found, key);
+    };
+    const auto number = [&](const char *key) {
+        const auto found = in::present(fields[key]);
+        return found ? in::number(*found, key) : 0.0;
+    };
+    const auto whole = [&](const char *key) {
+        const auto found = in::present(fields[key]);
+        return found ? int(in::integer(*found, key)) : 0;
+    };
+    ClipProbe probe;
+    probe.exists = flag("exists");
+    probe.playable = flag("playable");
+    probe.width = whole("width");
+    probe.height = whole("height");
+    probe.fps = number("fps");
+    if (const auto codec = in::present(fields["codec"]))
+        probe.codec = in::string(*codec, "codec");
+    probe.duration = number("duration");
+    probe.hasVideo = flag("hasVideo");
+    probe.hasAudio = flag("hasAudio");
+    return probe;
+}
+
+static Probes probes(const QJsonValue &value)
+{
+    Probes result;
+    if (!in::present(value))
+        return result;
+    const QJsonObject entries = in::object(value, "probes");
+    for (auto entry = entries.begin(); entry != entries.end(); ++entry)
+        result[in::url(entry.key())] = probe(entry.value());
+    return result;
+}
+
+static std::set<QString> urls(const QJsonValue &value)
+{
+    std::set<QString> result;
+    for (const QJsonValue &entry : value.isUndefined() ? QJsonArray() : in::array(value, "paths"))
+        result.insert(in::url(entry));
+    return result;
+}
+
+// null, { "image": path } or { "loop": path }.
+static std::optional<LogoFile> logoFile(const QJsonValue &value)
+{
+    if (!in::present(value))
+        return std::nullopt;
+    const auto [tag, path] = in::tagged(value, "logo");
+    if (tag == QLatin1String("image"))
+        return LogoFile{LogoFile::Kind::image, in::url(path)};
+    if (tag == QLatin1String("loop"))
+        return LogoFile{LogoFile::Kind::loop, in::url(path)};
+    throw InputError{"logo \"" + tag + "\": not image or loop"};
+}
+
+// null or { "name"?, "image" | "loop": path }.
+static std::optional<Picture> picture(const QJsonValue &value)
+{
+    if (!in::present(value))
+        return std::nullopt;
+    QJsonObject fields = in::object(value, "picture");
+    const auto name = in::present(fields.take("name"));
+    const auto file = logoFile(fields);
+    if (!file)
+        throw InputError{"picture: no file"};
+    return Picture{name ? in::string(*name, "name") : QString(), *file, PictureSource::defaultSet};
+}
+
+// Fields left out keep SystemProbe's defaults, a projector among them.
+static SystemProbe systemProbe(const QJsonValue &value)
+{
+    const QJsonObject fields = in::object(value, "system");
+    SystemProbe probe;
+    const auto flag = [&](const char *key, bool &target) {
+        if (const auto found = in::present(fields[key]))
+            target = in::boolean(*found, key);
+    };
+    const auto text = [&](const char *key, QString &target) {
+        if (const auto found = in::present(fields[key]))
+            target = in::string(*found, key);
+    };
+    flag("projector", probe.projector);
+    text("projectorName", probe.projectorName);
+    flag("mirrored", probe.mirrored);
+    if (const auto rate = in::present(fields["refreshHz"]))
+        probe.refreshHz = in::number(*rate, "refreshHz");
+    if (const auto rates = in::present(fields["availableHz"]))
+        probe.availableHz = numbers(*rates, std::nullopt);
+    flag("onBattery", probe.onBattery);
+    flag("spansDisplays", probe.spansDisplays);
+    text("soundDevice", probe.soundDevice);
+    flag("soundToDisplay", probe.soundToDisplay);
+    return probe;
+}
+
+static QJsonValue preflight(const QJsonObject &input)
+{
+    QJsonArray result;
+    if (input.contains("clip")) {
+        for (const QJsonValue &row : in::array(input["clip"], "clip")) {
+            const QJsonObject fields = in::object(row, "clip row");
+            result.append(findings(Preflight::evaluate(clip(fields["clip"]), probe(fields["probe"]))));
+        }
+        return result;
+    }
+    if (input.contains("cues")) {
+        const std::vector<Cue> cues = in::cues(input["cues"]);
+        std::vector<std::optional<LogoFile>> logos;
+        for (const QJsonValue &logo : input.contains("logos") ? in::array(input["logos"], "logos") : QJsonArray())
+            logos.push_back(logoFile(logo));
+        const std::vector<Finding> found = Preflight::evaluate(cues, probes(input["probes"]), logos);
+        QJsonArray convertible;
+        for (const QString &file : Conversion::candidates(cues, found))
+            convertible.append(out::path(file));
+        return QJsonObject{{"findings", findings(found)}, {"convertible", convertible}};
+    }
+    if (input.contains("pictures")) {
+        std::vector<std::optional<Picture>> pictures;
+        for (const QJsonValue &entry : in::array(input["pictures"], "pictures"))
+            pictures.push_back(picture(entry));
+        const std::set<QString> images = urls(input["images"]);
+        const std::set<QString> failed = urls(input["failedLoops"]);
+        const Probes probed = probes(input["probes"]);
+        QJsonArray showable;
+        for (const int number : Preflight::showable(pictures, images, probed, failed))
+            showable.append(number);
+        return QJsonObject{{"findings", findings(Preflight::evaluate(pictures, images, probed, failed))},
+                           {"showable", showable}};
+    }
+    if (input.contains("system")) {
+        for (const QJsonValue &row : in::array(input["system"], "system"))
+            result.append(findings(Preflight::evaluate(systemProbe(row))));
+        return result;
+    }
+    if (input.contains("recommendedRate")) {
+        for (const QJsonValue &list : in::array(input["recommendedRate"], "recommendedRate"))
+            result.append(out::orNull(Preflight::recommendedRate(numbers(list, std::nullopt))));
+        return result;
+    }
+    throw InputError{"preflight: no clip, cues, pictures, system or recommendedRate"};
+}
+
+// KeyChord.label as Swift writes it (Cmd, Opt): the vectors pin the cheat sheet with the Mac's key names.
+static QString swiftLabel(const KeyChord &chord, Lang lang)
+{
+    static const QHash<QString, QString> shared = {
+        {"Left", "←"},         {"Right", "→"},           {"Up", "↑"}, {"Down", "↓"}, {"Escape", "Esc"},
+        {"PageUp", "Page Up"}, {"PageDown", "Page Down"}};
+    static const QHash<QString, QString> hu = {{"Space", "Szóköz"},
+                                               {"KeypadEnter", "Num Enter"},
+                                               {"KeypadPlus", "Num +"},
+                                               {"KeypadMinus", "Num -"},
+                                               {"Delete", "Törlés"}};
+    static const QHash<QString, QString> en = {
+        {"KeypadEnter", "Keypad Enter"}, {"KeypadPlus", "Keypad +"}, {"KeypadMinus", "Keypad -"}};
+    const QHash<QString, QString> &names = lang == Lang::hu ? hu : en;
+    QString key = names.value(chord.key, shared.value(chord.key));
+    if (key.isEmpty() && chord.key.startsWith(QLatin1String("Num")))
+        key = (lang == Lang::hu ? "Num " : "Keypad ") + chord.key.mid(3);
+    return KeyChord(key.isEmpty() ? chord.key : key, chord.modifiers).name();
+}
+
+// keymap.json content read as KeyMap(json:) does, null for the default map.
+static QJsonValue cheatSheet(const QJsonObject &input)
+{
+    const auto content = in::present(input["keymap"]);
+    const KeyMap keyMap = content ? KeyMap(QJsonDocument(in::object(*content, "keymap")).toJson(QJsonDocument::Compact))
+                                  : KeyMap::standard();
+    const QString name = in::string(input["lang"], "lang");
+    if (name != QLatin1String("hu") && name != QLatin1String("en"))
+        throw InputError{"lang: not hu or en"};
+    const Lang lang = name == QLatin1String("hu") ? Lang::hu : Lang::en;
+    QJsonArray sections;
+    for (const CheatSheet::Section &section : CheatSheet::sections(keyMap, lang, swiftLabel)) {
+        QJsonArray rows;
+        for (const CheatSheet::Row &row : section.rows)
+            rows.append(QJsonObject{{"label", row.label}, {"keys", QJsonArray::fromStringList(row.keys)}});
+        sections.append(QJsonObject{{"title", section.title}, {"rows", rows}});
+    }
+    return QJsonObject{{"sections", sections}, {"html", lines(CheatSheet::html(keyMap, lang, swiftLabel))}};
+}
+
+// { "severity", "kind", "cue"?, "detail"? }.
+static Finding findingInput(const QJsonValue &value)
+{
+    const QJsonObject fields = in::object(value, "finding");
+    Finding finding;
+    const QString severity = in::string(fields["severity"], "severity");
+    const QString kind = in::string(fields["kind"], "kind");
+    int matches = 0;
+    for (const Severity candidate : {Severity::ok, Severity::warn, Severity::block}) {
+        if (severityName(candidate) == severity) {
+            finding.severity = candidate;
+            ++matches;
+        }
+    }
+    for (int index = 0; index <= int(Finding::lastKind); ++index) {
+        if (Finding::kindName(Finding::Kind(index)) == kind) {
+            finding.kind = Finding::Kind(index);
+            ++matches;
+        }
+    }
+    if (matches != 2)
+        throw InputError{"finding: unknown severity or kind"};
+    if (const auto cue = in::present(fields["cue"]))
+        finding.cueIndex = int(in::integer(*cue, "cue"));
+    if (const auto detail = in::present(fields["detail"]))
+        finding.detail = in::string(*detail, "detail");
+    return finding;
+}
+
+static QJsonValue checkReport(const QJsonObject &input)
+{
+    if (input.contains("arguments")) {
+        QJsonArray result;
+        for (const QJsonValue &list : in::array(input["arguments"], "arguments")) {
+            QStringList arguments;
+            for (const QJsonValue &argument : in::array(list, "arguments"))
+                arguments.append(in::string(argument, "argument"));
+            const CheckCommand command = CheckCommand::parse(arguments);
+            switch (command.kind) {
+            case CheckCommand::Kind::app:
+                result.append("app");
+                break;
+            case CheckCommand::Kind::check:
+                result.append(QJsonObject{{"check", command.path}});
+                break;
+            case CheckCommand::Kind::mcp:
+                result.append("mcp");
+                break;
+            case CheckCommand::Kind::usage:
+                result.append("usage");
+                break;
+            }
+        }
+        return result;
+    }
+    if (input.contains("usage")) {
+        return QJsonObject{{"text", lines(CheckCommand::usage(in::string(input["usage"], "usage")))},
+                           {"exitCode", CheckCommand::usageExitCode}};
+    }
+    if (input.contains("report")) {
+        const QJsonObject fields = in::object(input["report"], "report");
+        const QString show = in::string(fields["show"], "show");
+        std::vector<Finding> found;
+        for (const QJsonValue &entry :
+             fields.contains("findings") ? in::array(fields["findings"], "findings") : QJsonArray())
+            found.push_back(findingInput(entry));
+        const CheckReport report =
+            fields.contains("error")
+                ? CheckReport::failed(show, in::string(fields["error"], "error"))
+                : CheckReport(show, in::string(fields["title"], "title"),
+                              fields.contains("cues") ? in::cues(fields["cues"]) : std::vector<Cue>(), found);
+        return QJsonObject{{"exitCode", report.exitCode()},
+                           {"json", lines(report.json().normalized(QString::NormalizationForm_C))}};
+    }
+    throw InputError{"checkreport: no arguments, usage or report"};
+}
+
+// A server named Player 9.8.7; its check loads the show read only and reports no findings, its trash is $ROOT/Trash.
+static QJsonValue mcp(const QJsonObject &input, const Disk &disk)
+{
+    disk.create(input["files"]);
+    const QString base = disk.root;
+    // NFC, as Foundation hands back file names decomposed.
+    const auto mapped = [&](QString text) {
+        return text.replace(base, QLatin1String("$ROOT")).normalized(QString::NormalizationForm_C);
+    };
+    std::optional<QString> format = QStringLiteral("# Show files");
+    if (input.contains("showFileFormat")) {
+        const auto text = in::present(input["showFileFormat"]);
+        format = text ? std::optional(in::string(*text, "showFileFormat")) : std::nullopt;
+    }
+    std::optional<QStringList> open = QStringList();
+    if (input.contains("open")) {
+        const auto list = in::present(input["open"]);
+        open = list ? std::optional(QStringList()) : std::nullopt;
+        for (const QJsonValue &path : list ? in::array(*list, "open") : QJsonArray())
+            open->append(disk.path(path, "open"));
+    }
+    const auto openShow = in::present(input["openShow"]);
+    const std::optional<QString> showPath = openShow ? std::optional(disk.path(*openShow, "openShow")) : std::nullopt;
+    QStringList log;
+    MCPServer server;
+    server.name = QStringLiteral("Player");
+    server.version = QStringLiteral("9.8.7");
+    server.showFileFormat = [&] { return format; };
+    server.check = [](const QString &path) {
+        try {
+            const ShowDocument document = ShowDocument::loadReadOnly(path);
+            return CheckReport(path, document.title(), document.cues(), {});
+        } catch (const ShowError &error) {
+            return CheckReport::failed(path, error.description());
+        }
+    };
+    server.openFiles = [&] { return showPath ? std::optional(MCPServer::showFiles(showPath)) : open; };
+    server.trash = [&](const QString &file) {
+        const QString target = base + "/Trash/" + paths::fileName(file);
+        if (!QDir().mkpath(base + "/Trash") || !QFile::rename(file, target))
+            throw WriteError{"cannot move " + file + " to the trash"};
+        return std::optional(target);
+    };
+    server.log = [&](const QString &line) { log.append(mapped(line)); };
+    QJsonArray replies;
+    for (const QJsonValue &step : in::array(input["steps"], "steps")) {
+        QString line = step.isString()
+                           ? step.toString()
+                           : QString::fromUtf8(QJsonDocument(in::object(step, "step")).toJson(QJsonDocument::Compact));
+        const std::optional<QString> reply = server.handle(line.replace(QLatin1String("$ROOT"), base));
+        if (reply && reply->contains('\n'))
+            throw InputError{"a reply spans lines"};
+        replies.append(reply ? QJsonValue(mapped(*reply)) : QJsonValue());
+    }
+    QJsonObject result{{"replies", replies}, {"log", QJsonArray::fromStringList(log)}, {"tree", disk.tree()}};
+    if (input.contains("read")) {
+        QJsonObject read;
+        for (const QJsonValue &path : in::array(input["read"], "read")) {
+            QJsonArray content;
+            for (const QJsonValue &line : disk.lines(disk.path(path, "read")))
+                content.append(mapped(line.toString()));
+            read[disk.out(disk.path(path, "read"))] = content;
+        }
+        result["read"] = read;
+    }
+    return result;
+}
+
+static QJsonValue update(const QJsonObject &input)
+{
+    const auto version = [](const QJsonValue &value) {
+        const auto parsed = AppVersion::parse(in::string(value, "version"));
+        if (!parsed)
+            throw InputError{value.toString() + ": no version"};
+        return *parsed;
+    };
+    QJsonArray result;
+    if (input.contains("versions")) {
+        for (const QJsonValue &text : in::array(input["versions"], "versions")) {
+            const auto parsed = AppVersion::parse(in::string(text, "version"));
+            result.append(parsed ? QJsonValue(parsed->description()) : QJsonValue());
+        }
+        return result;
+    }
+    if (input.contains("compare")) {
+        for (const QJsonValue &pair : in::array(input["compare"], "compare")) {
+            const QJsonArray versions = in::array(pair, "pair");
+            if (versions.size() != 2)
+                throw InputError{"pair: not two versions"};
+            const AppVersion a = version(versions[0]);
+            const AppVersion b = version(versions[1]);
+            result.append(a < b ? "<" : a == b ? "=" : ">");
+        }
+        return result;
+    }
+    if (input.contains("release")) {
+        const QJsonObject fields = in::object(input["release"], "release");
+        const QJsonValue body = fields["body"];
+        const QByteArray data = body.isString() ? body.toString().toUtf8() : QString(flat(body)).toUtf8();
+        const AppVersion running = version(fields["running"]);
+        const auto outcome = [&](Update::Platform platform) -> QJsonValue {
+            try {
+                const Update::Verdict verdict = Update::verdict(running, Update::release(data, platform));
+                if (!verdict)
+                    return "upToDate";
+                return QJsonObject{
+                    {"available", QJsonObject{{"version", verdict->first.description()}, {"url", verdict->second}}}};
+            } catch (const Update::Failure &failure) {
+                return QJsonObject{{"failure", failure.name()}};
+            }
+        };
+        return QJsonObject{{"mac", outcome(Update::Platform::mac)}, {"windows", outcome(Update::Platform::windows)}};
+    }
+    throw InputError{"update: no versions, compare or release"};
+}
+
 static QJsonValue run(const QString &module, const QJsonValue &value)
 {
     const QJsonObject input = in::object(value, "input");
@@ -1500,6 +1922,16 @@ static QJsonValue run(const QString &module, const QJsonValue &value)
         return displayRoles(input);
     if (module == QLatin1String("misc"))
         return misc(input);
+    if (module == QLatin1String("preflight"))
+        return preflight(input);
+    if (module == QLatin1String("cheatsheet"))
+        return cheatSheet(input);
+    if (module == QLatin1String("checkreport"))
+        return checkReport(input);
+    if (module == QLatin1String("mcp"))
+        return onDisk([&](const Disk &disk) { return mcp(input, disk); });
+    if (module == QLatin1String("update"))
+        return update(input);
     throw InputError{"no runner for " + module};
 }
 
@@ -1570,8 +2002,9 @@ static std::optional<Difference> difference(const QJsonValue &stored, const QJso
     return Difference{path, flat(stored), flat(computed)};
 }
 
-static const QStringList modules = {"showstate", "keymap",   "models", "document",     "loader",
-                                    "slots",     "recovery", "clock",  "displayroles", "misc"};
+static const QStringList modules = {"showstate", "keymap",     "models",      "document",     "loader",
+                                    "slots",     "recovery",   "clock",       "displayroles", "misc",
+                                    "preflight", "cheatsheet", "checkreport", "mcp",          "update"};
 
 void TestVectors::replays_data()
 {
