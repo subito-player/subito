@@ -1,0 +1,4253 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "a concert's cues follow the loader and its rows add movie headers",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json"
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a single movie's header belongs to no file",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          }
+        },
+        "open": "$ROOT/a.movie.json"
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/a.movie.json", "title": "A" },
+            { "cue": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "A",
+          "url": "$ROOT/a.movie.json"
+        },
+        "steps": [],
+        "tree": ["a.movie.json"]
+      }
+    },
+    {
+      "name": "an empty movie still has its header",
+      "input": { "files": { "a.movie.json": { "format": 1, "title": "New" } }, "open": "$ROOT/a.movie.json" },
+      "expected": {
+        "final": {
+          "cues": [],
+          "logos": [],
+          "rows": [{ "header": 0, "movie": "$ROOT/a.movie.json", "title": "New" }],
+          "title": "New",
+          "url": "$ROOT/a.movie.json"
+        },
+        "steps": [],
+        "tree": ["a.movie.json"]
+      }
+    },
+    {
+      "name": "an item into a movie shifts the cues after it",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [{ "edit": { "insert": { "at": "$ROOT/a.movie.json#1", "item": { "type": "black" } } } }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#3" },
+            { "cue": 5, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 6, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 7, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "changed": ["$ROOT/a.movie.json"], "indexMap": [0, 1, 3, 4, 5, 6, 7], "touched": "$ROOT/a.movie.json#1" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "an item into the concert shifts everything after it",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "insert": { "at": "$ROOT/gala.concert.json#0", "item": { "type": "logo", "logo": 2 } } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "logo", "logo": 2 },
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "cue": 1, "place": "$ROOT/gala.concert.json#1" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#2", "title": "A" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 4, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 5, "place": "$ROOT/gala.concert.json#3" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#4", "title": "B" },
+            { "cue": 6, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 7, "place": "$ROOT/gala.concert.json#5" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [1, 2, 3, 4, 5, 6, 7],
+            "touched": "$ROOT/gala.concert.json#0"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a movie used twice gets the item in both places",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 },
+              { "type": "movie", "file": "a.movie.json" }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [{ "edit": { "insert": { "at": "$ROOT/a.movie.json#3", "item": { "type": "black" } } } }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "black", "movie": 0 },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 2, "title": "X" },
+            { "type": "black", "movie": 2 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 2, "title": "Y" },
+            { "type": "black", "movie": 2 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#3" },
+            { "cue": 5, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 6, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 7, "place": "$ROOT/gala.concert.json#4" },
+            { "header": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#5", "title": "A" },
+            { "cue": 8, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 9, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 10, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 11, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#3" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 5, 6, 7, 8, 9, 10],
+            "touched": "$ROOT/a.movie.json#3"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "clips get paths relative to their movie",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          {
+            "edit": {
+              "insertClips": { "at": "$ROOT/b.movie.json#1", "files": ["$ROOT/clips/04_w.mp4", "/media/05_v.mp4"] }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "clip", "file": "$ROOT/clips/04_w.mp4", "movie": 1, "title": "W" },
+            { "type": "clip", "file": "/media/05_v.mp4", "movie": 1, "title": "V" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#1" },
+            { "cue": 7, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#2" },
+            { "cue": 8, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "changed": ["$ROOT/b.movie.json"], "indexMap": [0, 1, 2, 3, 4, 5, 8], "touched": "$ROOT/b.movie.json#2" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a movie into the concert is referenced relatively and expanded",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          {
+            "edit": {
+              "insertMovie": {
+                "at": 2,
+                "file": "$ROOT/sub/c.movie.json",
+                "movie": { "format": 1, "items": [{ "type": "clip", "file": "07_c.mp4" }], "title": "C" }
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "clip", "file": "$ROOT/sub/07_c.mp4", "movie": 1, "title": "C" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 2, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "header": 1, "movie": "$ROOT/sub/c.movie.json", "place": "$ROOT/gala.concert.json#2", "title": "C" },
+            { "cue": 4, "movie": "$ROOT/sub/c.movie.json", "place": "$ROOT/sub/c.movie.json#0" },
+            { "cue": 5, "place": "$ROOT/gala.concert.json#3" },
+            { "header": 2, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#4", "title": "B" },
+            { "cue": 6, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 7, "place": "$ROOT/gala.concert.json#5" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 5, 6, 7],
+            "touched": "$ROOT/gala.concert.json#2"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a movie already in the show keeps its in-memory items",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          {
+            "edit": {
+              "insertMovie": { "at": 5, "file": "$ROOT/a.movie.json", "movie": { "format": 1, "title": "A from disk" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 2, "title": "X" },
+            { "type": "black", "movie": 2 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 2, "title": "Y" }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" },
+            { "header": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#5", "title": "A" },
+            { "cue": 7, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 8, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 9, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "touched": "$ROOT/gala.concert.json#5"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "refused where the file type forbids it",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          {
+            "edit": { "insert": { "at": "$ROOT/gala.concert.json#0", "item": { "type": "clip", "file": "01_x.mp4" } } }
+          },
+          { "edit": { "insertClips": { "at": "$ROOT/gala.concert.json#0", "files": ["$ROOT/x.mp4"] } } },
+          {
+            "edit": { "insert": { "at": "$ROOT/a.movie.json#0", "item": { "type": "movie", "file": "b.movie.json" } } }
+          },
+          {
+            "edit": {
+              "insert": { "at": "$ROOT/gala.concert.json#0", "item": { "type": "movie", "file": "unknown.movie.json" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "refused": "clipInConcert" },
+          { "refused": "clipInConcert" },
+          { "refused": "movieInMovie" },
+          { "refused": "noSuchItem" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "out of range and empty inserts are refused",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "insert": { "at": "$ROOT/a.movie.json#4", "item": { "type": "black" } } } },
+          { "edit": { "insert": { "at": "$ROOT/a.movie.json#-1", "item": { "type": "black" } } } },
+          { "edit": { "insertClips": { "at": "$ROOT/a.movie.json#0", "files": [] } } },
+          { "edit": { "insert": { "at": "$ROOT/unknown.movie.json#0", "item": { "type": "black" } } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "deleting a movie item drops its cue",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [{ "edit": { "delete": "$ROOT/a.movie.json#1" }, "live": 5 }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 4, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 5, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [{ "changed": ["$ROOT/a.movie.json"], "indexMap": [0, 1, null, 2, 3, 4, 5], "touched": null }],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "deleting a movie from the concert drops all its cues",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [{ "edit": { "delete": "$ROOT/gala.concert.json#1" }, "live": 6 }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 0, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "cue": 1, "place": "$ROOT/gala.concert.json#1" },
+            { "header": 0, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#2", "title": "B" },
+            { "cue": 2, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 3, "place": "$ROOT/gala.concert.json#3" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "changed": ["$ROOT/gala.concert.json"], "indexMap": [0, null, null, null, 1, 2, 3], "touched": null }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "moving within a movie reorders only its cues, and moving back restores the show",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "move": { "from": "$ROOT/a.movie.json#0", "to": 2 } }, "live": 6 },
+          { "edit": { "move": { "from": "$ROOT/a.movie.json#2", "to": 0 } } },
+          { "sameAs": "$ROOT/gala.concert.json" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "changed": ["$ROOT/a.movie.json"], "indexMap": [0, 3, 1, 2, 4, 5, 6], "touched": "$ROOT/a.movie.json#2" },
+          { "changed": ["$ROOT/a.movie.json"], "indexMap": [0, 2, 3, 1, 4, 5, 6], "touched": "$ROOT/a.movie.json#0" },
+          true
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "moving a movie in the concert moves its whole block",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [{ "edit": { "move": { "from": "$ROOT/gala.concert.json#3", "to": 0 } }, "live": 4 }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 0, "title": "Z" },
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 1, "title": "X" },
+            { "type": "black", "movie": 1 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 1, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#0", "title": "B" },
+            { "cue": 0, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 1, "place": "$ROOT/gala.concert.json#1" },
+            { "header": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#2", "title": "A" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 4, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 5, "place": "$ROOT/gala.concert.json#3" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [1, 2, 3, 4, 5, 0, 6],
+            "touched": "$ROOT/gala.concert.json#0"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "the live item cannot be deleted or moved",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "delete": "$ROOT/a.movie.json#2" }, "live": 3 },
+          { "edit": { "move": { "from": "$ROOT/a.movie.json#2", "to": 0 } }, "live": 3 },
+          { "edit": { "delete": "$ROOT/gala.concert.json#2" }, "live": 4 },
+          { "edit": { "move": { "from": "$ROOT/gala.concert.json#4", "to": 0 } }, "live": 6 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "refused": "liveItemLocked" },
+          { "refused": "liveItemLocked" },
+          { "refused": "liveItemLocked" },
+          { "refused": "liveItemLocked" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "the movie holding the live cue cannot be deleted or moved",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "isLocked": "$ROOT/gala.concert.json#1", "live": 3 },
+          { "isLocked": "$ROOT/gala.concert.json#3", "live": 3 },
+          { "edit": { "delete": "$ROOT/gala.concert.json#1" }, "live": 3 },
+          { "edit": { "move": { "from": "$ROOT/gala.concert.json#1", "to": 4 } }, "live": 3 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [true, false, { "refused": "liveItemLocked" }, { "refused": "liveItemLocked" }],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a movie item used twice is locked in both copies when one is live",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 },
+              { "type": "movie", "file": "a.movie.json" }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "isLocked": "$ROOT/a.movie.json#0", "live": 7 },
+          { "isLocked": "$ROOT/gala.concert.json#5", "live": 7 },
+          { "isLocked": "$ROOT/gala.concert.json#1", "live": 7 },
+          { "edit": { "delete": "$ROOT/a.movie.json#0" }, "live": 7 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 2, "title": "X" },
+            { "type": "black", "movie": 2 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 2, "title": "Y" }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" },
+            { "header": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#5", "title": "A" },
+            { "cue": 7, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 8, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 9, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [true, true, false, { "refused": "liveItemLocked" }],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "other items move around the live one",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [{ "edit": { "move": { "from": "$ROOT/a.movie.json#0", "to": 2 } }, "live": 3 }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "changed": ["$ROOT/a.movie.json"], "indexMap": [0, 3, 1, 2, 4, 5, 6], "touched": "$ROOT/a.movie.json#2" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a deleted item before the live one shifts it",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "isLocked": "$ROOT/a.movie.json#0" },
+          { "isLocked": "$ROOT/a.movie.json#0", "live": 99 },
+          { "edit": { "delete": "$ROOT/gala.concert.json#0" }, "live": 3 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#0", "title": "A" },
+            { "cue": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 3, "place": "$ROOT/gala.concert.json#1" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#2", "title": "B" },
+            { "cue": 4, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 5, "place": "$ROOT/gala.concert.json#3" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          false,
+          false,
+          { "changed": ["$ROOT/gala.concert.json"], "indexMap": [null, 0, 1, 2, 3, 4, 5], "touched": null }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a concert item dropped inside a movie lands on that movie's entry",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 },
+              { "type": "movie", "file": "a.movie.json" }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "dropPlace": "$ROOT/gala.concert.json#4", "onto": 4 },
+          { "dropPlace": "$ROOT/gala.concert.json#4", "onto": 12 },
+          { "dropPlace": "$ROOT/gala.concert.json#4", "onto": 0 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 2, "title": "X" },
+            { "type": "black", "movie": 2 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 2, "title": "Y" }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" },
+            { "header": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#5", "title": "A" },
+            { "cue": 7, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 8, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 9, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": ["$ROOT/gala.concert.json#1", "$ROOT/gala.concert.json#5", "$ROOT/gala.concert.json#0"],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a clip is never dropped out of its movie",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "dropPlace": "$ROOT/a.movie.json#0", "onto": 0 },
+          { "dropPlace": "$ROOT/a.movie.json#0", "onto": 7 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [null, null],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "moves and deletes out of range are refused",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "delete": "$ROOT/b.movie.json#1" } },
+          { "edit": { "move": { "from": "$ROOT/b.movie.json#0", "to": 1 } } },
+          { "edit": { "move": { "from": "$ROOT/b.movie.json#1", "to": 0 } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [{ "refused": "noSuchItem" }, { "refused": "noSuchItem" }, { "refused": "noSuchItem" }],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a clip's title and brief are trimmed, blank goes back, every cue keeps its place",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "renameClip": { "at": "$ROOT/a.movie.json#0", "title": "  Opening  " } }, "live": 1 },
+          { "edit": { "renameClip": { "at": "$ROOT/a.movie.json#0", "title": " " } } },
+          { "edit": { "setBrief": { "at": "$ROOT/a.movie.json#0", "text": "  GO on the upbeat  " } }, "live": 1 },
+          { "edit": { "setBrief": { "at": "$ROOT/a.movie.json#0", "text": " " } } },
+          { "edit": { "setBrief": { "at": "$ROOT/a.movie.json#1", "text": "x" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"title\" : \"Opening\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          },
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          },
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"brief\" : \"GO on the upbeat\",",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          },
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          },
+          { "refused": "noSuchItem" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "clip times are set and cleared",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "setClipTimes": { "at": "$ROOT/a.movie.json#2", "plannedEnd": 212.5, "tail": 60 } } },
+          { "edit": { "setClipTimes": { "at": "$ROOT/a.movie.json#2", "plannedEnd": null, "tail": null } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"planned_end_s\" : 212.5,",
+                "      \"tail_s\" : 60,",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#2"
+          },
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#2"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "break text and fields",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "setBreakText": { "at": "$ROOT/gala.concert.json#2", "text": "Szünet" } } },
+          { "edit": { "setBreakText": { "at": "$ROOT/gala.concert.json#2", "text": "" } } },
+          {
+            "edit": { "setBreak": { "at": "$ROOT/gala.concert.json#2", "countdown": false, "minutes": 15 } },
+            "live": 4
+          }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": false, "minutes": 15, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"text\" : \"Szünet\",",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/gala.concert.json#2"
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/gala.concert.json#2"
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : false,",
+                "      \"minutes\" : 15,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/gala.concert.json#2"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a logo item shows logo 1 or 2 only",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "setLogo": { "at": "$ROOT/gala.concert.json#4", "logo": 2 } } },
+          { "edit": { "setLogo": { "at": "$ROOT/gala.concert.json#4", "logo": 3 } } },
+          { "edit": { "setLogo": { "at": "$ROOT/gala.concert.json#4", "logo": 0 } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 2 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "touched": "$ROOT/gala.concert.json#4"
+          },
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "movie and concert titles are trimmed",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "renameMovie": { "file": "$ROOT/b.movie.json", "title": " Showman " } } },
+          { "edit": { "renameConcert": "Spring Gala" } },
+          { "edit": { "renameMovie": { "file": "$ROOT/gala.concert.json", "title": "x" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "Showman" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Spring Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/b.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/b.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"03_z.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Showman\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Spring Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          { "refused": "noSuchItem" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a single movie's title is the show's and it has no concert title",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          }
+        },
+        "open": "$ROOT/a.movie.json",
+        "steps": [
+          { "edit": { "renameMovie": { "file": "$ROOT/a.movie.json", "title": "Solo" } } },
+          { "edit": { "renameConcert": "x" } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/a.movie.json", "title": "Solo" },
+            { "cue": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "Solo",
+          "url": "$ROOT/a.movie.json"
+        },
+        "steps": [
+          { "changed": ["$ROOT/a.movie.json"], "indexMap": [0, 1, 2], "touched": null },
+          { "refused": "noSuchItem" }
+        ],
+        "tree": ["a.movie.json"]
+      }
+    },
+    {
+      "name": "a replaced clip file swaps only the name and every cue keeps its place",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          }
+        },
+        "open": "$ROOT/a.movie.json",
+        "steps": [
+          { "edit": { "replaceClipFile": { "at": "$ROOT/a.movie.json#0", "file": "$ROOT/01_x.mkv" } }, "live": 0 },
+          { "edit": { "replaceClipFile": { "at": "$ROOT/a.movie.json#0", "file": "$ROOT/01_x.mp4" } }, "live": 0 }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/a.movie.json", "title": "A" },
+            { "cue": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "A",
+          "url": "$ROOT/a.movie.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mkv\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          },
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          }
+        ],
+        "tree": ["a.movie.json"]
+      }
+    },
+    {
+      "name": "a replaced clip file keeps the folder as written, relative or absolute",
+      "input": {
+        "autosave": true,
+        "files": {
+          "show/a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "../media/01_x.mkv" },
+              { "type": "clip", "file": "/Volumes/Stage/02_y.avi" }
+            ],
+            "title": "A"
+          }
+        },
+        "open": "$ROOT/show/a.movie.json",
+        "steps": [
+          { "edit": { "replaceClipFile": { "at": "$ROOT/show/a.movie.json#0", "file": "$ROOT/media/01_x.mp4" } } },
+          { "edit": { "replaceClipFile": { "at": "$ROOT/show/a.movie.json#1", "file": "/Volumes/Stage/02_y.mp4" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/media/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "clip", "file": "/Volumes/Stage/02_y.mp4", "movie": 0, "title": "Y" }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/show/a.movie.json", "title": "A" },
+            { "cue": 0, "movie": "$ROOT/show/a.movie.json", "place": "$ROOT/show/a.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/show/a.movie.json", "place": "$ROOT/show/a.movie.json#1" }
+          ],
+          "title": "A",
+          "url": "$ROOT/show/a.movie.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/show/a.movie.json"],
+            "indexMap": [0, 1],
+            "saved": {
+              "$ROOT/show/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"../media/01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"/Volumes/Stage/02_y.avi\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/show/a.movie.json#0"
+          },
+          {
+            "changed": ["$ROOT/show/a.movie.json"],
+            "indexMap": [0, 1],
+            "saved": {
+              "$ROOT/show/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"../media/01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"/Volumes/Stage/02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/show/a.movie.json#1"
+          }
+        ],
+        "tree": ["show/", "show/a.movie.json"]
+      }
+    },
+    {
+      "name": "a replaced clip file keeps the title the list showed",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          }
+        },
+        "open": "$ROOT/a.movie.json",
+        "steps": [
+          { "edit": { "replaceClipFile": { "at": "$ROOT/a.movie.json#0", "file": "$ROOT/01_x (converted).mp4" } } },
+          { "edit": { "renameClip": { "at": "$ROOT/a.movie.json#0", "title": "Opening" } } },
+          { "edit": { "replaceClipFile": { "at": "$ROOT/a.movie.json#0", "file": "$ROOT/01_x (converted 2).mp4" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/01_x (converted 2).mp4", "movie": 0, "title": "Opening" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/a.movie.json", "title": "A" },
+            { "cue": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "A",
+          "url": "$ROOT/a.movie.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x (converted).mp4\",",
+                "      \"title\" : \"X\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          },
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x (converted).mp4\",",
+                "      \"title\" : \"Opening\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          },
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x (converted 2).mp4\",",
+                "      \"title\" : \"Opening\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"02_y.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#0"
+          }
+        ],
+        "tree": ["a.movie.json"]
+      }
+    },
+    {
+      "name": "a replaced clip file reaches every cue of a movie used twice",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 },
+              { "type": "movie", "file": "a.movie.json" }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [{ "edit": { "replaceClipFile": { "at": "$ROOT/a.movie.json#0", "file": "$ROOT/01_x.mp4" } } }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 2, "title": "X" },
+            { "type": "black", "movie": 2 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 2, "title": "Y" }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" },
+            { "header": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#5", "title": "A" },
+            { "cue": 7, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 8, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 9, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "touched": "$ROOT/a.movie.json#0"
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a wrong kind or a missing target is refused",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "renameClip": { "at": "$ROOT/a.movie.json#1", "title": "x" } } },
+          { "edit": { "setClipTimes": { "at": "$ROOT/a.movie.json#9", "plannedEnd": 1, "tail": 1 } } },
+          { "edit": { "setBreakText": { "at": "$ROOT/a.movie.json#0", "text": "x" } } },
+          { "edit": { "setBreak": { "at": "$ROOT/gala.concert.json#0", "countdown": true, "minutes": 1 } } },
+          { "edit": { "setLogo": { "at": "$ROOT/gala.concert.json#0", "logo": 2 } } },
+          { "edit": { "replaceClipFile": { "at": "$ROOT/a.movie.json#1", "file": "$ROOT/x.mp4" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" },
+          { "refused": "noSuchItem" }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a logo takes a file, goes back to the default or is emptied",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          {
+            "edit": { "setPicture": { "picture": 1, "to": { "name": "", "file": "$ROOT/logos/intro.mp4" } } },
+            "live": 6
+          },
+          { "edit": { "setPicture": { "picture": 2, "to": { "name": "Event", "file": "$ROOT/logos/e.PNG" } } } },
+          { "edit": { "setPicture": { "picture": 2, "to": "empty" } } },
+          { "edit": { "setPicture": { "picture": 1, "to": "default" } } },
+          { "edit": { "setPicture": { "picture": 2, "to": "default" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    {",
+                "      \"loop\" : \"logos/intro.mp4\"",
+                "    },",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    {",
+                "      \"loop\" : \"logos/intro.mp4\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"logos/e.PNG\",",
+                "      \"name\" : \"Event\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    {",
+                "      \"loop\" : \"logos/intro.mp4\"",
+                "    },",
+                "    \"\"",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    null,",
+                "    \"\"",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a slot is kept only up to its last override",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "setPicture": { "picture": 5, "to": { "name": "Sponsor", "file": "$ROOT/slots/sponsor.png" } } } },
+          { "edit": { "setPicture": { "picture": 3, "to": "empty" } } },
+          { "edit": { "setPicture": { "picture": 5, "to": "default" } } },
+          { "edit": { "setPicture": { "picture": 8, "to": { "name": "Thanks", "file": "thanks.mov" } } } },
+          { "edit": { "setPicture": { "picture": 4, "to": { "name": "x", "file": "" } } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    null,",
+                "    null,",
+                "    {",
+                "      \"file\" : \"slots/sponsor.png\",",
+                "      \"name\" : \"Sponsor\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    \"\",",
+                "    null,",
+                "    {",
+                "      \"file\" : \"slots/sponsor.png\",",
+                "      \"name\" : \"Sponsor\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    \"\"",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    \"\",",
+                "    null,",
+                "    null,",
+                "    null,",
+                "    null,",
+                "    {",
+                "      \"file\" : \"thanks.mov\",",
+                "      \"name\" : \"Thanks\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    \"\",",
+                "    \"\",",
+                "    null,",
+                "    null,",
+                "    null,",
+                "    {",
+                "      \"file\" : \"thanks.mov\",",
+                "      \"name\" : \"Thanks\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a file already stored stays as written",
+      "input": {
+        "autosave": true,
+        "files": {
+          "gala.concert.json": {
+            "format": 1,
+            "slots": [{ "name": "Sponsor", "file": "../Common/sponsor.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          {
+            "edit": {
+              "setPicture": { "picture": 3, "to": { "name": "Sponsor 2026", "file": "../Common/sponsor.mp4" } }
+            }
+          },
+          { "edit": { "setPicture": { "picture": 3, "to": { "name": "Sponsor", "file": "$ROOT/slots/sponsor.mp4" } } } }
+        ]
+      },
+      "expected": {
+        "final": { "cues": [], "logos": [], "rows": [], "title": "Gala", "url": "$ROOT/gala.concert.json" },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "",
+                "  ],",
+                "  \"logos\" : [",
+                "",
+                "  ],",
+                "  \"slots\" : [",
+                "    {",
+                "      \"file\" : \"../Common/sponsor.mp4\",",
+                "      \"name\" : \"Sponsor 2026\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "",
+                "  ],",
+                "  \"logos\" : [",
+                "",
+                "  ],",
+                "  \"slots\" : [",
+                "    {",
+                "      \"file\" : \"slots/sponsor.mp4\",",
+                "      \"name\" : \"Sponsor\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          }
+        ],
+        "tree": ["gala.concert.json"]
+      }
+    },
+    {
+      "name": "a file inside the show folder is stored relative and one outside absolute",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "setPicture": { "picture": 3, "to": { "name": "", "file": "$ROOT/art/o.png" } } } },
+          { "edit": { "setPicture": { "picture": 4, "to": { "name": "", "file": "art/o.png" } } } },
+          { "edit": { "setPicture": { "picture": 1, "to": { "name": "", "file": "/Volumes/Stage/intro.mp4" } } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "loop": "/Volumes/Stage/intro.mp4" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    {",
+                "      \"file\" : \"art/o.png\",",
+                "      \"name\" : \"\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    \"logos/o.png\",",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    {",
+                "      \"file\" : \"art/o.png\",",
+                "      \"name\" : \"\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"art/o.png\",",
+                "      \"name\" : \"\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [0, 1, 2, 3, 4, 5, 6],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"countdown\" : true,",
+                "      \"minutes\" : 20,",
+                "      \"type\" : \"break\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"b.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    },",
+                "    {",
+                "      \"logo\" : 1,",
+                "      \"type\" : \"logo\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "    {",
+                "      \"loop\" : \"/Volumes/Stage/intro.mp4\"",
+                "    },",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    {",
+                "      \"file\" : \"art/o.png\",",
+                "      \"name\" : \"\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"art/o.png\",",
+                "      \"name\" : \"\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          }
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "overrides save and load back",
+      "input": {
+        "autosave": true,
+        "files": { "gala.concert.json": { "format": 1, "title": "Gala" }, "logos/e.mp4": "" },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "setPicture": { "picture": 2, "to": { "name": "", "file": "$ROOT/logos/e.mp4" } } } },
+          { "edit": { "setPicture": { "picture": 4, "to": { "name": "Loop", "file": "$ROOT/logos/e.mp4" } } } },
+          { "sameAs": "$ROOT/gala.concert.json" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [],
+          "logos": [null, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "",
+                "  ],",
+                "  \"logos\" : [",
+                "    null,",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "",
+                "  ],",
+                "  \"logos\" : [",
+                "    null,",
+                "    {",
+                "      \"loop\" : \"logos/e.mp4\"",
+                "    }",
+                "  ],",
+                "  \"slots\" : [",
+                "    null,",
+                "    {",
+                "      \"file\" : \"logos/e.mp4\",",
+                "      \"name\" : \"Loop\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": null
+          },
+          true
+        ],
+        "tree": ["gala.concert.json", "logos/", "logos/e.mp4"]
+      }
+    },
+    {
+      "name": "only a concert has pictures, numbered one to eight",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "setPicture": { "picture": 0, "to": "empty" } } },
+          { "edit": { "setPicture": { "picture": 9, "to": "empty" } } }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [{ "refused": "noSuchItem" }, { "refused": "noSuchItem" }],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a single movie takes no movie and has no pictures",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          }
+        },
+        "open": "$ROOT/a.movie.json",
+        "steps": [
+          {
+            "edit": { "insertMovie": { "at": 0, "file": "$ROOT/b.movie.json", "movie": { "format": 1, "title": "C" } } }
+          },
+          { "edit": { "setPicture": { "picture": 1, "to": { "name": "", "file": "$ROOT/o.png" } } } },
+          { "insertionPlace": "item" },
+          { "insertionPlace": "clip" },
+          { "insertionPlace": "movie" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/a.movie.json", "title": "A" },
+            { "cue": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" }
+          ],
+          "title": "A",
+          "url": "$ROOT/a.movie.json"
+        },
+        "steps": [
+          { "refused": "movieInMovie" },
+          { "refused": "noSuchItem" },
+          "$ROOT/a.movie.json#3",
+          "$ROOT/a.movie.json#3",
+          null
+        ],
+        "tree": ["a.movie.json"]
+      }
+    },
+    {
+      "name": "items go after the selection or at the end of the show",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "insertionPlace": "item", "selected": "$ROOT/a.movie.json#1" },
+          { "insertionPlace": "item", "selected": "$ROOT/gala.concert.json#1" },
+          { "insertionPlace": "item" },
+          { "insertionPlace": "item", "selected": "$ROOT/a.movie.json#7" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          "$ROOT/a.movie.json#2",
+          "$ROOT/gala.concert.json#2",
+          "$ROOT/gala.concert.json#5",
+          "$ROOT/gala.concert.json#5"
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "clips go into the selected movie or the only one",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "insertionPlace": "clip", "selected": "$ROOT/a.movie.json#0" },
+          { "insertionPlace": "clip", "selected": "$ROOT/gala.concert.json#3" },
+          { "insertionPlace": "clip", "selected": "$ROOT/gala.concert.json#0" },
+          { "insertionPlace": "clip" },
+          { "edit": { "delete": "$ROOT/gala.concert.json#1" } },
+          { "insertionPlace": "clip", "selected": "$ROOT/gala.concert.json#0" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 0, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "cue": 1, "place": "$ROOT/gala.concert.json#1" },
+            { "header": 0, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#2", "title": "B" },
+            { "cue": 2, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 3, "place": "$ROOT/gala.concert.json#3" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          "$ROOT/a.movie.json#1",
+          "$ROOT/b.movie.json#1",
+          null,
+          null,
+          { "changed": ["$ROOT/gala.concert.json"], "indexMap": [0, null, null, null, 1, 2, 3], "touched": null },
+          "$ROOT/b.movie.json#1"
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "movies go into the concert after the selection",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "insertionPlace": "movie", "selected": "$ROOT/gala.concert.json#2" },
+          { "insertionPlace": "movie", "selected": "$ROOT/b.movie.json#0" },
+          { "insertionPlace": "movie" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": ["$ROOT/gala.concert.json#3", "$ROOT/gala.concert.json#4", "$ROOT/gala.concert.json#5"],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "edits save to their file and load back",
+      "input": {
+        "autosave": true,
+        "files": {
+          "a.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "01_x.mp4" }], "title": "A" },
+          "gala.concert.json": { "format": 1, "items": [{ "type": "movie", "file": "a.movie.json" }], "title": "Gala" }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "steps": [
+          { "edit": { "insert": { "at": "$ROOT/a.movie.json#1", "item": { "type": "black" } } } },
+          { "edit": { "insert": { "at": "$ROOT/gala.concert.json#0", "item": { "type": "black" } } } },
+          { "sameAs": "$ROOT/gala.concert.json" },
+          { "save": "$ROOT/other.movie.json" }
+        ]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 }
+          ],
+          "logos": [],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [
+          {
+            "changed": ["$ROOT/a.movie.json"],
+            "indexMap": [0],
+            "saved": {
+              "$ROOT/a.movie.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"file\" : \"01_x.mp4\",",
+                "      \"type\" : \"clip\"",
+                "    },",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    }",
+                "  ],",
+                "  \"title\" : \"A\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/a.movie.json#1"
+          },
+          {
+            "changed": ["$ROOT/gala.concert.json"],
+            "indexMap": [1, 2],
+            "saved": {
+              "$ROOT/gala.concert.json": [
+                "{",
+                "  \"format\" : 1,",
+                "  \"items\" : [",
+                "    {",
+                "      \"type\" : \"black\"",
+                "    },",
+                "    {",
+                "      \"file\" : \"a.movie.json\",",
+                "      \"type\" : \"movie\"",
+                "    }",
+                "  ],",
+                "  \"logos\" : [",
+                "",
+                "  ],",
+                "  \"title\" : \"Gala\"",
+                "}",
+                ""
+              ]
+            },
+            "touched": "$ROOT/gala.concert.json#0"
+          },
+          true,
+          { "error": { "missing": "$ROOT/other.movie.json" } }
+        ],
+        "tree": ["a.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a folder opens as its generated movie file",
+      "input": {
+        "files": { "showman/01_the_show.mp4": "" },
+        "open": "$ROOT/showman",
+        "steps": [{ "sameAs": "$ROOT/showman/showman.movie.json" }]
+      },
+      "expected": {
+        "final": {
+          "cues": [{ "type": "clip", "file": "$ROOT/showman/01_the_show.mp4", "movie": 0, "title": "The Show" }],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/showman/showman.movie.json", "title": "showman" },
+            { "cue": 0, "movie": "$ROOT/showman/showman.movie.json", "place": "$ROOT/showman/showman.movie.json#0" }
+          ],
+          "title": "showman",
+          "url": "$ROOT/showman/showman.movie.json"
+        },
+        "steps": [true],
+        "tree": ["showman/", "showman/01_the_show.mp4", "showman/showman.movie.json"]
+      }
+    },
+    {
+      "name": "a concert opens by its name",
+      "input": {
+        "files": { "gala.concert.json": { "format": 1, "items": [{ "type": "black" }], "title": "Gala" } },
+        "open": "$ROOT/gala.concert.json"
+      },
+      "expected": {
+        "final": {
+          "cues": [{ "type": "black" }],
+          "logos": [],
+          "rows": [{ "cue": 0, "place": "$ROOT/gala.concert.json#0" }],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [],
+        "tree": ["gala.concert.json"]
+      }
+    },
+    {
+      "name": "read-only reads a folder in memory and writes nothing",
+      "input": {
+        "files": { "showman/01_a.mp4": "", "showman/02_b.mp4": "", "showman/notes.txt": "" },
+        "open": "$ROOT/showman",
+        "readOnly": true
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/showman/01_a.mp4", "movie": 0, "title": "A" },
+            { "type": "clip", "file": "$ROOT/showman/02_b.mp4", "movie": 0, "title": "B" }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/showman/showman.movie.json", "title": "showman" },
+            { "cue": 0, "movie": "$ROOT/showman/showman.movie.json", "place": "$ROOT/showman/showman.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/showman/showman.movie.json", "place": "$ROOT/showman/showman.movie.json#1" }
+          ],
+          "title": "showman",
+          "url": "$ROOT/showman/showman.movie.json"
+        },
+        "steps": [],
+        "tree": ["showman/", "showman/01_a.mp4", "showman/02_b.mp4", "showman/notes.txt"]
+      }
+    },
+    {
+      "name": "read-only prefers a folder's movie file and reads it like load",
+      "input": {
+        "files": {
+          "showman/01_a.mp4": "",
+          "showman/showman.movie.json": {
+            "format": 1,
+            "items": [{ "type": "clip", "file": "01_a.mp4" }, { "type": "black" }],
+            "title": "Edited"
+          }
+        },
+        "open": "$ROOT/showman",
+        "readOnly": true,
+        "steps": [{ "sameAs": "$ROOT/showman" }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "clip", "file": "$ROOT/showman/01_a.mp4", "movie": 0, "title": "A" },
+            { "type": "black", "movie": 0 }
+          ],
+          "logos": [],
+          "rows": [
+            { "header": 0, "movie": "$ROOT/showman/showman.movie.json", "title": "Edited" },
+            { "cue": 0, "movie": "$ROOT/showman/showman.movie.json", "place": "$ROOT/showman/showman.movie.json#0" },
+            { "cue": 1, "movie": "$ROOT/showman/showman.movie.json", "place": "$ROOT/showman/showman.movie.json#1" }
+          ],
+          "title": "Edited",
+          "url": "$ROOT/showman/showman.movie.json"
+        },
+        "steps": [true],
+        "tree": ["showman/", "showman/01_a.mp4", "showman/showman.movie.json"]
+      }
+    },
+    {
+      "name": "read-only reads a concert and a movie like load",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "02_y.mp4" }
+            ],
+            "title": "A"
+          },
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "logos": ["logos/o.png", { "loop": "logos/e.mp4" }],
+            "title": "Gala"
+          }
+        },
+        "open": "$ROOT/gala.concert.json",
+        "readOnly": true,
+        "steps": [{ "sameAs": "$ROOT/gala.concert.json" }]
+      },
+      "expected": {
+        "final": {
+          "cues": [
+            { "type": "black" },
+            { "type": "clip", "file": "$ROOT/01_x.mp4", "movie": 0, "title": "X" },
+            { "type": "black", "movie": 0 },
+            { "type": "clip", "file": "$ROOT/02_y.mp4", "movie": 0, "title": "Y" },
+            { "type": "break", "countdown": true, "minutes": 20, "text": null },
+            { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+            { "type": "logo", "logo": 1 }
+          ],
+          "logos": [{ "image": "$ROOT/logos/o.png" }, { "loop": "$ROOT/logos/e.mp4" }],
+          "rows": [
+            { "cue": 0, "place": "$ROOT/gala.concert.json#0" },
+            { "header": 0, "movie": "$ROOT/a.movie.json", "place": "$ROOT/gala.concert.json#1", "title": "A" },
+            { "cue": 1, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#0" },
+            { "cue": 2, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#1" },
+            { "cue": 3, "movie": "$ROOT/a.movie.json", "place": "$ROOT/a.movie.json#2" },
+            { "cue": 4, "place": "$ROOT/gala.concert.json#2" },
+            { "header": 1, "movie": "$ROOT/b.movie.json", "place": "$ROOT/gala.concert.json#3", "title": "B" },
+            { "cue": 5, "movie": "$ROOT/b.movie.json", "place": "$ROOT/b.movie.json#0" },
+            { "cue": 6, "place": "$ROOT/gala.concert.json#4" }
+          ],
+          "title": "Gala",
+          "url": "$ROOT/gala.concert.json"
+        },
+        "steps": [true],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "read-only reports a missing show",
+      "input": { "files": {}, "open": "$ROOT/gone.concert.json", "readOnly": true },
+      "expected": { "error": { "missing": "$ROOT/gone.concert.json" }, "tree": [] }
+    },
+    {
+      "name": "a missing movie is reported",
+      "input": { "files": {}, "open": "$ROOT/gone.movie.json" },
+      "expected": { "error": { "missing": "$ROOT/gone.movie.json" }, "tree": [] }
+    },
+    {
+      "name": "a broken concert is reported",
+      "input": { "files": { "gala.concert.json": "{ not json" }, "open": "$ROOT/gala.concert.json" },
+      "expected": {
+        "error": "gala.concert.json is not valid: The given data was not valid JSON.",
+        "tree": ["gala.concert.json"]
+      }
+    }
+  ]
+}

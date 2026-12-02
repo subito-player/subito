@@ -82,8 +82,9 @@ replays the same files against the C++ core, so the regenerated file fails `make
 
 - Files: `showstate` (command scripts with times to effects and state, each scenario of `ShowStateTests`),
   `keymap`, `models` (show text to decoded form to saved text), `loader` (folder trees to cues), `document` (edits),
-  `slots`, `preflight`, `recovery`, `update`, `clock`, `displayroles`, `cheatsheet`, `checkreport`, `mcp` (request
-  line to response line). Seeded random scripts: later, only if a drift bug slips past the scenarios.
+  `slots`, `preflight`, `recovery`, `update`, `clock`, `displayroles`, `misc` (the small files), `cheatsheet`,
+  `checkreport`, `mcp` (request line to response line). Seeded random scripts: later, only if a drift bug slips past
+  the scenarios.
 - Paths in vectors use `$ROOT` and `/`. The C++ core keeps `/` inside and converts only at the OS and mpv boundary.
 - The C++ JSON writer copies Foundation's layout (2 spaces, `"key" : value`, sorted keys, slashes unescaped, NFC,
   one trailing newline), so a show saved on either platform is the same bytes. If matching Foundation's quirks turns
@@ -222,9 +223,13 @@ GL contexts. Report the commands you ran and their results.
 - `--version` is app-side on Windows only; the `CheckCommand` port keeps the Swift rules (unknown `--` option = usage).
 - May split by module (one concern per PR) if one PR gets too big to review.
 - W2b (`win-core`, first slice): `ShowState`, `KeyMap`, `Models`, `ShowLoader` (decode, writer, load, flatten) and the
-  path rules against `showstate`, `keymap`, `models`; `tst_vectors`, `tst_paths`, both also under Wine. W2c: the rest
-  of the list above, ShowLoader's folder import and new concert with `loader.json`, `KeyChord.label` and
-  `KeyMap.installDefault` (with W3's Alt and Ctrl names), `models.json` cases for decoder errors and writer escapes.
+  path rules against `showstate`, `keymap`, `models`; `tst_vectors`, `tst_paths`, both also under Wine.
+- W2c (`win-core2`): `ShowDocument`, `Slots`, ShowLoader's folder import and new concert, `Recovery`, `Clock`,
+  `DisplayRoles` and the small files against `document`, `slots`, `loader`, `recovery`, `clock`, `displayroles`, `misc`,
+  `models.json` cases for decoder errors and writer escapes; `tst_core` for what a vector cannot carry.
+- W2d: `Preflight`, `CheatSheet`, `CheckCommand`, `CheckReport`, `MCPServer`, `MCPTools`, `Update`, `ClaudeSetup` and
+  the cross-platform part of `Conversion` against `preflight`, `cheatsheet`, `checkreport`, `mcp`, `update`.
+  `KeyChord.label` and `KeyMap.installDefault` go to W3 with its Alt and Ctrl names.
 - Accept: `make vectors && git diff --exit-code Tests/vectors`; `make test` (count grows by the vector tests,
   CueCore gate unchanged); `make win-test` with the 90% gate on `windows/core`; `tst_vectors.exe` and
   `tst_paths.exe` under Wine if W0 marked console programs as working.

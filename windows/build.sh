@@ -177,10 +177,10 @@ build_app() {
 build_tests() {
     local build="$out/cross-tests" dest="$out/tests"
     cross_configure "$build" ON
-    cmake --build "$build" --target tst_vectors tst_paths
+    cmake --build "$build" --target tst_vectors tst_paths tst_core
     rm -rf "$dest"
     mkdir -p "$dest"
-    cp "$build/tests/"tst_{vectors,paths}.exe "$runtime/"*.dll "$qt/$qt_version/mingw_64/bin/"Qt6{Core,Test}.dll "$dest/"
+    cp "$build/tests/"tst_{vectors,paths,core}.exe "$runtime/"*.dll "$qt/$qt_version/mingw_64/bin/"Qt6{Core,Test}.dll "$dest/"
     check_imports "$dest"
 }
 

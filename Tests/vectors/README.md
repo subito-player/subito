@@ -10,7 +10,8 @@ the first differing field. The Windows port replays the same files against its C
 { "format": 1, "cases": [{ "name": "...", "input": { ... }, "expected": { ... } }] }
 ```
 
-- One file per CueCore module. Plain JSON, nothing a `QJsonDocument` cannot read.
+- One file per CueCore module, the small ones together in `misc.json`. Plain JSON, nothing a `QJsonDocument` cannot
+  read.
 - Written by `make vectors`: keys sorted (`format`, `name`, `input`, `expected`, `type` first), 2-space indent, an
   array or object that fits in 120 columns on one line, one trailing newline. Combining marks are `\u` escapes, so an
   NFD name stays visible. Run `make vectors` after writing a new case; the file must not change on a second run.
@@ -58,3 +59,79 @@ the first differing field. The Windows port replays the same files against its C
 - `input`: `kind` (`movie` or `concert`) and `show`, the file content. Errors name the file `show.<kind>.json`.
 - `expected`: `decoded` (clip number and title as the app shows them, logos and slots with `loops`) and `saved`, the
   file `ShowLoader` writes, as lines: each line followed by `\n`, byte for byte. Or `error`.
+
+## Files on disk (document, loader, slots `file`, recovery, misc `textTail`)
+
+- Each case (or row) gets a fresh folder as `$ROOT`, its real path with symlinks resolved, so the paths the core
+  resolves map back to `$ROOT`. A path that does not start with `$ROOT/` stays as written (`/Volumes/USB/x.mp4`); no
+  case may reach above `$ROOT`, whose parent differs per machine.
+- `files`: relative path to content. An object or array is written as compact JSON (key order differs per runner, so
+  a case that reads a file back byte for byte gives it as text), a string as UTF-8 text, a path ending in `/` is an
+  empty folder.
+- `tree`: every file and folder under `$ROOT` afterwards, relative, folders with a trailing `/`, NFC, in code point
+  order. A file's content read back is `lines`, as `saved` in `models.json`.
+- A `ShowError` is its description, except a missing file: `{ "missing": path }`, as its description names the full
+  path in the platform's spelling. Names and titles a file system hands back are compared NFC.
+- Not pinned: errors the operating system words (a folder that cannot be listed, a save into a missing folder).
+
+## document.json
+
+- `input`: `files`, `open` (through `ShowDocument.load`, or `loadReadOnly` with `readOnly: true`), `autosave` (save
+  every changed file after an edit, as the app does), `steps`.
+- A place is `"<path>#<index>"`. Steps, one object each: `{ "edit": edit, "live": n? }`, `{ "isLocked": place,
+  "live": n? }`, `{ "insertionPlace": "item" | "clip" | "movie", "selected": place? }`, `{ "dropPlace": place,
+  "onto": row index }`, `{ "save": path }`, `{ "sameAs": path, "readOnly": bool? }` (that file loaded now equals
+  the document).
+- Edits, named as the `Edit` cases: `{ "insert": { "item": item as in a show file, "at": place } }`, `{ "insertClips":
+  { "files", "at" } }`, `{ "insertMovie": { "movie": movie file, "file", "at": n } }`, `{ "delete": place }`,
+  `{ "move": { "from": place, "to": n } }`, `{ "renameConcert": text }`, `{ "renameMovie": { "file", "title" } }`,
+  `{ "renameClip": { "at", "title" } }`, `{ "setBrief": { "at", "text" } }`, `{ "setBreakText": { "at", "text" } }`,
+  `{ "setClipTimes": { "at", "plannedEnd", "tail" } }`, `{ "setBreak": { "at", "minutes", "countdown" } }`,
+  `{ "setLogo": { "at", "logo" } }`, `{ "replaceClipFile": { "at", "file" } }`, `{ "setPicture": { "picture", "to" } }`
+  with `to` `"default"`, `"empty"` or `{ "name", "file" }`.
+- `expected`: `steps` (an edit gives `{ "refused": refusal }` or `{ "indexMap", "changed", "touched", "saved"? }`,
+  `saved` being each changed file's lines; queries give their answer), `final` (`url`, `title`, `logos` as
+  `{ "image" | "loop": path }` or `null`, `cues`, `rows`) and `tree`; or `error` when the show does not open.
+- Cue: `{ "type": "clip", "file": resolved path, "title", "movie"? }`, `{ "type": "black", "movie"? }`,
+  `{ "type": "break", "minutes", "countdown", "text" }`, `{ "type": "logo", "logo" }`. Row: `{ "cue": n, "place",
+  "movie"? }` or `{ "header": movie index, "title", "place"?, "movie" }`.
+
+## loader.json
+
+- `input`: `files`, `steps`, each `{ name: path }`: `movieFromFolder`, `movieFile`, `importFolder`, `openMovie`,
+  `createConcert`, `loadMovie`, `loadConcert` (gives the flattened `cues`), `read` (lines); plus `{ "write": files }`
+  and `{ "relativePath": { "to", "from" } }`.
+- `expected`: `steps` (`movie` decoded as in `models.json`, `url`, `cues`, or `error`) and `tree`.
+
+## slots.json
+
+- `merge`, `write`, `inspector`: `defaults` (the default set's file), `concert` (a concert file or `null`) and
+  `concertFile` (`$ROOT` is `/vectors`, no disk). `merge` gives the eight pictures (`{ "name", "image" | "loop",
+  "source" }` or `null`); `write` takes `rows` of `{ "picture", "change": { "name" } | { "file" } | "empty", "scope" }`,
+  the picture shown being the merged one, and gives `{ "defaultSet", "concert" }` (`null` for no change) or `null`;
+  `inspector` gives, per picture, `concertOverrides`, `canEmpty` per scope and `slotName`.
+- `file`: the default set's file at `$ROOT/slots.json` (`content`, `null` for none) and `steps`: `"load"`,
+  `{ "setPicture": { "picture", "to" } }`, `{ "save": { "overBroken", "now": seconds since 1970 } }`,
+  `{ "write": content }`. A set-aside file's time is local, so its name reads `slots.broken-<time>.json`; the
+  Windows `tst_core` pins the exact name under a fixed `TZ`.
+- `refusesCover`: rows of `{ "command", "cover", "showable": [n] }`, one boolean each.
+
+## recovery.json
+
+- `plan`: rows of `{ "state", "argument" }`: the state.json content (`null`: no file), read through `Recovery.load`,
+  and the launch argument (`null`: none); each gives `{ "plan", "recoveries" }`. Plan: `{ "open": path }`,
+  `{ "recover": { "show", "mode", "arm", "at" } }`, `{ "skipRecovery": { "show", "mode" } }` or `"empty"`.
+- `save`: a state.json content, loaded, saved to `$ROOT/app/state.json`: `loaded` (dates as seconds since 1970),
+  `saved` lines and `same` (the saved file loads back equal). Not pinned: a launch argument naming the same show in
+  another case or form, which Windows treats as the same show (`tst_paths`).
+
+## clock.json, displayroles.json, misc.json
+
+- `clock`: `{ "seconds": [text] }` gives a number or `null` each, `{ "text": [seconds] }` the field text.
+- `displayroles`: `{ "roles": [{ "displays": [{ "id", "mirrorOf"?, "builtIn"?, "active"? }], "main", "preferred"? }] }`
+  gives `{ "control", "candidates", "output", "mirror" }` each.
+- `misc`: one family per case: `launchArguments` (argument lists), `outputPresentation` (`requested`, `mode`),
+  `droppedFile` (`file`, `isFolder`, `isVideo`), `nearestPoint` (`point` `[x, y]`, `rects` `[[x, y, w, h]]`),
+  `textTail` (`text` or `null`, `count`, `maxBytes`?), `timingStats` (value lists), `recentTimings` (`capacity`,
+  `record`), `stressRun` (`total`, `mode`, `steps` of `{ "record": ms }`, `"count"`, `"stop"`; `null` when it does
+  not start).

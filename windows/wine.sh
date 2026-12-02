@@ -81,16 +81,17 @@ echo "$line"
 windows_path() { printf 'Z:%s' "${1//\//\\}"; }
 SUBITO_VECTORS=$(windows_path "$root/Tests/vectors")
 export SUBITO_VECTORS
-for test in tst_vectors tst_paths; do
+for test in tst_vectors tst_paths tst_core; do
     report="$out/$test-wine.txt"
     status=0
     rm -f "$report"
     wine "$out/tests/$test.exe" -o "$(windows_path "$report"),txt" >/dev/null 2>"$out/$test-wine.log" || status=$?
     tr -d '\r' 2>/dev/null <"$report" | grep -E '^(QINFO|FAIL|SKIP|Totals)' || true
-    # QtTest counts initTestCase and cleanupTestCase as passes, so a run of no test reads "2 passed".
-    passed=$(tr -d '\r' 2>/dev/null <"$report" | sed -n 's/^Totals: \([0-9]*\) passed, 0 failed.*/\1/p') || passed=
+    # QtTest counts initTestCase and cleanupTestCase as passes, so a run of no test reads "2 passed"; a skip fails too.
+    passed=$(tr -d '\r' 2>/dev/null <"$report" |
+        sed -n 's/^Totals: \([0-9]*\) passed, 0 failed, 0 skipped,.*/\1/p') || passed=
     [ "$status" = 0 ] && [ "${passed:-0}" -gt 2 ] || {
-        echo "$test.exe failed under Wine (exit $status, ${passed:-no} passed), report: $report" >&2
+        echo "$test.exe failed under Wine (exit $status, ${passed:-no} passed, none failed or skipped): $report" >&2
         echo "Wine log: $out/$test-wine.log" >&2
         exit 1
     }

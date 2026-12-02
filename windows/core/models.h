@@ -1,13 +1,14 @@
 #pragma once
 
 #include "json.h"
-#include "slots.h"
 
 #include <QString>
 #include <optional>
 #include <vector>
 
 constexpr qint64 currentFormat = 1;
+
+struct SlotOverride;
 
 struct Logo
 {
@@ -74,6 +75,7 @@ struct Item
 
     static Item decode(const json::Decoder &decoder);
     json::Out encode() const;
+    bool operator==(const Item &other) const;
 };
 
 struct Movie
@@ -85,6 +87,7 @@ struct Movie
 
     static Movie decode(const json::Decoder &decoder);
     json::Out encode() const;
+    bool operator==(const Movie &other) const;
 };
 
 struct Concert
@@ -103,4 +106,8 @@ struct Concert
     static Concert decode(const json::Decoder &decoder);
     // No `slots` key unless one is overridden, so an older file saves back unchanged.
     json::Out encode() const;
+    bool operator==(const Concert &other) const;
 };
+
+// Concert's slot overrides and the default set both need Logo, so Slots.swift's part comes after it.
+#include "slots.h"

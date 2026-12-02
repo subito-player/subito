@@ -15,10 +15,15 @@ add_executable(tst_paths tst_paths.cpp)
 target_link_libraries(tst_paths PRIVATE core Qt6::Test)
 add_test(NAME tst_paths COMMAND tst_paths)
 
+add_executable(tst_core tst_core.cpp)
+target_link_libraries(tst_core PRIVATE core Qt6::Test)
+add_test(NAME tst_core COMMAND tst_core)
+
 if(WIN32)
     # As the app: our C++ runtime linked in, so Qt's MinGW runtime DLLs serve only the Qt DLLs (make win-wine).
     target_link_options(tst_vectors PRIVATE -static)
     target_link_options(tst_paths PRIVATE -static)
+    target_link_options(tst_core PRIVATE -static)
 endif()
 
 # Needs the clips of make samples; build.sh test makes them when they are missing.

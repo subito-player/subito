@@ -1,0 +1,524 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "a folder becomes a movie ordered by number then name and nothing is written",
+      "input": {
+        "files": {
+          "My Show/.DS_Store": "",
+          "My Show/01_a.M4V": "",
+          "My Show/01_b.mp4": "",
+          "My Show/02_y.mov": "",
+          "My Show/03_z.avi": "",
+          "My Show/04_nested/01_inner.mp4": "",
+          "My Show/10_x.mp4": "",
+          "My Show/cover.mp4": "",
+          "My Show/notes.txt": ""
+        },
+        "steps": [{ "movieFromFolder": "$ROOT/My Show" }]
+      },
+      "expected": {
+        "steps": [
+          {
+            "movie": {
+              "colour": null,
+              "items": [
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "01_a.M4V",
+                    "number": 1,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "A"
+                  }
+                },
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "01_b.mp4",
+                    "number": 1,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "B"
+                  }
+                },
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "02_y.mov",
+                    "number": 2,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "Y"
+                  }
+                },
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "03_z.avi",
+                    "number": 3,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "Z"
+                  }
+                },
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "10_x.mp4",
+                    "number": 10,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "X"
+                  }
+                }
+              ],
+              "title": "My Show"
+            }
+          }
+        ],
+        "tree": [
+          "My Show/",
+          "My Show/.DS_Store",
+          "My Show/01_a.M4V",
+          "My Show/01_b.mp4",
+          "My Show/02_y.mov",
+          "My Show/03_z.avi",
+          "My Show/04_nested/",
+          "My Show/04_nested/01_inner.mp4",
+          "My Show/10_x.mp4",
+          "My Show/cover.mp4",
+          "My Show/notes.txt"
+        ]
+      }
+    },
+    {
+      "name": "a folder named like a clip is listed as one, as Swift's folder listing keeps folders",
+      "input": {
+        "files": { "Show/01_x.mp4/": "", "Show/02_y.mp4": "" },
+        "steps": [{ "movieFromFolder": "$ROOT/Show" }]
+      },
+      "expected": {
+        "steps": [
+          {
+            "movie": {
+              "colour": null,
+              "items": [
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "01_x.mp4",
+                    "number": 1,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "X"
+                  }
+                },
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "02_y.mp4",
+                    "number": 2,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "Y"
+                  }
+                }
+              ],
+              "title": "Show"
+            }
+          }
+        ],
+        "tree": ["Show/", "Show/01_x.mp4/", "Show/02_y.mp4"]
+      }
+    },
+    {
+      "name": "clips that need converting are listed until their MP4 exists",
+      "input": {
+        "files": { "Old/01_a.mkv": "", "Old/02_b.mp4": "", "Old/02_b.webm": "", "Old/03_c.avi": "", "Old/04_d.srt": "" },
+        "steps": [{ "movieFromFolder": "$ROOT/Old" }]
+      },
+      "expected": {
+        "steps": [
+          {
+            "movie": {
+              "colour": null,
+              "items": [
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "01_a.mkv",
+                    "number": 1,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "A"
+                  }
+                },
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "02_b.mp4",
+                    "number": 2,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "B"
+                  }
+                },
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "03_c.avi",
+                    "number": 3,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "C"
+                  }
+                }
+              ],
+              "title": "Old"
+            }
+          }
+        ],
+        "tree": ["Old/", "Old/01_a.mkv", "Old/02_b.mp4", "Old/02_b.webm", "Old/03_c.avi", "Old/04_d.srt"]
+      }
+    },
+    {
+      "name": "the first import writes the movie file inside the folder",
+      "input": {
+        "files": { "My Show/01_a.mp4": "", "My Show/02_b.mp4": "", "My Show/notes.txt": "" },
+        "steps": [{ "importFolder": "$ROOT/My Show" }, { "read": "$ROOT/My Show/My Show.movie.json" }]
+      },
+      "expected": {
+        "steps": [
+          { "url": "$ROOT/My Show/My Show.movie.json" },
+          [
+            "{",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "    {",
+            "      \"file\" : \"01_a.mp4\",",
+            "      \"type\" : \"clip\"",
+            "    },",
+            "    {",
+            "      \"file\" : \"02_b.mp4\",",
+            "      \"type\" : \"clip\"",
+            "    }",
+            "  ],",
+            "  \"title\" : \"My Show\"",
+            "}",
+            ""
+          ]
+        ],
+        "tree": ["My Show/", "My Show/01_a.mp4", "My Show/02_b.mp4", "My Show/My Show.movie.json", "My Show/notes.txt"]
+      }
+    },
+    {
+      "name": "a second import keeps the operator's edits",
+      "input": {
+        "files": { "My Show/01_a.mp4": "" },
+        "steps": [
+          { "importFolder": "$ROOT/My Show" },
+          {
+            "write": {
+              "My Show/02_b.mp4": "",
+              "My Show/My Show.movie.json": {
+                "format": 1,
+                "items": [{ "type": "clip", "file": "01_a.mp4" }],
+                "title": "Edited"
+              }
+            }
+          },
+          { "importFolder": "$ROOT/My Show" },
+          { "loadMovie": "$ROOT/My Show/My Show.movie.json" }
+        ]
+      },
+      "expected": {
+        "steps": [
+          { "url": "$ROOT/My Show/My Show.movie.json" },
+          "written",
+          { "url": "$ROOT/My Show/My Show.movie.json" },
+          {
+            "movie": {
+              "colour": null,
+              "items": [
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "01_a.mp4",
+                    "number": 1,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "A"
+                  }
+                }
+              ],
+              "title": "Edited"
+            }
+          }
+        ],
+        "tree": ["My Show/", "My Show/01_a.mp4", "My Show/02_b.mp4", "My Show/My Show.movie.json"]
+      }
+    },
+    {
+      "name": "the saved file spells accents precomposed",
+      "input": {
+        "files": { "Showman va\u0301gott/01_o\u030br.mp4": "" },
+        "steps": [
+          { "importFolder": "$ROOT/Showman va\u0301gott" },
+          { "read": "$ROOT/Showman va\u0301gott/Showman va\u0301gott.movie.json" }
+        ]
+      },
+      "expected": {
+        "steps": [
+          { "url": "$ROOT/Showman vágott/Showman vágott.movie.json" },
+          [
+            "{",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "    {",
+            "      \"file\" : \"01_őr.mp4\",",
+            "      \"type\" : \"clip\"",
+            "    }",
+            "  ],",
+            "  \"title\" : \"Showman vágott\"",
+            "}",
+            ""
+          ]
+        ],
+        "tree": ["Showman vágott/", "Showman vágott/01_őr.mp4", "Showman vágott/Showman vágott.movie.json"]
+      }
+    },
+    {
+      "name": "a folder opens as its generated movie, a movie file as itself",
+      "input": {
+        "files": {
+          "My Show/01_a.mp4": "",
+          "a.movie.json": { "format": 1, "items": [{ "type": "black" }], "title": "A" }
+        },
+        "steps": [
+          { "openMovie": "$ROOT/My Show" },
+          { "openMovie": "$ROOT/a.movie.json" },
+          { "openMovie": "$ROOT/gone.movie.json" }
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "movie": {
+              "colour": null,
+              "items": [
+                {
+                  "clip": {
+                    "brief": null,
+                    "colour": null,
+                    "file": "01_a.mp4",
+                    "number": 1,
+                    "plannedEnd": null,
+                    "tail": null,
+                    "title": "A"
+                  }
+                }
+              ],
+              "title": "My Show"
+            },
+            "url": "$ROOT/My Show/My Show.movie.json"
+          },
+          { "movie": { "colour": null, "items": ["black"], "title": "A" }, "url": "$ROOT/a.movie.json" },
+          { "error": { "missing": "$ROOT/gone.movie.json" } }
+        ],
+        "tree": ["My Show/", "My Show/01_a.mp4", "My Show/My Show.movie.json", "a.movie.json"]
+      }
+    },
+    {
+      "name": "a folder's movie file is named after the folder",
+      "input": { "files": {}, "steps": [{ "movieFile": "$ROOT/Shows/Gala" }] },
+      "expected": { "steps": [{ "url": "$ROOT/Shows/Gala/Gala.movie.json" }], "tree": [] }
+    },
+    {
+      "name": "a new concert names its file and never overwrites",
+      "input": {
+        "files": {},
+        "steps": [
+          { "createConcert": "$ROOT/Gala" },
+          { "createConcert": "$ROOT/Gala.json" },
+          { "createConcert": "$ROOT/Gala.concert.json" },
+          { "read": "$ROOT/Gala.concert.json" },
+          { "write": { "Gala.concert.json": { "format": 1, "items": [{ "type": "black" }], "title": "Gala" } } },
+          { "createConcert": "$ROOT/Gala.concert.json" },
+          { "loadConcert": "$ROOT/Gala.concert.json" }
+        ]
+      },
+      "expected": {
+        "steps": [
+          { "url": "$ROOT/Gala.concert.json" },
+          { "url": "$ROOT/Gala.concert.json" },
+          { "url": "$ROOT/Gala.concert.json" },
+          [
+            "{",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "",
+            "  ],",
+            "  \"logos\" : [",
+            "",
+            "  ],",
+            "  \"title\" : \"Gala\"",
+            "}",
+            ""
+          ],
+          "written",
+          { "url": "$ROOT/Gala.concert.json" },
+          { "cues": [{ "type": "black" }] }
+        ],
+        "tree": ["Gala.concert.json"]
+      }
+    },
+    {
+      "name": "a concert expands each movie in place",
+      "input": {
+        "files": {
+          "b.movie.json": { "format": 1, "items": [{ "type": "clip", "file": "03_z.mp4" }], "title": "B" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [
+              { "type": "black" },
+              { "type": "movie", "file": "movies/a.movie.json" },
+              { "type": "break", "countdown": true, "minutes": 20 },
+              { "type": "movie", "file": "b.movie.json" },
+              { "type": "logo", "logo": 1 }
+            ],
+            "title": "Gala"
+          },
+          "movies/a.movie.json": {
+            "format": 1,
+            "items": [
+              { "type": "clip", "file": "clips/01_x.mp4" },
+              { "type": "black" },
+              { "type": "clip", "file": "clips/02_y.mp4" }
+            ],
+            "title": "A"
+          }
+        },
+        "steps": [{ "loadConcert": "$ROOT/gala.concert.json" }]
+      },
+      "expected": {
+        "steps": [
+          {
+            "cues": [
+              { "type": "black" },
+              { "type": "clip", "file": "$ROOT/movies/clips/01_x.mp4", "movie": 0, "title": "X" },
+              { "type": "black", "movie": 0 },
+              { "type": "clip", "file": "$ROOT/movies/clips/02_y.mp4", "movie": 0, "title": "Y" },
+              { "type": "break", "countdown": true, "minutes": 20, "text": null },
+              { "type": "clip", "file": "$ROOT/03_z.mp4", "movie": 1, "title": "Z" },
+              { "type": "logo", "logo": 1 }
+            ]
+          }
+        ],
+        "tree": ["b.movie.json", "gala.concert.json", "movies/", "movies/a.movie.json"]
+      }
+    },
+    {
+      "name": "loading refuses nested movies, clips in a concert, missing movies and broken files",
+      "input": {
+        "files": {
+          "a.movie.json": { "format": 1, "items": [{ "type": "movie", "file": "b.movie.json" }], "title": "T" },
+          "bad.movie.json": "{ not json",
+          "clips.concert.json": {
+            "format": 1,
+            "items": [{ "type": "clip", "file": "01_x.mp4" }],
+            "logos": [],
+            "title": "T"
+          },
+          "gone.concert.json": { "format": 1, "items": [{ "type": "movie", "file": "gone.movie.json" }], "title": "T" },
+          "new.concert.json": { "format": 2, "items": [{ "type": "hologram" }], "title": "T" },
+          "ok.movie.json": {
+            "format": 1,
+            "items": [{ "type": "black" }, { "type": "break", "minutes": 1 }, { "type": "logo", "logo": 1 }],
+            "title": "T"
+          }
+        },
+        "steps": [
+          { "loadMovie": "$ROOT/a.movie.json" },
+          { "loadMovie": "$ROOT/ok.movie.json" },
+          { "loadConcert": "$ROOT/clips.concert.json" },
+          { "loadConcert": "$ROOT/gone.concert.json" },
+          { "loadConcert": "$ROOT/new.concert.json" },
+          { "loadMovie": "$ROOT/bad.movie.json" },
+          { "loadMovie": "$ROOT/missing.movie.json" }
+        ]
+      },
+      "expected": {
+        "steps": [
+          { "error": "a.movie.json is a movie but contains another movie. Movies cannot be nested." },
+          {
+            "movie": {
+              "colour": null,
+              "items": ["black", { "break": { "countdown": false, "minutes": 1, "text": null } }, { "logo": 1 }],
+              "title": "T"
+            }
+          },
+          { "error": "clips.concert.json is a concert but contains a clip. Put clips in a movie and add the movie." },
+          { "error": "gone.concert.json refers to the movie gone.movie.json, which does not exist." },
+          { "error": "new.concert.json uses format 2, but this version only reads format 1. Update the app." },
+          { "error": "bad.movie.json is not valid: The given data was not valid JSON." },
+          { "error": { "missing": "$ROOT/missing.movie.json" } }
+        ],
+        "tree": [
+          "a.movie.json",
+          "bad.movie.json",
+          "clips.concert.json",
+          "gone.concert.json",
+          "new.concert.json",
+          "ok.movie.json"
+        ]
+      }
+    },
+    {
+      "name": "a path is relative only inside the file's own folder tree",
+      "input": {
+        "files": { "shows/gala/gala.concert.json": { "format": 1, "title": "G" } },
+        "steps": [
+          { "relativePath": { "from": "$ROOT/shows/gala/gala.concert.json", "to": "$ROOT/shows/gala/a.movie.json" } },
+          { "relativePath": { "from": "$ROOT/shows/gala/gala.concert.json", "to": "$ROOT/shows/gala/clips/01_x.mp4" } },
+          { "relativePath": { "from": "$ROOT/shows/gala/gala.concert.json", "to": "$ROOT/shows/clips/01_x.mp4" } },
+          { "relativePath": { "from": "$ROOT/shows/gala/gala.concert.json", "to": "$ROOT/shows/gala2/01_x.mp4" } },
+          { "relativePath": { "from": "$ROOT/shows/gala/gala.concert.json", "to": "$ROOT/shows/gala" } },
+          { "relativePath": { "from": "$ROOT/shows/gala/gala.concert.json", "to": "/Volumes/USB/01_x.mp4" } },
+          { "relativePath": { "from": "$ROOT/shows/gala/gala.concert.json", "to": "$ROOT/shows/gala/./a.movie.json" } },
+          {
+            "relativePath": {
+              "from": "$ROOT/shows/gala/gala.concert.json",
+              "to": "$ROOT/shows/gala/x/../clips/01_x.mp4"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "steps": [
+          "a.movie.json",
+          "clips/01_x.mp4",
+          "$ROOT/shows/clips/01_x.mp4",
+          "$ROOT/shows/gala2/01_x.mp4",
+          "$ROOT/shows/gala",
+          "/Volumes/USB/01_x.mp4",
+          "a.movie.json",
+          "clips/01_x.mp4"
+        ],
+        "tree": ["shows/", "shows/gala/", "shows/gala/gala.concert.json"]
+      }
+    }
+  ]
+}

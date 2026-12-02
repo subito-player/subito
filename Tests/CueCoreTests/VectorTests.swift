@@ -8,7 +8,9 @@ private let vectorsFolder = URL(fileURLWithPath: #filePath).deletingLastPathComp
 
 // The shared vectors are the port's spec: CueCore must still compute every stored `expected`.
 @Suite struct VectorTests {
-    @Test(arguments: ["showstate", "keymap", "models"])
+    @Test(arguments: [
+        "showstate", "keymap", "models", "document", "loader", "slots", "recovery", "clock", "displayroles", "misc",
+    ])
     func storedExpectationsMatchCueCore(module: String) throws {
         let url = vectorsFolder.appendingPathComponent("\(module).json")
         let fileName = url.lastPathComponent
@@ -49,7 +51,11 @@ private let vectorsFolder = URL(fileURLWithPath: #filePath).deletingLastPathComp
         case "showstate": return try input["fadesCover"] == nil ? showState(input) : fadesCover(input)
         case "keymap": return try keyMap(input)
         case "models": return try models(input)
-        default: throw VectorInputError(description: "no runner for \(module)")
+        default:
+            guard let result = try VectorRunners.run(module, input) else {
+                throw VectorInputError(description: "no runner for \(module)")
+            }
+            return result
         }
     }
 
