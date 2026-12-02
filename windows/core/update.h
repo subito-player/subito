@@ -25,7 +25,7 @@ private:
 // What the app asks GitHub for and what it does with the answer; it never downloads or installs anything.
 namespace Update {
 
-// Which download the badge offers.
+// Which download the badge offers: the .dmg; on Windows the installer, else the portable zip.
 enum class Platform { mac, windows };
 
 struct Release
@@ -43,7 +43,7 @@ struct Failure
         network,
         http,
         malformed,
-        // A draft, a prerelease or a tag that is no version; on Windows also a release without the Windows zip.
+        // A draft, a prerelease or a tag that is no version; on Windows also a release without a Windows download.
         noRelease,
     };
     Kind kind = Kind::malformed;

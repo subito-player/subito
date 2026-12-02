@@ -67,10 +67,22 @@ static QString link(const json::Decoder &decoder)
     return text;
 }
 
-static bool offers(Platform platform, const QString &asset)
+// Best first: on Windows the installer, then the portable zip.
+static QStringList suffixes(Platform platform)
+{
+    if (platform == Platform::mac)
+        return {QStringLiteral(".dmg")};
+    return {QStringLiteral("-windows-x64-setup.exe"), QStringLiteral("-windows-x64.zip")};
+}
+
+// The index of the suffix the name ends with, the list's size for none.
+static qsizetype rank(const QStringList &wanted, const QString &asset)
 {
     const QString name = asset.toLower();
-    return name.endsWith(platform == Platform::mac ? QLatin1String(".dmg") : QLatin1String("-windows-x64.zip"));
+    qsizetype index = 0;
+    while (index < wanted.size() && !name.endsWith(wanted[index]))
+        ++index;
+    return index;
 }
 
 Release release(const QByteArray &data, Platform platform)
@@ -79,6 +91,8 @@ Release release(const QByteArray &data, Platform platform)
     QString page;
     bool unusable = false;
     std::optional<QString> download;
+    const QStringList wanted = suffixes(platform);
+    qsizetype best = wanted.size();
     try {
         const json::Keyed payload = json::Decoder::parse(data).keyed();
         tag = payload["tag_name"].string();
@@ -92,8 +106,11 @@ Release release(const QByteArray &data, Platform platform)
                 const json::Keyed fields = asset.keyed();
                 const QString name = fields["name"].string();
                 const QString url = link(fields["browser_download_url"]);
-                if (!download && offers(platform, name))
+                // The first asset of the best kind wins.
+                if (const qsizetype kind = rank(wanted, name); kind < best) {
+                    best = kind;
                     download = url;
+                }
             }
         }
     } catch (const json::DecodingError &) {

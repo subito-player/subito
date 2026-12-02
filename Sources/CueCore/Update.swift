@@ -37,9 +37,9 @@ public enum Update {
     public enum Platform: Sendable {
         case mac, windows
 
-        fileprivate func offers(_ asset: String) -> Bool {
-            let name = asset.lowercased()
-            return self == .mac ? name.hasSuffix(".dmg") : name.hasSuffix("-windows-x64.zip")
+        // Best first: on Windows the installer, then the portable zip.
+        fileprivate var suffixes: [String] {
+            self == .mac ? [".dmg"] : ["-windows-x64-setup.exe", "-windows-x64.zip"]
         }
     }
 
@@ -55,7 +55,7 @@ public enum Update {
         case network
         case http(Int)
         case malformed
-        // A draft, a prerelease or a tag that is no version; on Windows also a release without the Windows zip.
+        // A draft, a prerelease or a tag that is no version; on Windows also a release without a Windows download.
         case noRelease
     }
 
@@ -95,7 +95,10 @@ public enum Update {
         guard payload.draft != true, payload.prerelease != true, let version = AppVersion(payload.tag) else {
             throw Failure.noRelease
         }
-        let download = payload.assets?.first { platform.offers($0.name) }?.url
+        let assets = payload.assets ?? []
+        let download = platform.suffixes.lazy.compactMap { suffix in
+            assets.first { $0.name.lowercased().hasSuffix(suffix) }?.url
+        }.first
         // These URLs get opened in the browser, so nothing but https is taken from the answer.
         guard payload.page.scheme == "https", download.map({ $0.scheme == "https" }) ?? true else {
             throw Failure.malformed
