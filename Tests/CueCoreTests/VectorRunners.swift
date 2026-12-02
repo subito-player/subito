@@ -5,7 +5,7 @@ import Foundation
 
 // The runners after showstate, keymap and models; VectorTests dispatches here, nil for an unknown module.
 enum VectorRunners {
-    static func run(_ module: String, _ input: [String: Any]) throws -> Any? {
+    static func run(_ module: String, _ input: [String: Any]) async throws -> Any? {
         switch module {
         case "document": return try onDisk { try document(input, $0) }
         case "loader": return try onDisk { try loader(input, $0) }
@@ -14,6 +14,16 @@ enum VectorRunners {
         case "clock": return try clock(input)
         case "displayroles": return try displayRoles(input)
         case "misc": return try misc(input)
+        case "preflight": return try preflight(input)
+        case "cheatsheet": return try cheatSheet(input)
+        case "checkreport": return try checkReport(input)
+        case "mcp":
+            var result: Any = NSNull()
+            try await withAsyncTempDir { dir in
+                result = try await mcp(input, VectorDisk(root: dir.resolvingSymlinksInPath().path))
+            }
+            return result
+        case "update": return try update(input)
         default: return nil
         }
     }
@@ -546,7 +556,7 @@ enum VectorRunners {
         throw VectorInputError(description: "misc: no known family")
     }
 
-    private static func numbers(_ value: Any?, _ count: Int?) throws -> [Double] {
+    static func numbers(_ value: Any?, _ count: Int?) throws -> [Double] {
         let list = try VectorInput.array(value, "numbers").map { try VectorInput.number($0, "number") }
         guard count == nil || list.count == count else { throw VectorInputError(description: "numbers: wrong count") }
         return list

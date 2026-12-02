@@ -33,6 +33,16 @@ public struct AppVersion: Comparable, Sendable, CustomStringConvertible {
 
 // What the app asks GitHub for and what it does with the answer; it never downloads or installs anything.
 public enum Update {
+    // Which download the badge offers; .windows is the Windows port's rule, pinned in Tests/vectors/update.json.
+    public enum Platform: Sendable {
+        case mac, windows
+
+        fileprivate func offers(_ asset: String) -> Bool {
+            let name = asset.lowercased()
+            return self == .mac ? name.hasSuffix(".dmg") : name.hasSuffix("-windows-x64.zip")
+        }
+    }
+
     public struct Release: Equatable, Sendable {
         public var version: AppVersion
         public var pageURL: URL
@@ -45,7 +55,7 @@ public enum Update {
         case network
         case http(Int)
         case malformed
-        // A draft, a prerelease or a tag that is no version.
+        // A draft, a prerelease or a tag that is no version; on Windows also a release without the Windows zip.
         case noRelease
     }
 
@@ -80,16 +90,18 @@ public enum Update {
     }
 
     // The body of GET /repos/<owner>/<name>/releases/latest.
-    public static func release(from data: Data) throws -> Release {
+    public static func release(from data: Data, platform: Platform = .mac) throws -> Release {
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else { throw Failure.malformed }
         guard payload.draft != true, payload.prerelease != true, let version = AppVersion(payload.tag) else {
             throw Failure.noRelease
         }
-        let download = payload.assets?.first { $0.name.lowercased().hasSuffix(".dmg") }?.url
+        let download = payload.assets?.first { platform.offers($0.name) }?.url
         // These URLs get opened in the browser, so nothing but https is taken from the answer.
         guard payload.page.scheme == "https", download.map({ $0.scheme == "https" }) ?? true else {
             throw Failure.malformed
         }
+        // No badge then: the release page would offer only Mac files.
+        if platform == .windows, download == nil { throw Failure.noRelease }
         return Release(version: version, pageURL: payload.page, downloadURL: download)
     }
 

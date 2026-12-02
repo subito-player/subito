@@ -230,6 +230,9 @@ GL contexts. Report the commands you ran and their results.
 - W2d: `Preflight`, `CheatSheet`, `CheckCommand`, `CheckReport`, `MCPServer`, `MCPTools`, `Update`, `ClaudeSetup` and
   the cross-platform part of `Conversion` against `preflight`, `cheatsheet`, `checkreport`, `mcp`, `update`.
   `KeyChord.label` and `KeyMap.installDefault` go to W3 with its Alt and Ctrl names.
+- W2d done: the core port is complete. Left for W4: `Check.report` (probes into `Preflight`), the yellow "plays here,
+  not on the Mac app" finding for MKV, WebM, AVI, and the Recycle Bin wording of the `--mcp` texts (they name the
+  macOS Trash and the `.app` bundle).
 - Accept: `make vectors && git diff --exit-code Tests/vectors`; `make test` (count grows by the vector tests,
   CueCore gate unchanged); `make win-test` with the 90% gate on `windows/core`; `tst_vectors.exe` and
   `tst_paths.exe` under Wine if W0 marked console programs as working.

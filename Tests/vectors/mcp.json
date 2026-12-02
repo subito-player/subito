@@ -1,0 +1,1055 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "initialize echoes a supported protocol version",
+      "input": {
+        "steps": [
+          { "id": 0, "jsonrpc": "2.0", "method": "initialize", "params": { "protocolVersion": "2025-11-25" } },
+          { "id": 1, "jsonrpc": "2.0", "method": "initialize", "params": { "protocolVersion": "2025-06-18" } },
+          { "id": 2, "jsonrpc": "2.0", "method": "initialize", "params": { "protocolVersion": "2025-03-26" } },
+          { "id": 3, "jsonrpc": "2.0", "method": "initialize", "params": { "protocolVersion": "2024-11-05" } }
+        ]
+      },
+      "expected": {
+        "log": [],
+        "replies": [
+          "{\"id\":0,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}",
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2025-06-18\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2025-03-26\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2024-11-05\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "initialize offers the newest for an unknown version or none",
+      "input": {
+        "steps": [
+          { "id": 1, "jsonrpc": "2.0", "method": "initialize", "params": { "protocolVersion": "2099-01-01" } },
+          { "id": 2, "jsonrpc": "2.0", "method": "initialize" },
+          { "id": 3, "jsonrpc": "2.0", "method": "initialize", "params": { "protocolVersion": 5 } },
+          { "id": 4, "jsonrpc": "2.0", "method": "initialize", "params": [1] }
+        ]
+      },
+      "expected": {
+        "log": [],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}",
+          "{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{}},\"instructions\":\"Player plays movie and concert JSON files behind a live orchestra. Call show_file_format before writing a show. Read an existing file with read_show before changing it, then send the whole file to write_show: fields left out are lost. Paths are absolute or start with ~; inside a show they may also be relative to its file. check_show reports problems and writes nothing.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"player\",\"version\":\"9.8.7\"}}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "notifications and blank lines get no reply",
+      "input": {
+        "steps": [
+          "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+          "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1}}",
+          "{\"jsonrpc\":\"2.0\",\"method\":\"no/such/method\"}",
+          "",
+          "   ",
+          "\t\r",
+          "  "
+        ]
+      },
+      "expected": { "log": [], "replies": [null, null, null, null, null, null, null], "tree": [] }
+    },
+    {
+      "name": "unreadable lines and invalid ids get an error without an id",
+      "input": {
+        "steps": [
+          "{ not json",
+          "[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}]",
+          "42",
+          "\"ping\"",
+          "null",
+          "{\"jsonrpc\":\"2.0\",\"id\":true,\"method\":\"ping\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":null,\"method\":\"ping\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":{},\"method\":\"ping\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":[1],\"method\":\"ping\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"} x",
+          "1, 2",
+          "{\"a\":NaN}"
+        ]
+      },
+      "expected": {
+        "log": [],
+        "replies": [
+          "{\"error\":{\"code\":-32700,\"message\":\"Parse error\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32700,\"message\":\"Parse error\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32700,\"message\":\"Parse error\"},\"id\":null,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32700,\"message\":\"Parse error\"},\"id\":null,\"jsonrpc\":\"2.0\"}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "unknown methods and malformed requests keep their id",
+      "input": {
+        "steps": [
+          { "id": 7, "jsonrpc": "2.0", "method": "resources/list" },
+          "{\"jsonrpc\":\"2.0\",\"id\":\"x\"}",
+          "{\"jsonrpc\":\"1.0\",\"id\":2,\"method\":\"ping\"}",
+          "{\"id\":3,\"method\":\"ping\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":5}",
+          { "id": 5, "jsonrpc": "2.0", "method": "Ping" },
+          { "id": 6, "jsonrpc": "2.0", "method": "m\u0001\u001f\t\n \"\\/é" }
+        ]
+      },
+      "expected": {
+        "log": [],
+        "replies": [
+          "{\"error\":{\"code\":-32601,\"message\":\"Method not found: resources/list\"},\"id\":7,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":\"x\",\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":2,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":3,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32600,\"message\":\"Invalid request\"},\"id\":4,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32601,\"message\":\"Method not found: Ping\"},\"id\":5,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32601,\"message\":\"Method not found: m\\u0001\\u001f\\t\\n \\\"\\\\/é\"},\"id\":6,\"jsonrpc\":\"2.0\"}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "ping answers empty and echoes any id form; a CRLF line reads as one",
+      "input": {
+        "steps": [
+          { "id": "abc", "jsonrpc": "2.0", "method": "ping" },
+          { "id": 0, "jsonrpc": "2.0", "method": "ping" },
+          { "id": -1, "jsonrpc": "2.0", "method": "ping" },
+          { "id": 1.5, "jsonrpc": "2.0", "method": "ping" },
+          { "id": "", "jsonrpc": "2.0", "method": "ping" },
+          { "id": 2, "jsonrpc": "2.0", "method": "ping", "params": [1] },
+          "{\"jsonrpc\":\"2.0\",\"id\":1e3,\"method\":\"ping\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":7.0,\"method\":\"ping\"}",
+          "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"ping\"}\r",
+          "  {\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"ping\"}  "
+        ]
+      },
+      "expected": {
+        "log": [],
+        "replies": [
+          "{\"id\":\"abc\",\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":0,\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":-1,\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":1.5,\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":\"\",\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":1000,\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":7,\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":8,\"jsonrpc\":\"2.0\",\"result\":{}}",
+          "{\"id\":9,\"jsonrpc\":\"2.0\",\"result\":{}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "tools/list names the four tools",
+      "input": { "steps": [{ "id": 1, "jsonrpc": "2.0", "method": "tools/list" }] },
+      "expected": {
+        "log": [],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"tools\":[{\"description\":\"The Player show file format (movie and concert JSON) as Markdown. Read it before writing a show.\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"},\"name\":\"show_file_format\"},{\"description\":\"Read a Player show: a .movie.json, a .concert.json or a clip folder. Returns JSON {\\\"path\\\", \\\"saved\\\", \\\"show\\\"}, where show is the file as Player reads it. A clip folder returns its <folder>.movie.json; without one, the movie Player would generate from the NN_name.mp4 files, with saved false and path where it would be saved. Refused when Player cannot load the show. Writes nothing.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"},\"name\":\"read_show\"},{\"description\":\"Write a complete Player movie or concert file and return its check report (as check_show). path must end in .movie.json or .concert.json (the suffix sets the type) and its folder must exist. show is the whole file as a JSON object: fields left out are lost, so read_show a file before changing it. Paths inside the show that are absolute or start with ~ are stored relative when they are inside the file's folder, else absolute. A file it replaces goes to the macOS Trash first, and the result says so: tell the user. Refused, with nothing written: an invalid show (format, item types, a clip in a concert, a movie in a movie, a movie file that is missing or does not load), because Player could not open it; and a file open in a running Player, because the app's next save would overwrite it: ask the user to close the show in Player, then retry.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"},\"show\":{\"description\":\"The complete movie or concert.\",\"type\":\"object\"}},\"required\":[\"path\",\"show\"],\"type\":\"object\"},\"name\":\"write_show\"},{\"description\":\"Check a Player show like `Player --check`: a .movie.json, a .concert.json or a clip folder. Returns the JSON report: result ok, warnings (still plays), blocked (a clip cannot play) or error (the show cannot be loaded), with findings per cue such as missing or unplayable clips and timing mismatches. Writes nothing.\",\"inputSchema\":{\"properties\":{\"path\":{\"description\":\"Absolute path, or one starting with ~.\",\"type\":\"string\"}},\"required\":[\"path\"],\"type\":\"object\"},\"name\":\"check_show\"}]}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "an unknown tool is a protocol error, bad arguments a tool error",
+      "input": {
+        "steps": [
+          { "id": 1, "jsonrpc": "2.0", "method": "tools/call", "params": { "name": "delete_show", "arguments": {} } },
+          { "id": 2, "jsonrpc": "2.0", "method": "tools/call", "params": { "name": "delete_show", "arguments": 5 } },
+          { "id": 3, "jsonrpc": "2.0", "method": "tools/call", "params": { "name": "read_show", "arguments": {} } },
+          { "id": 4, "jsonrpc": "2.0", "method": "tools/call", "params": { "name": "read_show", "arguments": null } },
+          { "id": 5, "jsonrpc": "2.0", "method": "tools/call", "params": { "arguments": {} } },
+          { "id": 6, "jsonrpc": "2.0", "method": "tools/call" },
+          {
+            "id": 7,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "" } }
+          },
+          {
+            "id": 8,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "check_show", "arguments": { "path": 5 } }
+          },
+          {
+            "id": 9,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "shows/a.movie.json" } }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp delete_show -: error: arguments must be a JSON object.",
+          "mcp read_show -: error: path is required: an absolute path or one starting with ~.",
+          "mcp read_show -: error: arguments must be a JSON object.",
+          "mcp read_show -: error: path is required: an absolute path or one starting with ~.",
+          "mcp check_show -: error: path is required: an absolute path or one starting with ~.",
+          "mcp read_show -: error: shows/a.movie.json is relative: give an absolute path or one starting with ~."
+        ],
+        "replies": [
+          "{\"error\":{\"code\":-32602,\"message\":\"Unknown tool: delete_show\"},\"id\":1,\"jsonrpc\":\"2.0\"}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"arguments must be a JSON object.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"path is required: an absolute path or one starting with ~.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"arguments must be a JSON object.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"error\":{\"code\":-32602,\"message\":\"Unknown tool: \"},\"id\":5,\"jsonrpc\":\"2.0\"}",
+          "{\"error\":{\"code\":-32602,\"message\":\"Unknown tool: \"},\"id\":6,\"jsonrpc\":\"2.0\"}",
+          "{\"id\":7,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"path is required: an absolute path or one starting with ~.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":8,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"path is required: an absolute path or one starting with ~.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":9,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"shows/a.movie.json is relative: give an absolute path or one starting with ~.\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "show_file_format returns the injected text",
+      "input": {
+        "showFileFormat": "# Show files\n\nA \"movie\" file:\n",
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "show_file_format", "arguments": {} }
+          },
+          { "id": 2, "jsonrpc": "2.0", "method": "tools/call", "params": { "name": "show_file_format" } }
+        ]
+      },
+      "expected": {
+        "log": ["mcp show_file_format -: ok", "mcp show_file_format -: ok"],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"# Show files\\n\\nA \\\"movie\\\" file:\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"# Show files\\n\\nA \\\"movie\\\" file:\\n\",\"type\":\"text\"}],\"isError\":false}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "show_file_format fails when the app lacks the text",
+      "input": {
+        "showFileFormat": null,
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "show_file_format", "arguments": {} }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp show_file_format -: error: show-files.md is missing from the app bundle: rebuild the app with make app."
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"show-files.md is missing from the app bundle: rebuild the app with make app.\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "write refuses other names, missing folders and relative paths, writing nothing",
+      "input": {
+        "files": { "sub/": "" },
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.json", "show": { "format": 1, "items": [], "title": "T" } }
+            }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json.txt", "show": { "format": 1, "items": [], "title": "T" } }
+            }
+          },
+          {
+            "id": 3,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/A.MOVIE.JSON", "show": { "format": 1, "items": [], "title": "T" } }
+            }
+          },
+          {
+            "id": 4,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/missing/a.movie.json", "show": { "format": 1, "items": [], "title": "T" } }
+            }
+          },
+          {
+            "id": 5,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "shows/a.movie.json", "show": { "format": 1, "items": [], "title": "T" } }
+            }
+          },
+          {
+            "id": 6,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/sub/a.movie.json", "show": [{ "format": 1, "items": [], "title": "T" }] }
+            }
+          },
+          {
+            "id": 7,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "write_show", "arguments": { "path": "$ROOT/sub/a.movie.json" } }
+          },
+          {
+            "id": 8,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/sub", "show": { "format": 1, "items": [], "title": "T" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/a.json: error: Not written: a.json is not a show file name: it must end in .movie.json or .concert.json.",
+          "mcp write_show $ROOT/a.movie.json.txt: error: Not written: a.movie.json.txt is not a show file name: it must end in .movie.json or .concert.json.",
+          "mcp write_show $ROOT/A.MOVIE.JSON: error: Not written: A.MOVIE.JSON is not a show file name: it must end in .movie.json or .concert.json.",
+          "mcp write_show $ROOT/missing/a.movie.json: error: Not written: the folder $ROOT/missing does not exist.",
+          "mcp write_show -: error: shows/a.movie.json is relative: give an absolute path or one starting with ~.",
+          "mcp write_show $ROOT/sub/a.movie.json: error: Not written: show must be the complete movie or concert as a JSON object.",
+          "mcp write_show $ROOT/sub/a.movie.json: error: Not written: show must be the complete movie or concert as a JSON object.",
+          "mcp write_show $ROOT/sub: error: Not written: sub is not a show file name: it must end in .movie.json or .concert.json."
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.json is not a show file name: it must end in .movie.json or .concert.json.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json.txt is not a show file name: it must end in .movie.json or .concert.json.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: A.MOVIE.JSON is not a show file name: it must end in .movie.json or .concert.json.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: the folder $ROOT/missing does not exist.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":5,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"shows/a.movie.json is relative: give an absolute path or one starting with ~.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":6,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: show must be the complete movie or concert as a JSON object.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":7,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: show must be the complete movie or concert as a JSON object.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":8,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: sub is not a show file name: it must end in .movie.json or .concert.json.\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": ["sub/"]
+      }
+    },
+    {
+      "name": "an invalid show leaves the file untouched",
+      "input": {
+        "files": {
+          "a.concert.json": "{ \"format\": 1, \"title\": \"Before\" }",
+          "a.movie.json": "{ \"format\": 1, \"title\": \"Before\" }",
+          "nested.movie.json": { "format": 1, "items": [{ "type": "movie", "file": "x.movie.json" }], "title": "N" }
+        },
+        "read": ["$ROOT/a.concert.json", "$ROOT/a.movie.json"],
+        "steps": [
+          {
+            "id": 0,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/a.concert.json",
+                "show": { "format": 1, "items": [{ "type": "clip", "file": "01_a.mp4" }], "title": "T" }
+              }
+            }
+          },
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/a.concert.json",
+                "show": { "format": 1, "items": [{ "type": "movie", "file": "gone.movie.json" }], "title": "T" }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/a.concert.json",
+                "show": { "format": 1, "items": [{ "type": "movie", "file": "nested.movie.json" }], "title": "T" }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/a.concert.json",
+                "show": { "format": 1, "items": [], "logos": [5], "title": "T" }
+              }
+            }
+          },
+          {
+            "id": 4,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/a.movie.json",
+                "show": { "format": 1, "items": [{ "type": "movie", "file": "b.movie.json" }], "title": "T" }
+              }
+            }
+          },
+          {
+            "id": 5,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 2, "items": [], "title": "T" } }
+            }
+          },
+          {
+            "id": 6,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/a.movie.json",
+                "show": { "format": 1, "items": [{ "type": "hologram" }], "title": "T" }
+              }
+            }
+          },
+          {
+            "id": 7,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 1, "items": [] } }
+            }
+          },
+          {
+            "id": 8,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "items": [], "title": "T" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/a.concert.json: error: Not written: a.concert.json is a concert but contains a clip. Put clips in a movie and add the movie.",
+          "mcp write_show $ROOT/a.concert.json: error: Not written: a.concert.json refers to the movie gone.movie.json, which does not exist.",
+          "mcp write_show $ROOT/a.concert.json: error: Not written: nested.movie.json is a movie but contains another movie. Movies cannot be nested.",
+          "mcp write_show $ROOT/a.concert.json: error: Not written: a.concert.json is not valid: Expected to decode Dictionary<String, Any> but found number instead. at .logos[0]",
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json is a movie but contains another movie. Movies cannot be nested.",
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json uses format 2, but this version only reads format 1. Update the app.",
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json is not valid: unknown item type \"hologram\" at .items[0].type",
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json is not valid: missing \"title\"",
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json is not valid: missing \"format\""
+        ],
+        "read": {
+          "$ROOT/a.concert.json": ["{ \"format\": 1, \"title\": \"Before\" }"],
+          "$ROOT/a.movie.json": ["{ \"format\": 1, \"title\": \"Before\" }"]
+        },
+        "replies": [
+          "{\"id\":0,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.concert.json is a concert but contains a clip. Put clips in a movie and add the movie.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.concert.json refers to the movie gone.movie.json, which does not exist.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: nested.movie.json is a movie but contains another movie. Movies cannot be nested.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.concert.json is not valid: Expected to decode Dictionary<String, Any> but found number instead. at .logos[0]\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json is a movie but contains another movie. Movies cannot be nested.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":5,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json uses format 2, but this version only reads format 1. Update the app.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":6,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json is not valid: unknown item type \\\"hologram\\\" at .items[0].type\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":7,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json is not valid: missing \\\"title\\\"\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":8,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json is not valid: missing \\\"format\\\"\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": ["a.concert.json", "a.movie.json", "nested.movie.json"]
+      }
+    },
+    {
+      "name": "paths inside the show folder tree are stored relative, others absolute",
+      "input": {
+        "files": { "clips/01_a.mp4": "", "logos/orchestra.png": "", "slots/thanks.mp4": "" },
+        "read": ["$ROOT/clips/clips.movie.json", "$ROOT/gala.concert.json"],
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/clips/clips.movie.json",
+                "show": {
+                  "format": 1,
+                  "items": [
+                    { "type": "clip", "file": "$ROOT/clips/01_a.mp4", "plannedEnd": 1 },
+                    { "type": "clip", "file": "/Volumes/Show Drive/02_b.mp4" },
+                    { "type": "clip", "file": "03_c.mp4", "planned_end_s": 212.5, "tail_s": 60 },
+                    { "type": "clip", "file": "$ROOT/clips/./sub/../04_d.mp4" },
+                    { "type": "clip", "file": "$ROOT/logos/orchestra.png" }
+                  ],
+                  "title": "Clips"
+                }
+              }
+            }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": {
+                "path": "$ROOT/gala.concert.json",
+                "show": {
+                  "format": 1,
+                  "items": [
+                    { "type": "movie", "file": "$ROOT/clips/clips.movie.json" },
+                    { "type": "black" },
+                    { "type": "logo", "logo": 1 }
+                  ],
+                  "logos": ["$ROOT/logos/orchestra.png", "/Library/Logos/sponsor.png"],
+                  "slots": [
+                    null,
+                    { "name": "Thanks", "file": "$ROOT/slots/thanks.mp4" },
+                    { "name": "Empty", "file": "" }
+                  ],
+                  "title": "Gala"
+                }
+              }
+            }
+          },
+          {
+            "id": 3,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "$ROOT/gala.concert.json" } }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/clips/clips.movie.json: written, check ok",
+          "mcp write_show $ROOT/gala.concert.json: written, check ok",
+          "mcp read_show $ROOT/gala.concert.json: ok"
+        ],
+        "read": {
+          "$ROOT/clips/clips.movie.json": [
+            "{",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "    {",
+            "      \"file\" : \"01_a.mp4\",",
+            "      \"type\" : \"clip\"",
+            "    },",
+            "    {",
+            "      \"file\" : \"/Volumes/Show Drive/02_b.mp4\",",
+            "      \"type\" : \"clip\"",
+            "    },",
+            "    {",
+            "      \"file\" : \"03_c.mp4\",",
+            "      \"planned_end_s\" : 212.5,",
+            "      \"tail_s\" : 60,",
+            "      \"type\" : \"clip\"",
+            "    },",
+            "    {",
+            "      \"file\" : \"04_d.mp4\",",
+            "      \"type\" : \"clip\"",
+            "    },",
+            "    {",
+            "      \"file\" : \"$ROOT/logos/orchestra.png\",",
+            "      \"type\" : \"clip\"",
+            "    }",
+            "  ],",
+            "  \"title\" : \"Clips\"",
+            "}",
+            ""
+          ],
+          "$ROOT/gala.concert.json": [
+            "{",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "    {",
+            "      \"file\" : \"clips/clips.movie.json\",",
+            "      \"type\" : \"movie\"",
+            "    },",
+            "    {",
+            "      \"type\" : \"black\"",
+            "    },",
+            "    {",
+            "      \"logo\" : 1,",
+            "      \"type\" : \"logo\"",
+            "    }",
+            "  ],",
+            "  \"logos\" : [",
+            "    \"logos/orchestra.png\",",
+            "    \"/Library/Logos/sponsor.png\"",
+            "  ],",
+            "  \"slots\" : [",
+            "    null,",
+            "    {",
+            "      \"file\" : \"slots/thanks.mp4\",",
+            "      \"name\" : \"Thanks\"",
+            "    },",
+            "    {",
+            "      \"file\" : \"\",",
+            "      \"name\" : \"Empty\"",
+            "    }",
+            "  ],",
+            "  \"title\" : \"Gala\"",
+            "}",
+            ""
+          ]
+        },
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 5,\\n  \\\"findings\\\" : [\\n\\n  ],\\n  \\\"result\\\" : \\\"ok\\\",\\n  \\\"show\\\" : \\\"$ROOT/clips/clips.movie.json\\\",\\n  \\\"title\\\" : \\\"Clips\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 7,\\n  \\\"findings\\\" : [\\n\\n  ],\\n  \\\"result\\\" : \\\"ok\\\",\\n  \\\"show\\\" : \\\"$ROOT/gala.concert.json\\\",\\n  \\\"title\\\" : \\\"Gala\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"path\\\" : \\\"$ROOT/gala.concert.json\\\",\\n  \\\"saved\\\" : true,\\n  \\\"show\\\" : {\\n    \\\"format\\\" : 1,\\n    \\\"items\\\" : [\\n      {\\n        \\\"file\\\" : \\\"clips/clips.movie.json\\\",\\n        \\\"type\\\" : \\\"movie\\\"\\n      },\\n      {\\n        \\\"type\\\" : \\\"black\\\"\\n      },\\n      {\\n        \\\"logo\\\" : 1,\\n        \\\"type\\\" : \\\"logo\\\"\\n      }\\n    ],\\n    \\\"logos\\\" : [\\n      \\\"logos/orchestra.png\\\",\\n      \\\"/Library/Logos/sponsor.png\\\"\\n    ],\\n    \\\"slots\\\" : [\\n      null,\\n      {\\n        \\\"file\\\" : \\\"slots/thanks.mp4\\\",\\n        \\\"name\\\" : \\\"Thanks\\\"\\n      },\\n      {\\n        \\\"file\\\" : \\\"\\\",\\n        \\\"name\\\" : \\\"Empty\\\"\\n      }\\n    ],\\n    \\\"title\\\" : \\\"Gala\\\"\\n  }\\n}\",\"type\":\"text\"}],\"isError\":false}}"
+        ],
+        "tree": [
+          "clips/",
+          "clips/01_a.mp4",
+          "clips/clips.movie.json",
+          "gala.concert.json",
+          "logos/",
+          "logos/orchestra.png",
+          "slots/",
+          "slots/thanks.mp4"
+        ]
+      }
+    },
+    {
+      "name": "the open show is refused, also spelled with dot segments",
+      "input": {
+        "files": {
+          "a.movie.json": "{ \"format\": 1, \"title\": \"A\", \"items\": [] }",
+          "gala.concert.json": { "format": 1, "items": [{ "type": "movie", "file": "a.movie.json" }], "title": "Gala" }
+        },
+        "open": ["$ROOT/sub/../a.movie.json"],
+        "read": ["$ROOT/a.movie.json"],
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 1, "title": "Changed" } }
+            }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/./a.movie.json", "show": { "format": 1, "title": "Changed" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry.",
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry."
+        ],
+        "read": { "$ROOT/a.movie.json": ["{ \"format\": 1, \"title\": \"A\", \"items\": [] }"] },
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry.\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": ["a.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "a movie of the open concert is refused, a file outside it is written",
+      "input": {
+        "files": {
+          "a.movie.json": "{ \"format\": 1, \"title\": \"A\", \"items\": [] }",
+          "gala.concert.json": { "format": 1, "items": [{ "type": "movie", "file": "a.movie.json" }], "title": "Gala" }
+        },
+        "openShow": "$ROOT/gala.concert.json",
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 1, "title": "Changed" } }
+            }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/b.movie.json", "show": { "format": 1, "title": "Changed" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/a.movie.json: error: Not written: a.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry.",
+          "mcp write_show $ROOT/b.movie.json: written, check warnings"
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: a.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Changed\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/b.movie.json\\\",\\n  \\\"title\\\" : \\\"Changed\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
+        ],
+        "tree": ["a.movie.json", "b.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "an open folder is its movie file",
+      "input": {
+        "files": { "Showman/01_a.mp4": "", "Showman/Showman.movie.json": { "format": 1, "items": [], "title": "S" } },
+        "openShow": "$ROOT/Showman",
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/Showman/Showman.movie.json", "show": { "format": 1, "title": "Changed" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/Showman/Showman.movie.json: error: Not written: Showman.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry."
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: Showman.movie.json is open in Player, and the app's next save would overwrite this change. Ask the user to close the show in Player (open another show or quit Player), then retry.\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": ["Showman/", "Showman/01_a.mp4", "Showman/Showman.movie.json"]
+      }
+    },
+    {
+      "name": "a file that is not open is written",
+      "input": {
+        "files": {
+          "a.movie.json": "{ \"format\": 1, \"title\": \"A\", \"items\": [] }",
+          "gala.concert.json": { "format": 1, "items": [{ "type": "movie", "file": "a.movie.json" }], "title": "Gala" }
+        },
+        "open": ["$ROOT/other.movie.json"],
+        "read": ["$ROOT/a.movie.json", "$ROOT/Trash/a.movie.json"],
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 1, "title": "Changed" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": ["mcp write_show $ROOT/a.movie.json: written, previous in the Trash, check warnings"],
+        "read": {
+          "$ROOT/Trash/a.movie.json": ["{ \"format\": 1, \"title\": \"A\", \"items\": [] }"],
+          "$ROOT/a.movie.json": [
+            "{",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "",
+            "  ],",
+            "  \"title\" : \"Changed\"",
+            "}",
+            ""
+          ]
+        },
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"The previous a.movie.json is in the Trash as a.movie.json.\\n{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Changed\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"Changed\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
+        ],
+        "tree": ["Trash/", "Trash/a.movie.json", "a.movie.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "when the app cannot tell what is open nothing is written",
+      "input": {
+        "open": null,
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 1, "items": [], "title": "T" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/a.movie.json: error: Not written: this server cannot tell whether a.movie.json is open in the app. Start it from inside the app bundle (.app/Contents/MacOS), not from a bare build binary."
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Not written: this server cannot tell whether a.movie.json is open in the app. Start it from inside the app bundle (.app/Contents/MacOS), not from a bare build binary.\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": []
+      }
+    },
+    {
+      "name": "overwriting moves the previous file to the trash first",
+      "input": {
+        "read": ["$ROOT/a.movie.json", "$ROOT/Trash/a.movie.json"],
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 1, "title": "One" } }
+            }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/a.movie.json", "show": { "format": 1, "colour": "red", "title": "Two" } }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp write_show $ROOT/a.movie.json: written, check warnings",
+          "mcp write_show $ROOT/a.movie.json: written, previous in the Trash, check warnings"
+        ],
+        "read": {
+          "$ROOT/Trash/a.movie.json": [
+            "{",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "",
+            "  ],",
+            "  \"title\" : \"One\"",
+            "}",
+            ""
+          ],
+          "$ROOT/a.movie.json": [
+            "{",
+            "  \"colour\" : \"red\",",
+            "  \"format\" : 1,",
+            "  \"items\" : [",
+            "",
+            "  ],",
+            "  \"title\" : \"Two\"",
+            "}",
+            ""
+          ]
+        },
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"One\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"One\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"The previous a.movie.json is in the Trash as a.movie.json.\\n{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Two\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"Two\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
+        ],
+        "tree": ["Trash/", "Trash/a.movie.json", "a.movie.json"]
+      }
+    },
+    {
+      "name": "reading a folder without a movie file returns the generated movie unsaved",
+      "input": {
+        "files": { "Showman/01_a.mp4": "", "Showman/02_b.mp4": "", "Showman/notes.txt": "" },
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "$ROOT/Showman" } }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "name": "write_show",
+              "arguments": { "path": "$ROOT/Showman/Showman.movie.json", "show": { "format": 1, "title": "Edited" } }
+            }
+          },
+          {
+            "id": 3,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "$ROOT/Showman/" } }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp read_show $ROOT/Showman: ok",
+          "mcp write_show $ROOT/Showman/Showman.movie.json: written, check warnings",
+          "mcp read_show $ROOT/Showman: ok"
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"path\\\" : \\\"$ROOT/Showman/Showman.movie.json\\\",\\n  \\\"saved\\\" : false,\\n  \\\"show\\\" : {\\n    \\\"format\\\" : 1,\\n    \\\"items\\\" : [\\n      {\\n        \\\"file\\\" : \\\"01_a.mp4\\\",\\n        \\\"type\\\" : \\\"clip\\\"\\n      },\\n      {\\n        \\\"file\\\" : \\\"02_b.mp4\\\",\\n        \\\"type\\\" : \\\"clip\\\"\\n      }\\n    ],\\n    \\\"title\\\" : \\\"Showman\\\"\\n  }\\n}\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Edited\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/Showman/Showman.movie.json\\\",\\n  \\\"title\\\" : \\\"Edited\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"path\\\" : \\\"$ROOT/Showman/Showman.movie.json\\\",\\n  \\\"saved\\\" : true,\\n  \\\"show\\\" : {\\n    \\\"format\\\" : 1,\\n    \\\"items\\\" : [\\n\\n    ],\\n    \\\"title\\\" : \\\"Edited\\\"\\n  }\\n}\",\"type\":\"text\"}],\"isError\":false}}"
+        ],
+        "tree": ["Showman/", "Showman/01_a.mp4", "Showman/02_b.mp4", "Showman/Showman.movie.json", "Showman/notes.txt"]
+      }
+    },
+    {
+      "name": "check returns the report; a show that cannot load is no tool error",
+      "input": {
+        "files": {
+          "a.movie.json": {
+            "format": 1,
+            "items": [{ "type": "clip", "file": "01_x.mp4" }, { "type": "black" }],
+            "title": "A"
+          },
+          "broken.movie.json": "{",
+          "empty.concert.json": { "format": 1, "items": [], "title": "Empty" },
+          "gala.concert.json": {
+            "format": 1,
+            "items": [{ "type": "movie", "file": "a.movie.json" }, { "type": "break", "minutes": 20 }],
+            "title": "Gala"
+          }
+        },
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "check_show", "arguments": { "path": "$ROOT/broken.movie.json" } }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "check_show", "arguments": { "path": "$ROOT/gala.concert.json" } }
+          },
+          {
+            "id": 3,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "check_show", "arguments": { "path": "$ROOT/empty.concert.json" } }
+          },
+          {
+            "id": 4,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "check_show", "arguments": { "path": "Gala/gala.concert.json" } }
+          },
+          {
+            "id": 5,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "check_show", "arguments": { "path": "$ROOT//sub/../a.movie.json" } }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp check_show $ROOT/broken.movie.json: check error",
+          "mcp check_show $ROOT/gala.concert.json: check ok",
+          "mcp check_show $ROOT/empty.concert.json: check warnings",
+          "mcp check_show -: error: Gala/gala.concert.json is relative: give an absolute path or one starting with ~.",
+          "mcp check_show $ROOT/a.movie.json: check ok"
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 0,\\n  \\\"error\\\" : \\\"broken.movie.json is not valid: The given data was not valid JSON.\\\",\\n  \\\"findings\\\" : [\\n\\n  ],\\n  \\\"result\\\" : \\\"error\\\",\\n  \\\"show\\\" : \\\"$ROOT/broken.movie.json\\\",\\n  \\\"title\\\" : \\\"\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 3,\\n  \\\"findings\\\" : [\\n\\n  ],\\n  \\\"result\\\" : \\\"ok\\\",\\n  \\\"show\\\" : \\\"$ROOT/gala.concert.json\\\",\\n  \\\"title\\\" : \\\"Gala\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 0,\\n  \\\"findings\\\" : [\\n    {\\n      \\\"cue\\\" : null,\\n      \\\"detail\\\" : \\\"\\\",\\n      \\\"kind\\\" : \\\"emptyShow\\\",\\n      \\\"number\\\" : null,\\n      \\\"severity\\\" : \\\"warn\\\",\\n      \\\"title\\\" : \\\"Empty\\\"\\n    }\\n  ],\\n  \\\"result\\\" : \\\"warnings\\\",\\n  \\\"show\\\" : \\\"$ROOT/empty.concert.json\\\",\\n  \\\"title\\\" : \\\"Empty\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}",
+          "{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"Gala/gala.concert.json is relative: give an absolute path or one starting with ~.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":5,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\n  \\\"cues\\\" : 2,\\n  \\\"findings\\\" : [\\n\\n  ],\\n  \\\"result\\\" : \\\"ok\\\",\\n  \\\"show\\\" : \\\"$ROOT/a.movie.json\\\",\\n  \\\"title\\\" : \\\"A\\\"\\n}\\n\",\"type\":\"text\"}],\"isError\":false}}"
+        ],
+        "tree": ["a.movie.json", "broken.movie.json", "empty.concert.json", "gala.concert.json"]
+      }
+    },
+    {
+      "name": "reading an invalid show is refused",
+      "input": {
+        "files": {
+          "clip.concert.json": { "format": 1, "items": [{ "type": "clip", "file": "01_a.mp4" }], "title": "C" },
+          "gone.concert.json": { "format": 1, "items": [{ "type": "movie", "file": "gone.movie.json" }], "title": "G" },
+          "new.movie.json": { "format": 9, "title": "N" }
+        },
+        "steps": [
+          {
+            "id": 1,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "$ROOT/clip.concert.json" } }
+          },
+          {
+            "id": 2,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "$ROOT/gone.concert.json" } }
+          },
+          {
+            "id": 3,
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": { "name": "read_show", "arguments": { "path": "$ROOT/new.movie.json" } }
+          }
+        ]
+      },
+      "expected": {
+        "log": [
+          "mcp read_show $ROOT/clip.concert.json: error: clip.concert.json is a concert but contains a clip. Put clips in a movie and add the movie.",
+          "mcp read_show $ROOT/gone.concert.json: error: gone.concert.json refers to the movie gone.movie.json, which does not exist.",
+          "mcp read_show $ROOT/new.movie.json: error: new.movie.json uses format 9, but this version only reads format 1. Update the app."
+        ],
+        "replies": [
+          "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"clip.concert.json is a concert but contains a clip. Put clips in a movie and add the movie.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"gone.concert.json refers to the movie gone.movie.json, which does not exist.\",\"type\":\"text\"}],\"isError\":true}}",
+          "{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"new.movie.json uses format 9, but this version only reads format 1. Update the app.\",\"type\":\"text\"}],\"isError\":true}}"
+        ],
+        "tree": ["clip.concert.json", "gone.concert.json", "new.movie.json"]
+      }
+    }
+  ]
+}
