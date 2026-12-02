@@ -83,6 +83,11 @@ with `findstr "switch" "%LOCALAPPDATA%\Subito\Logs\*.log"` instead of grep. Note
    and 3.8 to 3.11 of "Before the orchestra arrives" (Alt+Right for Opt+Right; the key list is the `?` button in the
    top bar, not a key, closed by the same button or Bezárás (Close)). The preflight line is green; click it, tick the
    Windows list (Do not disturb, Windows Update paused, black background, backup rig).
+   Window size, in rehearsal and again in concert: minimize Subito and click it in the taskbar, then Win+D (Asztal
+   megjelenítése (Show desktop)) and Win+D again. Each time the window fits the screen: Hang (Sound) at the right
+   whole, the status line above the taskbar. Then Beállítások > Rendszer > Kijelző > Méretezés (Settings > System >
+   Display > Scale) at 150%, and back after: at 150% nothing is cut and Lejátszás (Play) reads whole, maybe smaller.
+   `findstr "control window:"` in the log shows each change with the window's and the screen's size.
 3. Real show from the Mac: copy a show folder with accented names (á, é, ő, ű in folder, movie and clip names) from
    the Mac over a USB stick and open it (Megnyitás (Open)). Every cue loads, no red dot, preflight green. Change one
    planned end, quit, start again: same show with the change. Copy the changed file back to the Mac: the Mac app
@@ -104,8 +109,9 @@ with `findstr "switch" "%LOCALAPPDATA%\Subito\Logs\*.log"` instead of grep. Note
 9. Core tests on NTFS: double-click `run-tests.cmd` in the `Subito-tests` folder. `tst_vectors`, `tst_paths` and
    `tst_core` each print `Totals: ... 0 failed, 0 skipped`, then "All 3 passed."; their reports (`tst_*-report.txt`)
    stay in the folder. They run the path and NFC rules on a real NTFS disk, which neither Wine nor the Mac has.
-10. Logs: Advanced view (Ctrl+Alt+D), "Naplók másolása az Asztalra" (Copy logs to Desktop): a
-    `Subito logs <date> <time>` folder lands on the Desktop. Bring it back with the three test reports.
+10. Logs: Advanced view (Ctrl+Alt+D), "Naplók másolása az Asztalra" (Copy logs to Desktop): one
+    `Subito-logs-<date>-<time>.zip` lands on the Desktop (a `Subito logs <date> <time>` folder instead when zipping
+    fails). Bring it back with the three test reports.
 11. Logout refused, last because it may end the session. Rehearsal mode, a clip playing.
     1. Find the way first: open the Start menu, click your account picture, see Kijelentkezés (Sign out), press Esc.
     2. Without touching Subito's keys: Start, your picture, Kijelentkezés (Sign out). Windows names Subito as the app

@@ -3,11 +3,14 @@
 #include "headless.h"
 #include "log.h"
 #include "paths.h"
+#include "platform/platform.h"
 #include "preflightrunner.h"
 #include "statefile.h"
 
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -31,6 +34,9 @@ private slots:
     void logsOlderThanTwoWeeksArePruned();
     void copiedLogsLandInANewFolder();
     void failedLogCopyLeavesNothingBehind();
+    void copiedLogsBecomeOneZip();
+    void failedZipKeepsTheFolder();
+    void hungTarIsStoppedAndLeavesNoZip();
     void containersTheMacCannotPlayAreYellowNotRed();
     void probesAreKeptPerFileAndPendingClipsWait();
     void unansweredProbeIsNotCheckedAndRetried();
@@ -248,6 +254,73 @@ void TestSafety::failedLogCopyLeavesNothingBehind()
     QVERIFY(!Logs::copy(logs.path(), desktop.path(), QDateTime(QDate(2026, 12, 2), QTime(21, 5, 9))));
     QVERIFY(QDir(desktop.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());
     QFile::setPermissions(logs.filePath("2026-12-02.log"), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+}
+
+// Field report: Explorer's zip refused the copied folder under an accented user name; tar makes one zip beside it.
+void TestSafety::copiedLogsBecomeOneZip()
+{
+    QTemporaryDir logs;
+    QTemporaryDir home;
+    const QString desktop = home.filePath("Árvíztűrő/Asztal");
+    QVERIFY(QDir().mkpath(desktop));
+    writeFile(logs.filePath("2026-12-02.log"), "today\n");
+    writeFile(logs.filePath("mpv-A.log"), "mpv\n");
+    const QDateTime at(QDate(2026, 12, 2), QTime(21, 5, 9));
+    const std::optional<QString> copied = Logs::copy(logs.path(), desktop, at);
+    QVERIFY(copied);
+    QCOMPARE(Logs::zipName(at), QString(AppInfo::name) + "-logs-20261202-210509.zip");
+    const std::optional<QString> zip = Logs::zip(*copied, Logs::zipName(at), Platform::tarProgram());
+    QCOMPARE(zip, std::optional(desktop + '/' + AppInfo::name + "-logs-20261202-210509.zip"));
+    QVERIFY(!QFileInfo::exists(*copied));
+    QFile file(*zip);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.read(4), QByteArray("PK\x03\x04"));
+    QProcess list;
+    list.start(Platform::tarProgram(), {"-tf", *zip});
+    QVERIFY(list.waitForFinished(10000));
+    QStringList entries = QString::fromUtf8(list.readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
+    entries.sort();
+    const QString folder = QFileInfo(*copied).fileName();
+    QCOMPARE(entries, (QStringList{folder + '/', folder + "/2026-12-02.log", folder + "/mpv-A.log"}));
+}
+
+// No tar, or one that fails: the copied folder stays as the result, and no half-written zip is left.
+void TestSafety::failedZipKeepsTheFolder()
+{
+    QTemporaryDir logs;
+    QTemporaryDir desktop;
+    writeFile(logs.filePath("2026-12-02.log"), "today\n");
+    const QDateTime at(QDate(2026, 12, 2), QTime(21, 5, 9));
+    const std::optional<QString> copied = Logs::copy(logs.path(), desktop.path(), at);
+    QVERIFY(copied);
+    QCOMPARE(Logs::zip(*copied, Logs::zipName(at), desktop.filePath("no-tar")), std::nullopt);
+    // The real tar, told to write into a folder that does not exist: it fails on every platform.
+    QCOMPARE(Logs::zip(*copied, "missing/" + Logs::zipName(at), Platform::tarProgram()), std::nullopt);
+    QVERIFY(QFileInfo::exists(*copied + "/2026-12-02.log"));
+    QCOMPARE(QDir(desktop.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot),
+             QStringList{QFileInfo(*copied).fileName()});
+}
+
+// A tar that never returns is killed after the timeout; the zip it began goes, the folder stays.
+void TestSafety::hungTarIsStoppedAndLeavesNoZip()
+{
+    QTemporaryDir logs;
+    QTemporaryDir desktop;
+    QTemporaryDir tools;
+    writeFile(logs.filePath("2026-12-02.log"), "today\n");
+    const QDateTime at(QDate(2026, 12, 2), QTime(21, 5, 9));
+    const std::optional<QString> copied = Logs::copy(logs.path(), desktop.path(), at);
+    QVERIFY(copied);
+    // Writes a few bytes where the zip goes ($4 after -a -c -f), then hangs.
+    const QString hung = tools.filePath("tar");
+    writeFile(hung, "#!/bin/sh\nprintf PK > \"$4\"\nexec sleep 30\n");
+    QVERIFY(QFile::setPermissions(hung, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    QElapsedTimer timer;
+    timer.start();
+    QCOMPARE(Logs::zip(*copied, Logs::zipName(at), hung, 500), std::nullopt);
+    QVERIFY(timer.elapsed() < 10000);
+    QVERIFY(!QFileInfo::exists(desktop.filePath(Logs::zipName(at))));
+    QVERIFY(QFileInfo::exists(*copied + "/2026-12-02.log"));
 }
 
 // The new Windows rule (no Swift oracle): libmpv plays MKV, WebM and AVI, the Mac app does not.

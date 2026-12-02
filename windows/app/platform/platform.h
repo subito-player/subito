@@ -55,9 +55,11 @@ QString settingsFolder();
 // A named mutex held for the process's life; false when another instance holds it.
 bool claimInstance(const QString &name);
 // Brings the running instance's control window to the front; it may still be starting, so this waits up to 2 s.
-bool raiseRunningInstance();
+bool raiseRunningInstance(QString *stateBefore);
 // So a second launch can find the control window, and logout and shutdown wait with a reason Windows shows.
 void markControlWindow(QWindow *window, const QString &shutdownReason);
+// WM_DPICHANGED and WM_DISPLAYCHANGE on the control window, for the log.
+void logControlEvent(void *message);
 // A laptop's own panel (QueryDisplayConfig).
 bool isBuiltIn(QScreen *screen);
 QString refreshRates(QScreen *screen);
@@ -95,4 +97,6 @@ void allowOutputMoves(bool allow);
 std::optional<quint64> memory();
 // Explorer on the file's folder with the file selected.
 bool reveal(const QString &path);
+// bsdtar, which writes a zip with -a: Windows' own tar.exe (since Windows 10 1803), /usr/bin/tar on the Mac.
+QString tarProgram();
 } // namespace Platform

@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMutex>
+#include <QProcess>
 #include <cstdio>
 
 namespace {
@@ -115,6 +116,36 @@ std::optional<QString> copy(const QString &folder, const QString &destination, c
             return std::nullopt;
         }
     }
+    return target;
+}
+
+QString zipName(const QDateTime &now)
+{
+    return QString("%1-logs-%2.zip").arg(AppInfo::name, now.toString("yyyyMMdd-HHmmss"));
+}
+
+std::optional<QString> zip(const QString &folder, const QString &zipName, const QString &tar, int timeoutMs)
+{
+    const QFileInfo source(folder);
+    const QString target = source.absolutePath() + '/' + zipName;
+    if (QFileInfo::exists(target))
+        return std::nullopt;
+    QProcess process;
+    // Relative ASCII names: tar.exe reads arguments in the ANSI code page, the working folder goes in as UTF-16.
+    process.setWorkingDirectory(source.absolutePath());
+    process.start(tar, {"-a", "-c", "-f", zipName, source.fileName()});
+    const bool finished = process.waitForFinished(timeoutMs);
+    if (!finished || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0 ||
+        QFileInfo(target).size() == 0) {
+        // A hung tar may hold the zip open; once killed it lets go, so the half-written file can go.
+        if (!finished) {
+            process.kill();
+            process.waitForFinished(5000);
+        }
+        QFile::remove(target);
+        return std::nullopt;
+    }
+    QDir(folder).removeRecursively();
     return target;
 }
 

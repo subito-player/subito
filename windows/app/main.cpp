@@ -205,10 +205,16 @@ int main(int argc, char *argv[])
         return runHeadless(argc, argv);
     // Before any window, settings file or log line: the running one keeps the show, and its log is its own.
     if (!Platform::claimInstance(AppInfo::bundleId)) {
-        if (Platform::raiseRunningInstance())
+        // Started from cmd, the lines reach it; nothing here may touch the running instance's log.
+        Platform::consoleOutput();
+        QString found;
+        if (Platform::raiseRunningInstance(&found)) {
             std::printf("%s is already running, brought it to the front\n", AppInfo::name);
-        else
+            if (!found.isEmpty())
+                std::fprintf(stderr, "control window: found %s\n", found.toUtf8().constData());
+        } else {
             std::printf("%s is already running, but its window was not found\n", AppInfo::name);
+        }
         return 0;
     }
     const QString folder = Platform::exeFolder();

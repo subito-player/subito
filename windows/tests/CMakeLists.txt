@@ -53,6 +53,11 @@ target_compile_definitions(tst_safety PRIVATE SUBITO_SAMPLES="${repo_root}/build
 add_dependencies(tst_safety app)
 add_test(NAME tst_safety COMMAND tst_safety)
 
+# The control window on small and large-font screens, and its picture buttons (offscreen widgets).
+add_executable(tst_window tst_window.cpp ../app/controlwindow.cpp)
+target_link_libraries(tst_window PRIVATE appcore Qt6::Test)
+add_test(NAME tst_window COMMAND tst_window)
+
 add_executable(tst_options tst_options.cpp ../app/options.cpp)
 target_link_libraries(tst_options PRIVATE engine Qt6::Test)
 add_test(NAME tst_options COMMAND tst_options)

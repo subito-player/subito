@@ -2,13 +2,13 @@
 
 #include "compositor.h"
 
+#include <algorithm>
+
 PreviewWidget::PreviewWidget(Compositor *compositor, LayerGetter layer, QWidget *parent)
     : QOpenGLWidget(parent), m_compositor(compositor), m_layer(std::move(layer))
 {
     setFocusPolicy(Qt::NoFocus);
-    QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    policy.setHeightForWidth(true);
-    setSizePolicy(policy);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     connect(compositor, &Compositor::changed, this, [this] { update(); });
 }
 
@@ -23,4 +23,17 @@ void PreviewWidget::paintGL()
         return;
     }
     m_compositor->paintLayer(m_layer(), pixels);
+}
+
+void PreviewWidget::keepWidescreen(QWidget *widget)
+{
+    const int most = std::max(widget->minimumHeight(), widget->width() * 9 / 16);
+    if (widget->maximumHeight() != most)
+        widget->setMaximumHeight(most);
+}
+
+void PreviewWidget::resizeEvent(QResizeEvent *event)
+{
+    QOpenGLWidget::resizeEvent(event);
+    keepWidescreen(this);
 }

@@ -8,9 +8,8 @@ call :run tst_paths
 call :run tst_core
 echo.
 if %failed%==0 (echo All 3 passed.) else (echo %failed% of 3 failed: bring back the tst_*-report.txt files.)
-rem A double-click (cmd /c) closes the window at once, so only then wait for a key.
-setlocal enabledelayedexpansion
-if not "!cmdcmdline:/c=!"=="!cmdcmdline!" pause
+rem Kept open so a double-click shows the result; scripts pass /nopause.
+if /i not "%~1"=="/nopause" pause
 exit /b %failed%
 
 :run

@@ -459,7 +459,14 @@ void AdvancedPanel::copyLogs()
     const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
     const QDateTime now = QDateTime::currentDateTime();
     m_copier.start([this, folder, desktop, now] {
-        const std::optional<QString> result = Logs::copy(folder, desktop, now);
+        std::optional<QString> result = Logs::copy(folder, desktop, now);
+        // One file to send on; Windows' own zip refuses some folders under a user name with accents.
+        if (result) {
+            if (const std::optional<QString> zipped = Logs::zip(*result, Logs::zipName(now), Platform::tarProgram()))
+                result = zipped;
+            else
+                logLine("logs: tar could not zip " + *result + ", the folder stays");
+        }
         logLine(result ? "logs copied to " + *result : "logs: cannot copy " + folder + " to " + desktop);
         QMetaObject::invokeMethod(this, [this, result] { copied(result); }, Qt::QueuedConnection);
     });

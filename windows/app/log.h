@@ -27,5 +27,9 @@ constexpr int retrySeconds = 5;
 int prune(const QString &folder, const QDateTime &now);
 // Every file of `folder` into a new "<app> logs <time>" folder in `destination`; on failure nothing is left there.
 std::optional<QString> copy(const QString &folder, const QString &destination, const QDateTime &now);
+// "<app>-logs-YYYYMMDD-HHMMSS.zip": ASCII, so any tar takes it whatever the code page.
+QString zipName(const QDateTime &now);
+// The copied folder as one zip beside it by `tar` (bsdtar); failed or killed past timeoutMs: folder kept, no zip.
+std::optional<QString> zip(const QString &folder, const QString &zipName, const QString &tar, int timeoutMs = 60000);
 
 } // namespace Logs

@@ -98,7 +98,8 @@ archive Qt rebuilt under the same version:
   `run-tests.cmd` (from `tests/run-tests.cmd.in`, CRLF in the zip) expects the app's `Subito` folder beside its own
   (`tst_vectors` replays `mcp.json` through that `Subito.exe`), writes `tst_*-report.txt` next to itself, counts a
   test without a `Totals: ... 0 failed, 0 skipped` line or with a non-zero exit as failed, exits with that count, and
-  waits for a key only when started by a double-click.
+  waits for a key at the end unless started with `/nopause`. A double-click check on `%cmdcmdline%` broke on real
+  Windows: its quotes ended the `if`, so the window closed at once.
 - Bitrise: `release-windows` in `bitrise.yml` has no trigger until the owner adds the tag trigger in the Workflow
   Editor (after hardware run 3). It sources the Nix profile when `/nix` has one, installs Nix with the Determinate
   installer pinned to a tag only when `nix` is still missing, runs `make win-test win-zip` and deploys the zip. Wine
@@ -175,6 +176,21 @@ archive Qt rebuilt under the same version:
     concert, output display pick), `keyinput` (the Windows key rules below), `settings` (`settings.json`),
     `displays` (screens to the core's `DisplayRoles`, the watcher that places the output), `controlwindow` (layout
     A), `strings` (`Texts`: the Hungarian and English table of `Strings.swift`).
+  - Fit (first field test, 2026-12): no text sets the control window's width; the field log had "Unable to set geometry
+    1947x1046" on a 1920 screen. Top bar, banners, LIVE and NEXT, the status line and display chips (160 px) end in
+    "…", the show title giving way first; a transport key's label shrinks from 17 to 12 px before it is cut; the
+    previews take the height there is, up to 16:9, down to 55 px (letterboxed), so the status line always shows.
+    `tests/tst_window` holds the minimum to 1280x649 (a maximized window at 150% on 1920x1080 under Windows 11's
+    taskbar) with long texts in rehearsal, editing and concert, less 12 px: a guess at how much taller Segoe UI's lines
+    are than the Mac fonts the test runs with, not measured on Windows. Windows' text size setting (Accessibility)
+    scales the system font and the title bar only: the control window's fonts are set in pixels, so it leaves them.
+    A maximized window found outside its screen's work area after a restore, a screen or a scale change gets its
+    maximized rectangle set again (the work area less the caption), never a restore or a show, so nothing flashes or
+    takes the focus; twice at most, until a check finds it fitting. A display change never un-minimizes it.
+    `control window:` log lines at start, on state, screen and scale changes, resizes (0.5 s coalesced), each refit
+    decision (client against work area), `WM_DPICHANGED` and `WM_DISPLAYCHANGE`: state, frame, client, scale, screen,
+    work area, dpi, minimum and Windows' own rectangles. A second launch prints the found window's state on stderr.
+    After every placement a fullscreen output is raised over any new taskbar at once and again 100 ms later.
   - The editor (W5), `AppModel.swift`'s edit mode: `editmode` (the model side, a friend of `AppModel`: edit mode,
     selection, press-twice delete and empty, drafts, drops, autosave through `ShowDocument` and `SlotSet`),
     `editlist` (the cue list while editing, and `DropTarget` for Explorer files on the playing list), `editorpanel`
@@ -237,7 +253,12 @@ archive Qt rebuilt under the same version:
     `mpv-A.log` and `mpv-B.log` (the last run's clip players) sit there too. `.log` files older than 14 days go at
     launch. A file that cannot be opened is said once on stderr and in the panel and tried again 5 s later (the
     lines between are lost), never on every line. "Copy logs to Desktop" (Advanced view) copies the folder to
-    `Subito logs <date> <time>` on the Desktop off the GUI thread; a copy that fails leaves no folder there.
+    `Subito logs <date> <time>` on the Desktop off the GUI thread; a copy that fails leaves no folder there. Then
+    Windows' own `tar.exe` (System32, since Windows 10 1803) makes it one `Subito-logs-<date>-<time>.zip` and the
+    folder goes; when tar fails, or runs past 60 s and is killed, the folder stays and no zip is left. Every name tar
+    gets is relative and ASCII, as tar.exe reads its arguments in the ANSI code page and Explorer's zip refused the
+    folder under an accented user name; the Desktop goes in as the working folder (UTF-16). The Mac build runs
+    `/usr/bin/tar`, also bsdtar.
   - Output view (status line chips, rehearsal only, two clicks): Window floats on the control screen, titled,
     topmost, never activated, 40% of its width at 16:9; Off hides the window while the hub keeps rendering, so arming
     never waits. Neither clips the cursor nor runs the topmost watchdog, and the watcher stops placing the output
@@ -316,4 +337,4 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | `Subito.exe --mcp` | the 11 `mcp.json` cases that reach no hook the vectors fake answer as the vectors through the exe's stdin, a CRLF line included (`tst_vectors`); the Recycle Bin path is not run | `make win-wine` |
 | Console attach of the GUI exe | `wine cmd /c "Subito.exe --bogus"` prints the usage; `start /wait "" Subito.exe --bogus` sets `%ERRORLEVEL%` to 64 but Wine's bare console shows no text; whether Wine handed in the handles or the exe attached does not show, so the attach is for run 2 | by hand, W4 |
 | Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths`, `tst_core` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |
-| `run-tests.cmd` of the tests zip | runs the three tests and counts failures: all passed, exit 0; with no `Subito` folder beside it, "1 of 3 failed", exit 1. Wine has no `%cmdcmdline%`, so there it always waits for a key; the double-click check is for run 2 | by hand, W6b |
+| `run-tests.cmd` of the tests zip | runs the three tests and counts failures: all passed, exit 0; with no `Subito` folder beside it, "1 of 3 failed", exit 1. It waits for a key unless started with `/nopause` | by hand, W6b |
