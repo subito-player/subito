@@ -100,12 +100,14 @@ bool claimInstance(const QString &name)
     return true;
 }
 
-bool raiseRunningInstance()
+bool raiseRunningInstance(QString *)
 {
     return true;
 }
 
 void markControlWindow(QWindow *, const QString &) {}
+
+void logControlEvent(void *) {}
 
 bool isBuiltIn(QScreen *screen)
 {
@@ -180,5 +182,10 @@ std::optional<quint64> memory()
 bool reveal(const QString &)
 {
     return false;
+}
+
+QString tarProgram()
+{
+    return "/usr/bin/tar";
 }
 } // namespace Platform

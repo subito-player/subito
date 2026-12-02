@@ -10,6 +10,7 @@
 #include <QKeyEvent>
 #include <QScreen>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QWindow>
 #include <QtGui/qscreen_platform.h>
 #include <cstdio>
@@ -314,6 +315,13 @@ void placeOutput(QWindow *output, QScreen *screen, const OutputStyle &style)
     }
     placing = nullptr;
     logLine("output: placed on " + screen->name() + ": " + outputRects(output));
+    // A display that just arrived brings its own taskbar, topmost too: raised over it now and once it has settled.
+    keepOnTop(output);
+    QTimer::singleShot(100, output, [output] {
+        const QStringList above = keepOnTop(output);
+        if (!above.isEmpty())
+            logLine("output: raised over " + above.join(", ") + " after placing");
+    });
 }
 
 bool outputEvent(QWindow *output, void *message, qintptr *)
@@ -494,7 +502,7 @@ bool claimInstance(const QString &name)
 }
 
 // The new process is the foreground one, so Windows lets it hand the foreground over.
-bool raiseRunningInstance()
+bool raiseRunningInstance(QString *stateBefore)
 {
     struct Search
     {
@@ -518,7 +526,18 @@ bool raiseRunningInstance()
     }
     if (!search.found)
         return false;
-    if (IsIconic(search.found))
+    const bool iconic = IsIconic(search.found);
+    QStringList state;
+    if (iconic)
+        state << "minimized";
+    if (IsZoomed(search.found))
+        state << "maximized";
+    RECT rect;
+    GetWindowRect(search.found, &rect);
+    *stateBefore = QString("%1 at %2, %3 dpi")
+                       .arg(state.isEmpty() ? QString("normal") : state.join('+'), text(rect))
+                       .arg(GetDpiForWindow(search.found));
+    if (iconic)
         ShowWindow(search.found, SW_RESTORE);
     SetForegroundWindow(search.found);
     return true;
@@ -531,6 +550,19 @@ void markControlWindow(QWindow *window, const QString &shutdownReason)
         return;
     SetPropW(hwnd, controlProperty().c_str(), reinterpret_cast<HANDLE>(1));
     ShutdownBlockReasonCreate(hwnd, shutdownReason.toStdWString().c_str());
+}
+
+void logControlEvent(void *message)
+{
+    const auto *msg = static_cast<MSG *>(message);
+    if (msg->message == WM_DPICHANGED) {
+        const auto *suggested = reinterpret_cast<const RECT *>(msg->lParam);
+        logLine(QString("control window: WM_DPICHANGED to %1 dpi, suggested %2")
+                    .arg(LOWORD(msg->wParam))
+                    .arg(text(*suggested)));
+    } else if (msg->message == WM_DISPLAYCHANGE) {
+        logLine(QString("control window: WM_DISPLAYCHANGE %1x%2").arg(LOWORD(msg->lParam)).arg(HIWORD(msg->lParam)));
+    }
 }
 
 bool isBuiltIn(QScreen *screen)
@@ -766,5 +798,11 @@ bool reveal(const QString &path)
     const HRESULT result = SHOpenFolderAndSelectItems(item, 0, nullptr, 0);
     ILFree(item);
     return SUCCEEDED(result);
+}
+
+// By full path: a bare "tar" would be looked for in the app's own folder first.
+QString tarProgram()
+{
+    return QDir::fromNativeSeparators(qEnvironmentVariable("SystemRoot", "C:\\Windows")) + "/System32/tar.exe";
 }
 } // namespace Platform

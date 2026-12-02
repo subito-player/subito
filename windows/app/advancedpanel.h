@@ -74,7 +74,7 @@ private:
     QPlainTextEdit *m_log = nullptr;
     QString m_logShown;
 
-    // The copied folder, or empty when copying failed; nullopt before the first click.
+    // The zip, the copied folder when zipping failed, or empty when copying failed; nullopt before the first click.
     std::optional<QString> m_copyResult;
     bool m_copying = false;
     // Off the GUI thread: a slow or stuck disk never holds the keys.

@@ -16,12 +16,12 @@ public:
 
     explicit PreviewWidget(Compositor *compositor, LayerGetter layer = {}, QWidget *parent = nullptr);
 
-    // 16:9, like the projector.
-    bool hasHeightForWidth() const override { return true; }
-    int heightForWidth(int width) const override { return width * 9 / 16; }
+    // At most 16:9 like the projector, never forced: on a small screen down to its minimum height, letterboxed.
+    static void keepWidescreen(QWidget *widget);
 
 protected:
     void paintGL() override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     Compositor *m_compositor;

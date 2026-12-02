@@ -30,9 +30,14 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QScrollArea>
 #include <QSlider>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextLayout>
 #include <QVBoxLayout>
 #include <QWindow>
 #include <algorithm>
@@ -121,20 +126,181 @@ bool isVideo(const QString &path)
     return ShowLoader::playableExtensions.contains(paths::extension(path).toLower());
 }
 
-class ClickLabel : public QLabel
+// Rich text cut to `width` pixels; the "…" takes the format of the text it replaces, so colours stay.
+QString elidedHtml(const QString &html, const QFont &font, int width)
+{
+    QTextDocument document;
+    document.setDefaultFont(font);
+    document.setDocumentMargin(0);
+    document.setHtml(html);
+    // Lays the line out, so the block below has one.
+    document.idealWidth();
+    const QString dots(QChar(0x2026));
+    const QTextBlock block = document.firstBlock();
+    if (!block.layout() || block.layout()->lineCount() == 0)
+        return html;
+    const QTextLine line = block.layout()->lineAt(0);
+    const qreal room = width - QFontMetrics(font).horizontalAdvance(dots);
+    int at = line.xToCursor(std::max<qreal>(room, 0), QTextLine::CursorBetweenCharacters);
+    while (at > 0 && line.cursorToX(at) > room)
+        --at;
+    QTextCursor cursor(&document);
+    cursor.setPosition(block.position() + at);
+    const QTextCharFormat format = cursor.charFormat();
+    cursor.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+    cursor.removeSelectedText();
+    cursor.insertText(dots, format);
+    return document.toHtml();
+}
+} // namespace
+
+// A label that never sets the window's minimum width: what does not fit ends in "…".
+class ElidedLabel : public QLabel
 {
 public:
     using QLabel::QLabel;
     std::function<void()> onClick;
 
+    void setFullText(const QString &text)
+    {
+        if (text == m_full && m_natural.isValid())
+            return;
+        m_full = text;
+        measure();
+    }
+
+    // What the layout plans for, whatever the text; 0 plans for the text's own width.
+    void setPreferredWidth(int width)
+    {
+        m_preferred = width;
+        updateGeometry();
+    }
+
+    QSize sizeHint() const override
+    {
+        const QSize natural = m_natural.isValid() ? m_natural : QLabel::sizeHint();
+        return m_preferred > 0 ? QSize(m_preferred, natural.height()) : natural;
+    }
+
+    QSize minimumSizeHint() const override { return {0, sizeHint().height()}; }
+
 protected:
-    void mousePressEvent(QMouseEvent *) override
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QLabel::resizeEvent(event);
+        fit();
+    }
+
+    // A style sheet's padding or a new font changes the full text's size.
+    void changeEvent(QEvent *event) override
+    {
+        QLabel::changeEvent(event);
+        if (event->type() == QEvent::StyleChange || event->type() == QEvent::FontChange)
+            measure();
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
     {
         if (onClick)
             onClick();
+        else
+            QLabel::mousePressEvent(event);
+    }
+
+private:
+    void measure()
+    {
+        if (text() != m_full)
+            QLabel::setText(m_full);
+        m_natural = QLabel::sizeHint();
+        updateGeometry();
+        fit();
+    }
+
+    void fit()
+    {
+        const int room = contentsRect().width() - 2 * margin();
+        QString shown = m_full;
+        if (textFormat() == Qt::RichText) {
+            QTextDocument document;
+            document.setDefaultFont(font());
+            document.setDocumentMargin(0);
+            document.setHtml(m_full);
+            if (document.idealWidth() > room)
+                shown = elidedHtml(m_full, font(), room);
+        } else {
+            shown = fontMetrics().elidedText(m_full, Qt::ElideRight, room);
+        }
+        if (shown != text())
+            QLabel::setText(shown);
+    }
+
+    QString m_full;
+    QSize m_natural;
+    int m_preferred = 0;
+};
+
+// Black until the engine is attached, and for good when graphics failed; sized like a preview.
+class BlackPreview : public QWidget
+{
+public:
+    explicit BlackPreview(QWidget *parent) : QWidget(parent)
+    {
+        setAttribute(Qt::WA_StyledBackground);
+        setStyleSheet("background:black;");
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QWidget::resizeEvent(event);
+        PreviewWidget::keepWidescreen(this);
     }
 };
+
+namespace {
+constexpr int pictureThumbHeight = 34;
+// The previews give way before the status line does: a 150% laptop panel under the taskbar leaves them this much.
+constexpr int previewMinimumHeight = 55;
+constexpr int chipTextWidth = 160;
+
+void setText(ElidedLabel *label, const QString &text)
+{
+    label->setFullText(text);
+}
 } // namespace
+
+namespace ControlLayout {
+KeyLabel keyLabel(const QString &label, bool go, int width)
+{
+    const int largest = go ? 44 : 17;
+    const QFont::Weight weight = go ? QFont::Black : QFont::DemiBold;
+    QFont font = uiFont(largest, weight);
+    for (int pixels = largest - 1; pixels >= 12 && QFontMetrics(font).horizontalAdvance(label) > width; --pixels)
+        font = uiFont(pixels, weight);
+    return {font, QFontMetrics(font).elidedText(label, Qt::ElideRight, width)};
+}
+
+QFont pictureNameFont()
+{
+    return uiFont(13, QFont::DemiBold);
+}
+
+QFont pictureKeyFont()
+{
+    return uiFont(12, QFont::Normal, true);
+}
+
+PictureLabels pictureLabels(const QRect &inner, bool filled, int nameHeight, int keyHeight)
+{
+    const int gap = 2;
+    const int top = filled ? inner.top() + pictureThumbHeight + 3
+                           : inner.top() + (inner.height() - nameHeight - gap - keyHeight) / 2;
+    const QRect name(inner.left(), top, inner.width(), nameHeight);
+    return {name, QRect(inner.left(), name.bottom() + 1 + gap, inner.width(), keyHeight)};
+}
+} // namespace ControlLayout
 
 // GO, the transport keys and BLACK: a label over the key that does the same.
 class KeyButton : public QAbstractButton
@@ -152,9 +318,9 @@ public:
 
     void set(const QString &label, const QString &key, bool on)
     {
-        if (label == m_label && key == m_key && on == m_on)
+        if (label == text() && key == m_key && on == m_on)
             return;
-        m_label = label;
+        setText(label);
         m_key = key;
         m_on = on;
         update();
@@ -177,16 +343,15 @@ protected:
         painter.setBrush(isDown() ? fill.lighter(130) : fill);
         painter.drawRoundedRect(QRectF(rect()).adjusted(width / 2, width / 2, -width / 2, -width / 2), 7, 7);
         const bool go = m_style == Style::go;
-        const QFont labelFont = uiFont(go ? 44 : 17, go ? QFont::Black : QFont::DemiBold);
+        const QRect inner = rect().adjusted(ControlLayout::keyPadding, 0, -ControlLayout::keyPadding, 0);
+        const ControlLayout::KeyLabel label = ControlLayout::keyLabel(text(), go, inner.width());
         const QFont keyFont = uiFont(13, QFont::Normal, true);
-        const int labelHeight = QFontMetrics(labelFont).height();
+        const int labelHeight = QFontMetrics(label.font).height();
         const int keyHeight = QFontMetrics(keyFont).height();
         const int top = (height() - labelHeight - 4 - keyHeight) / 2;
-        const QRect inner = rect().adjusted(6, 0, -6, 0);
-        painter.setFont(labelFont);
+        painter.setFont(label.font);
         painter.setPen(m_style == Style::plain ? Palette::fg : QColor(Qt::white));
-        painter.drawText(QRect(inner.left(), top, inner.width(), labelHeight), Qt::AlignCenter,
-                         QFontMetrics(labelFont).elidedText(m_label, Qt::ElideRight, inner.width()));
+        painter.drawText(QRect(inner.left(), top, inner.width(), labelHeight), Qt::AlignCenter, label.text);
         painter.setFont(keyFont);
         painter.setPen(go ? Palette::goKey : Palette::dim);
         painter.drawText(QRect(inner.left(), top + labelHeight + 4, inner.width(), keyHeight), Qt::AlignCenter,
@@ -195,7 +360,6 @@ protected:
 
 private:
     Style m_style;
-    QString m_label;
     QString m_key;
     bool m_on = false;
 };
@@ -266,17 +430,20 @@ protected:
             painter.drawRoundedRect(QRectF(rect()).adjusted(inset, inset, -inset, -inset), 7, 7);
         }
         const QRect inner = rect().adjusted(6, 6, -6, -6);
-        const QFont nameFont = uiFont(13, QFont::DemiBold);
-        const QFont keyFont = uiFont(12, QFont::Normal, true);
+        const QFont nameFont = ControlLayout::pictureNameFont();
+        const QFont keyFont = ControlLayout::pictureKeyFont();
+        const ControlLayout::PictureLabels labels = ControlLayout::pictureLabels(
+            inner, m_look.filled, QFontMetrics(nameFont).height(), QFontMetrics(keyFont).height());
         if (!m_look.filled) {
             painter.setPen(Palette::dim);
             painter.setFont(nameFont);
-            painter.drawText(inner.adjusted(0, 0, 0, -18), Qt::AlignHCenter | Qt::AlignBottom, m_look.name);
+            painter.drawText(labels.name, Qt::AlignCenter,
+                             QFontMetrics(nameFont).elidedText(m_look.name, Qt::ElideRight, inner.width()));
             painter.setFont(keyFont);
-            painter.drawText(inner.adjusted(0, 22, 0, 0), Qt::AlignHCenter | Qt::AlignVCenter, m_look.key);
+            painter.drawText(labels.key, Qt::AlignCenter, m_look.key);
             return;
         }
-        const QRect thumb(inner.left(), inner.top(), inner.width(), 34);
+        const QRect thumb(inner.left(), inner.top(), inner.width(), pictureThumbHeight);
         QPainterPath clip;
         clip.addRoundedRect(thumb, 3, 3);
         painter.fillPath(clip, Qt::black);
@@ -298,22 +465,20 @@ protected:
         painter.setPen(Qt::white);
         painter.setFont(tagFont);
         painter.drawText(tagBox, Qt::AlignCenter, m_look.tag);
-        int x = inner.left();
-        const int nameTop = thumb.bottom() + 4;
+        QRect name = labels.name;
         if (m_look.broken) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(Palette::live);
-            painter.drawEllipse(QRect(x, nameTop + 5, 8, 8));
-            x += 12;
+            painter.drawEllipse(QRect(name.left(), name.center().y() - 4, 8, 8));
+            name.setLeft(name.left() + 12);
         }
         painter.setFont(nameFont);
         painter.setPen(m_look.broken ? Palette::live : Palette::fg);
-        painter.drawText(QRect(x, nameTop, inner.right() - x, 18), Qt::AlignLeft | Qt::AlignVCenter,
-                         QFontMetrics(nameFont).elidedText(m_look.name, Qt::ElideRight, inner.right() - x));
+        painter.drawText(name, Qt::AlignLeft | Qt::AlignVCenter,
+                         QFontMetrics(nameFont).elidedText(m_look.name, Qt::ElideRight, name.width()));
         painter.setFont(keyFont);
         painter.setPen(Palette::dim);
-        painter.drawText(QRect(inner.left(), nameTop + 18, inner.width(), 16), Qt::AlignLeft | Qt::AlignVCenter,
-                         m_look.key);
+        painter.drawText(labels.key, Qt::AlignLeft | Qt::AlignVCenter, m_look.key);
     }
 
 private:
@@ -547,7 +712,7 @@ ControlWindow::ControlWindow(AppModel *model, DisplayWatcher *watcher, QWidget *
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(buildTopBar());
-    m_modeBanner = new QLabel(this);
+    m_modeBanner = new ElidedLabel(this);
     m_modeBanner->setAlignment(Qt::AlignCenter);
     m_modeBanner->setFixedHeight(50);
     QFont banner = uiFont(26, QFont::Black);
@@ -555,7 +720,7 @@ ControlWindow::ControlWindow(AppModel *model, DisplayWatcher *watcher, QWidget *
     m_modeBanner->setFont(banner);
     applyStyle(m_modeBanner, QString("background:%1; color:white;").arg(Palette::live.name()));
     layout->addWidget(m_modeBanner);
-    auto *bannerLabel = new ClickLabel(this);
+    auto *bannerLabel = new ElidedLabel(this);
     bannerLabel->setFixedHeight(40);
     bannerLabel->setTextFormat(Qt::PlainText);
     bannerLabel->setAlignment(Qt::AlignCenter);
@@ -585,7 +750,8 @@ ControlWindow::ControlWindow(AppModel *model, DisplayWatcher *watcher, QWidget *
     auto *right = new QVBoxLayout;
     right->setContentsMargins(16, 16, 16, 16);
     right->setSpacing(16);
-    right->addWidget(buildPreviews());
+    // The previews take the height a screen has to spare, up to 16:9; the stretch below gets the rest.
+    right->addWidget(buildPreviews(), 1);
     m_progress = new ProgressView(this);
     right->addWidget(m_progress);
     right->addWidget(buildButtons());
@@ -606,10 +772,20 @@ ControlWindow::ControlWindow(AppModel *model, DisplayWatcher *watcher, QWidget *
     });
     m_tick.setInterval(500);
     connect(&m_tick, &QTimer::timeout, this, &ControlWindow::tick);
+    m_resizeLog.setSingleShot(true);
+    m_resizeLog.setInterval(500);
+    connect(&m_resizeLog, &QTimer::timeout, this, [this] { logGeometry("resized"); });
+    m_fitCheck.setSingleShot(true);
+    m_fitCheck.setInterval(100);
+    connect(&m_fitCheck, &QTimer::timeout, this, &ControlWindow::keepOnScreen);
     refresh();
     // Before the engine starts, so a second launch already finds this window to raise.
     winId();
     Platform::markControlWindow(windowHandle(), m_model->texts().shutdownReason(AppInfo::name));
+    connect(windowHandle(), &QWindow::screenChanged, this, [this](QScreen *screen) {
+        logGeometry("screen changed to " + (screen ? screen->name() : QString("none")));
+        m_fitCheck.start();
+    });
 }
 
 void ControlWindow::attachEngine(Engine *engine, OutputWindow *output)
@@ -620,6 +796,8 @@ void ControlWindow::attachEngine(Engine *engine, OutputWindow *output)
     m_livePreview = new PreviewWidget(m_engine->compositor(), {}, m_liveBlack->parentWidget());
     m_nextPreview =
         new PreviewWidget(m_engine->compositor(), [this] { return nextLayer(); }, m_nextBlack->parentWidget());
+    for (PreviewWidget *preview : {m_livePreview, m_nextPreview})
+        preview->setMinimumHeight(previewMinimumHeight);
     m_previews->replaceWidget(m_liveBlack, m_livePreview);
     m_previews->replaceWidget(m_nextBlack, m_nextPreview);
     delete m_liveBlack;
@@ -651,18 +829,22 @@ QWidget *ControlWindow::buildTopBar()
     modes->addWidget(m_rehearsal);
     modes->addWidget(m_concert);
     row->addLayout(modes);
-    m_title = new QLabel(bar);
+    // On a small screen the title gives way first, then the others down to a width that still reads.
+    m_title = new ElidedLabel(bar);
     m_title->setTextFormat(Qt::PlainText);
     m_title->setFont(uiFont(17, QFont::DemiBold));
-    m_title->setMinimumWidth(140);
-    row->addWidget(m_title);
-    m_projector = new QLabel(bar);
+    m_title->setMinimumWidth(120);
+    m_title->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
+    row->addWidget(m_title, 1);
+    m_projector = new ElidedLabel(bar);
     m_projector->setTextFormat(Qt::RichText);
+    m_projector->setMinimumWidth(160);
     m_projector->setMaximumWidth(320);
     row->addWidget(m_projector);
-    m_audio = new QLabel(bar);
+    m_audio = new ElidedLabel(bar);
     m_audio->setTextFormat(Qt::PlainText);
     m_audio->setFont(uiFont(15, QFont::Bold));
+    m_audio->setMinimumWidth(110);
     m_audio->setMaximumWidth(320);
     row->addWidget(m_audio);
     row->addStretch();
@@ -671,9 +853,12 @@ QWidget *ControlWindow::buildTopBar()
     m_updateBadge->hide();
     connect(m_updateBadge, &QPushButton::clicked, this, [this] { m_model->openUpdate(); });
     row->addWidget(m_updateBadge);
-    m_lastKey = new QLabel(bar);
+    m_lastKey = new ElidedLabel(bar);
     m_lastKey->setTextFormat(Qt::RichText);
-    m_lastKey->setFixedWidth(320);
+    // Planned at 320 whatever the key, so a key press never moves the bar.
+    m_lastKey->setPreferredWidth(320);
+    m_lastKey->setMinimumWidth(80);
+    m_lastKey->setMaximumWidth(320);
     row->addWidget(m_lastKey);
     auto *languages = new QHBoxLayout;
     languages->setSpacing(0);
@@ -734,13 +919,14 @@ QWidget *ControlWindow::buildPreviews()
     grid->setContentsMargins(0, 0, 0, 0);
     grid->setHorizontalSpacing(14);
     grid->setVerticalSpacing(4);
-    m_liveLabel = new QLabel(box);
-    m_nextLabel = new QLabel(box);
+    m_liveLabel = new ElidedLabel(box);
+    m_nextLabel = new ElidedLabel(box);
     m_liveBrief = new QLabel(box);
     m_nextBrief = new QLabel(box);
     for (QLabel *label : {m_liveLabel, m_nextLabel}) {
         label->setTextFormat(Qt::RichText);
         label->setFont(uiFont(15, QFont::Bold));
+        label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     }
     for (QLabel *brief : {m_liveBrief, m_nextBrief}) {
         brief->setTextFormat(Qt::PlainText);
@@ -748,6 +934,8 @@ QWidget *ControlWindow::buildPreviews()
         brief->setWordWrap(true);
         // Two lines kept even when empty, so the previews below never move.
         brief->setFixedHeight(2 * QFontMetrics(brief->font()).lineSpacing());
+        // One long word is clipped rather than widening the window.
+        brief->setMinimumWidth(1);
         brief->setAlignment(Qt::AlignLeft | Qt::AlignTop);
         applyStyle(brief, QString("color:%1;").arg(Palette::dim.name()));
     }
@@ -755,13 +943,10 @@ QWidget *ControlWindow::buildPreviews()
     grid->addWidget(m_nextLabel, 0, 1);
     grid->addWidget(m_liveBrief, 1, 0);
     grid->addWidget(m_nextBrief, 1, 1);
-    // Black until the engine is attached, and for good when graphics failed.
-    m_liveBlack = new QLabel(box);
-    m_nextBlack = new QLabel(box);
-    for (QLabel *black : {m_liveBlack, m_nextBlack}) {
-        black->setMinimumHeight(180);
-        applyStyle(black, "background:black;");
-    }
+    m_liveBlack = new BlackPreview(box);
+    m_nextBlack = new BlackPreview(box);
+    for (QWidget *black : {m_liveBlack, m_nextBlack})
+        black->setMinimumHeight(previewMinimumHeight);
     grid->addWidget(m_liveBlack, 2, 0);
     grid->addWidget(m_nextBlack, 2, 1);
     m_previews = grid;
@@ -784,6 +969,7 @@ QWidget *ControlWindow::buildPreviews()
     grid->addWidget(m_scrub, 3, 1);
     grid->setColumnStretch(0, 1);
     grid->setColumnStretch(1, 1);
+    grid->setRowStretch(2, 1);
     return box;
 }
 
@@ -846,13 +1032,14 @@ QWidget *ControlWindow::buildStatusLine()
     auto *row = new QHBoxLayout(line);
     row->setContentsMargins(16, 7, 16, 7);
     row->setSpacing(16);
-    auto *status = new ClickLabel(line);
+    auto *status = new ElidedLabel(line);
     // The preflight list, as on the Mac.
     status->onClick = [this] { m_preflight->toggle(); };
     status->setCursor(Qt::PointingHandCursor);
     m_status = status;
     m_status->setFont(uiFont(16, QFont::Medium));
     m_status->setTextFormat(Qt::RichText);
+    m_status->setMinimumWidth(120);
     row->addWidget(m_status, 1);
     m_chips = new QHBoxLayout;
     m_chips->setSpacing(6);
@@ -867,6 +1054,7 @@ void ControlWindow::start()
     activateWindow();
     setFocus();
     m_tick.start();
+    logGeometry("start");
 }
 
 void ControlWindow::place()
@@ -876,11 +1064,81 @@ void ControlWindow::place()
         return;
     winId();
     if (windowHandle()->screen() != screen || !isVisible()) {
-        logLine("control window on " + screen->name());
+        logLine("control window: placed on " + screen->name());
         windowHandle()->setScreen(screen);
         move(screen->availableGeometry().topLeft());
     }
+    // Windows brings it back maximized, on the new screen, when the operator returns to it.
+    if (isMinimized()) {
+        logLine("control window: minimized, left so");
+        return;
+    }
     showMaximized();
+}
+
+bool ControlWindow::overflows(Qt::WindowStates states, const QRect &client, const QRect &available,
+                              const QSize &minimum)
+{
+    if (!(states & Qt::WindowMaximized) || states & (Qt::WindowMinimized | Qt::WindowFullScreen))
+        return false;
+    if (minimum.width() > available.width() || minimum.height() > available.height())
+        return false;
+    // A pixel either way is rounding at fractional scales.
+    return !available.adjusted(-1, -1, 1, 1).contains(client);
+}
+
+// Maximizing again is all it takes; twice without effect means Windows insists, so it is only logged.
+void ControlWindow::keepOnScreen()
+{
+    QScreen *screen = this->screen();
+    if (!screen)
+        return;
+    const QRect available = screen->availableGeometry();
+    const QSize minimum = minimumSize().expandedTo(minimumSizeHint());
+    if (minimum.width() > available.width() || minimum.height() > available.height())
+        logGeometry("larger than its screen's work area at its minimum size");
+    if (!overflows(windowState(), geometry(), available, minimum)) {
+        m_refits = 0;
+        return;
+    }
+    if (m_refits >= 2) {
+        logGeometry("still larger than its screen, left so");
+        return;
+    }
+    ++m_refits;
+    logGeometry("larger than its screen, maximized again");
+    showNormal();
+    move(available.topLeft());
+    showMaximized();
+}
+
+void ControlWindow::logGeometry(const QString &why)
+{
+    const Qt::WindowStates states = windowState();
+    QStringList state;
+    if (states & Qt::WindowMinimized)
+        state << "minimized";
+    if (states & Qt::WindowMaximized)
+        state << "maximized";
+    if (states & Qt::WindowFullScreen)
+        state << "fullscreen";
+    const auto rect = [](const QRect &r) {
+        return QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+    };
+    const QScreen *screen = this->screen();
+    const QString where = screen ? QString("%1 %2, available %3, %4 dpi")
+                                       .arg(screen->name(), rect(screen->geometry()), rect(screen->availableGeometry()))
+                                       .arg(screen->logicalDotsPerInch())
+                                 : QString("none");
+    const QSize minimum = minimumSize().expandedTo(minimumSizeHint());
+    logLine(
+        QString("control window: %1: %2, frame %3, client %4, %5x, screen %6, minimum %7x%8; native %9")
+            .arg(why, state.isEmpty() ? QString("normal") : state.join('+'), rect(frameGeometry()), rect(geometry()))
+            .arg(devicePixelRatioF())
+            .arg(where)
+            .arg(minimum.width())
+            .arg(minimum.height())
+            .arg(windowHandle() ? Platform::outputRects(windowHandle()) : QString("none")));
 }
 
 void ControlWindow::keyPressEvent(QKeyEvent *event)
@@ -910,7 +1168,33 @@ void ControlWindow::changeEvent(QEvent *event)
     // The file picker takes the keys on purpose; its own banner says so.
     if (event->type() == QEvent::ActivationChange)
         m_model->setFocusLost(!isActiveWindow() && !m_picking);
+    if (event->type() == QEvent::WindowStateChange) {
+        logGeometry("state changed");
+        m_fitCheck.start();
+    }
     QWidget::changeEvent(event);
+}
+
+bool ControlWindow::event(QEvent *event)
+{
+    if (event->type() == QEvent::DevicePixelRatioChange) {
+        logGeometry("scale changed");
+        m_fitCheck.start();
+    }
+    return QWidget::event(event);
+}
+
+void ControlWindow::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    m_resizeLog.start();
+    m_fitCheck.start();
+}
+
+bool ControlWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
+{
+    Platform::logControlEvent(message);
+    return QWidget::nativeEvent(eventType, message, result);
 }
 
 bool ControlWindow::focusNextPrevChild(bool)
@@ -1341,6 +1625,14 @@ void ControlWindow::refreshChips(const Texts &s)
     const auto add = [&](const QString &text, bool on, const OutputChoice &choice) {
         QPushButton *button = chip(text, this);
         styleChip(button, on);
+        // A display's name comes from its maker, so it may be any length.
+        QFont font = button->font();
+        font.setWeight(QFont::DemiBold);
+        const QString shown = QFontMetrics(font).elidedText(text, Qt::ElideRight, chipTextWidth);
+        if (shown != text) {
+            button->setText(shown);
+            button->setToolTip(text);
+        }
         button->setEnabled(!locked);
         connect(button, &QPushButton::clicked, this, [this, choice] { m_model->pickOutput(choice); });
         m_chips->addWidget(button);

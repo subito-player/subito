@@ -175,6 +175,18 @@ archive Qt rebuilt under the same version:
     concert, output display pick), `keyinput` (the Windows key rules below), `settings` (`settings.json`),
     `displays` (screens to the core's `DisplayRoles`, the watcher that places the output), `controlwindow` (layout
     A), `strings` (`Texts`: the Hungarian and English table of `Strings.swift`).
+  - Fit (first field test, 2026-12): no text sets the control window's width; the field log had "Unable to set geometry
+    1947x1046" on a 1920 screen. Top bar, banners, LIVE and NEXT, the status line and display chips (160 px) end in
+    "…", the show title giving way first; a transport key's label shrinks from 17 to 12 px before it is cut; the
+    previews take the height there is, up to 16:9, down to 55 px (letterboxed), so the status line always shows.
+    `tests/tst_window` holds the minimum to 1280x649 (a maximized window at 150% on 1920x1080 under Windows 11's
+    taskbar) less 12 px for Segoe UI's taller lines, with long texts in rehearsal, editing and concert, and to
+    1920x1040 with a 1.5x system font. A maximized window larger than its screen's work area after a restore, a
+    screen or a scale change is maximized again (twice at most); a display change never un-minimizes it.
+    `control window:` log lines at start, on state, screen and scale changes, resizes (0.5 s coalesced),
+    `WM_DPICHANGED` and `WM_DISPLAYCHANGE`: state, frame, client, scale, screen, work area, dpi, minimum and Windows'
+    own rectangles. A second launch prints the found window's state on stderr. After every placement the output is
+    raised over any new taskbar at once and again 100 ms later.
   - The editor (W5), `AppModel.swift`'s edit mode: `editmode` (the model side, a friend of `AppModel`: edit mode,
     selection, press-twice delete and empty, drafts, drops, autosave through `ShowDocument` and `SlotSet`),
     `editlist` (the cue list while editing, and `DropTarget` for Explorer files on the playing list), `editorpanel`
@@ -237,7 +249,11 @@ archive Qt rebuilt under the same version:
     `mpv-A.log` and `mpv-B.log` (the last run's clip players) sit there too. `.log` files older than 14 days go at
     launch. A file that cannot be opened is said once on stderr and in the panel and tried again 5 s later (the
     lines between are lost), never on every line. "Copy logs to Desktop" (Advanced view) copies the folder to
-    `Subito logs <date> <time>` on the Desktop off the GUI thread; a copy that fails leaves no folder there.
+    `Subito logs <date> <time>` on the Desktop off the GUI thread; a copy that fails leaves no folder there. Then
+    Windows' own `tar.exe` (System32, since Windows 10 1803) makes it one `Subito-logs-<date>-<time>.zip` and the
+    folder goes; when tar fails the folder stays. Every name tar gets is relative and ASCII, as tar.exe reads its
+    arguments in the ANSI code page and Explorer's zip refused the folder under an accented user name; the Desktop
+    goes in as the working folder (UTF-16). The Mac build runs `/usr/bin/tar`, also bsdtar.
   - Output view (status line chips, rehearsal only, two clicks): Window floats on the control screen, titled,
     topmost, never activated, 40% of its width at 16:9; Off hides the window while the hub keeps rendering, so arming
     never waits. Neither clips the cursor nor runs the topmost watchdog, and the watcher stops placing the output

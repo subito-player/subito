@@ -35,8 +35,8 @@ are given in Hungarian with the English one in brackets.
 
 ## Bring back
 
-1. The logs folders from steps 10 and 11: Ctrl+Alt+D for the Advanced view, then "Naplók másolása az Asztalra" (Copy
-   logs to Desktop) puts a folder `Subito logs <date> <time>` on the Desktop.
+1. The logs from steps 10 and 11: Ctrl+Alt+D for the Advanced view, then "Naplók másolása az Asztalra" (Copy logs to
+   Desktop) puts `Subito-logs-<date>-<time>.zip` on the Desktop (a folder `Subito logs <date> <time>` if zipping fails).
 2. From the `Subito-tests` folder: `tst_vectors-report.txt`, `tst_paths-report.txt` and `tst_core-report.txt`.
 3. The show file you changed in step 3 (its `.movie.json` or `.concert.json`).
 4. Your notes, and phone videos if you shot any.
