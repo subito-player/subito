@@ -95,12 +95,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setKiosk(model.state.mode == .concert)
     }
 
-    // Dock Quit, logout and update restarts get the same press-twice confirmation as Cmd+Q.
+    // Dock Quit asks like Cmd+Q; logout, restart and shutdown never count as a press, only the operator's quit does.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model, !model.quitConfirmed else { return .terminateNow }
-        Log.info("quit requested by the system, treated as requestQuit")
+        if endsSession {
+            Log.info("logout, restart or shutdown refused")
+            return .terminateCancel
+        }
+        Log.info("Dock Quit, treated as requestQuit")
         model.send(.requestQuit)
         return model.quitConfirmed ? .terminateNow : .terminateCancel
+    }
+
+    // The system's quit event names a reason (logout, restart, shutdown); Dock Quit sends none.
+    private var endsSession: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        let reason = AEKeyword(kAEQuitReason)
+        // AERegistry.h calls it a parameter, AppKit code reads it as an attribute: either counts.
+        return event.attributeDescriptor(forKeyword: reason) != nil || event.paramDescriptor(forKeyword: reason) != nil
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -47,6 +47,8 @@ time. Note every surprise in the log at the bottom; it drives v0.2.
    hides the output while previews and GO keep working; back to Teljes képernyő lands on the projector again.
 8. Concert mode: click Koncert twice. The output view returns to fullscreen by itself. Red banner, Dock and menu bar gone, Cmd+Tab blocked, M refused. Unlock with two
    clicks (orange), Lock again.
+9. Logout refused: back in rehearsal, Cmd+Q once, then Apple menu > Log Out within 3 s: the app stays and macOS says
+   it cancelled the logout. Dock > Quit asks like Cmd+Q. `grep "logout, restart or shutdown refused"` in the log.
 
 ## During rehearsal (operator drives, owner beside)
 
