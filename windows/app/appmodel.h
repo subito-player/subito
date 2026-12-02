@@ -1,6 +1,7 @@
 #pragma once
 
 #include "displays.h"
+#include "editmode.h"
 #include "engine/player.h"
 #include "keyinput.h"
 #include "settings.h"
@@ -43,10 +44,13 @@ struct OutputChoice
 
 struct Banner
 {
-    enum class Kind { focusLost, filePicker, confirmOutput, confirm, noProjector };
+    enum class Kind { focusLost, filePicker, typing, confirmOutput, confirmDelete, confirmEmpty, confirm, noProjector };
     Kind kind = Kind::focusLost;
     OutputChoice output;
     Notice notice;
+    // confirmDelete: the item; confirmEmpty: the picture.
+    Place place;
+    int picture = 0;
 };
 
 // One status line part; the control window colours it.
@@ -57,10 +61,11 @@ struct StatusPart
     Tone tone = Tone::warn;
 };
 
-// AppModel.swift: keys to ShowState to the Player, notices, banners, pictures and the output display, no editor yet.
+// AppModel.swift: keys to ShowState to the Player, notices, banners, pictures and the output display; EditMode edits.
 class AppModel : public QObject
 {
     Q_OBJECT
+    friend class EditMode;
 
 public:
     static constexpr double noticeSeconds = 5;
@@ -122,6 +127,7 @@ public:
     std::optional<Slot> liveSlot() const;
     std::optional<Clip> liveClip() const;
     const std::vector<std::optional<Picture>> &pictures() const { return m_pictures; }
+    const SlotSet &defaultSlots() const { return m_defaultSlots; }
     const std::set<qint64> &showablePictures() const { return m_showable; }
     std::optional<Banner> banner() const;
     std::vector<StatusPart> status() const;
@@ -140,6 +146,8 @@ public:
     std::optional<double> duration(const QString &file) const;
     std::optional<Cue> cue(const QString &file) const;
     bool quitConfirmed() const { return m_quitConfirmed; }
+    EditMode &editor() { return m_editor; }
+    const EditMode &editor() const { return m_editor; }
 
 signals:
     void changed();
@@ -191,4 +199,5 @@ private:
     std::optional<QString> m_breakCountdown;
     Mode m_appliedMode = Mode::rehearsal;
     bool m_quitConfirmed = false;
+    EditMode m_editor{this};
 };

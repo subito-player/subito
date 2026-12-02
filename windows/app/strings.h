@@ -10,6 +10,8 @@
 #include <optional>
 #include <vector>
 
+struct EditNotice;
+
 // m:ss, clamped so a NaN or a huge value never overflows.
 enum class Rounding { down, up, nearest };
 QString clockText(double seconds, Rounding rule = Rounding::down);
@@ -26,6 +28,12 @@ struct Problem
         // slots.json is broken; it stays on disk untouched.
         defaultSet,
         graphics,
+        // The editor could not write a show or slots.json: the file's name, the reason in `first`.
+        save,
+        // slots.json exists but cannot be opened (in use, no permission), so a picture change was refused.
+        defaultSetUnreadable,
+        // A broken slots.json was moved aside before a change: the new name in `file`.
+        defaultSetMoved,
     };
     Kind kind = Kind::show;
     QString file;
@@ -123,6 +131,61 @@ struct Texts
     QString title(const Cue &cue) const;
     // Fixed, unlike the button's name: "Logó 1", "Slot 3".
     QString pictureTitle(int number) const;
+
+    // Editor
+    QString edit() const { return pick("Szerkesztés", "Edit"); }
+    QString newMovie() const { return pick("Új film", "New movie"); }
+    QString newMovieMessage() const;
+    QString newConcert() const { return pick("Új koncert", "New concert"); }
+    QString newConcertMessage() const
+    {
+        return pick("Az új koncert neve és helye", "Name and place of the new concert");
+    }
+    QString newConcertName() const { return pick("Koncert", "Concert"); }
+    QString typing() const { return pick("Gépelés: a billentyűk a mezőbe mennek", "Typing: keys go to the field"); }
+    QString unlockedBanner() const { return pick("KONCERT · SZERKESZTÉS FELOLDVA", "CONCERT · EDITING UNLOCKED"); }
+    QString unlockEditing() const { return pick("Szerkesztés feloldása", "Unlock editing"); }
+    QString lock() const { return pick("Zárolás", "Lock"); }
+    QString confirmDelete(const QString &name) const;
+    QString addClip() const { return pick("+ Klip", "+ Clip"); }
+    QString addBlack() const { return pick("+ Fekete", "+ Black"); }
+    QString addBreak() const { return pick("+ Szünet", "+ Break"); }
+    QString addLogo() const { return pick("+ Logó", "+ Logo"); }
+    QString addMovie() const { return pick("+ Film", "+ Movie"); }
+    QString addClipsMessage() const { return pick("Videofájlok a filmbe", "Video files for the movie"); }
+    QString addMovieMessage() const;
+    // File type names in the Windows pickers.
+    QString videos() const { return pick("Videók", "Videos"); }
+    QString picturesAndVideos() const { return pick("Képek és videók", "Images and videos"); }
+    QString concertTitle() const { return pick("Koncert címe", "Concert title"); }
+    QString movieTitle() const { return pick("Film címe", "Movie title"); }
+    QString clipTitle() const { return pick("Cím", "Title"); }
+    QString brief() const { return pick("Instrukció", "Brief"); }
+    QString briefPlaceholder() const
+    {
+        return pick("pl. GO a karmester intésére", "e.g. GO on the conductor's upbeat");
+    }
+    QString plannedEnd() const { return pick("Tervezett vég", "Planned end"); }
+    QString tail() const { return pick("Ráhagyás", "Tail"); }
+    QString breakText() const { return pick("Szöveg", "Text"); }
+    QString breakMinutes() const { return pick("Perc", "Minutes"); }
+    QString countdown() const { return pick("Visszaszámlálás", "Countdown"); }
+    QString logoNumber() const { return pick("Logó", "Logo"); }
+    QString nothingToSet() const { return pick("Nincs mit beállítani", "Nothing to set"); }
+    QString pictureName() const { return pick("Név", "Name"); }
+    QString pictureFile() const { return pick("Fájl", "File"); }
+    QString noPictureFile() const { return pick("nincs fájl", "no file"); }
+    QString choosePicture() const { return pick("Választás…", "Choose…"); }
+    QString pictureKey() const { return pick("Billentyű", "Key"); }
+    QString savedFor() const { return pick("Mentés ide", "Saved for"); }
+    QString thisConcertOnly() const { return pick("Csak ez a koncert", "This concert only"); }
+    QString everyConcert() const { return pick("Minden koncert (alap)", "Every concert (default)"); }
+    QString backToDefault() const { return pick("Vissza az alaphoz", "Back to default"); }
+    QString emptyPicture() const { return pick("Kiürítés", "Empty this slot"); }
+    QString addPicture() const { return pick("+ Hozzáadás", "+ Add"); }
+    QString pictureFileMessage(int number) const;
+    QString confirmEmpty(const QString &name) const;
+    QString editNotice(const EditNotice &notice) const;
 
     // Buttons
     QString go() const { return QStringLiteral("GO"); }

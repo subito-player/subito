@@ -1,5 +1,6 @@
 #include "strings.h"
 
+#include "editmode.h"
 #include "paths.h"
 
 #include <algorithm>
@@ -297,6 +298,74 @@ QString Texts::pictureTitle(int number) const
     return number > logoCount ? Pictures::slotName(std::nullopt, number) : logo() + ' ' + QString::number(number);
 }
 
+QString Texts::newMovieMessage() const
+{
+    return pick("Klipeket tartalmazó mappa, vagy hozz létre egy új, üres mappát",
+                "A folder of clips, or create a new empty folder");
+}
+
+QString Texts::confirmDelete(const QString &name) const
+{
+    return pick("Kattints újra a törléshez: %1 (3 mp)", "Click again to delete %1 (3 s)").arg(name);
+}
+
+// One Windows dialog cannot pick a file or a folder, so a clip names its folder.
+QString Texts::addMovieMessage() const
+{
+    return pick("Film (.movie.json), vagy egy klip a klipeket tartalmazó mappából",
+                "A movie (.movie.json), or any clip in a folder of clips");
+}
+
+QString Texts::pictureFileMessage(int number) const
+{
+    return pick("%1: kép, vagy hang nélkül ismétlődő videó (MP4, MOV, M4V)",
+                "%1: an image, or a video that loops silently (MP4, MOV, M4V)")
+        .arg(pictureTitle(number));
+}
+
+QString Texts::confirmEmpty(const QString &name) const
+{
+    return pick("Kattints újra a kiürítéshez: %1 (3 mp)", "Click again to empty %1 (3 s)").arg(name);
+}
+
+QString Texts::editNotice(const EditNotice &notice) const
+{
+    switch (notice.kind) {
+    case EditNotice::Kind::refused:
+        switch (notice.refusal) {
+        case EditRefusal::liveItemLocked:
+            return pick("Az élő elem nem mozgatható és nem törölhető", "The live item cannot be moved or deleted");
+        case EditRefusal::movieInMovie:
+            return pick("Filmbe nem tehető film", "A movie cannot go inside a movie");
+        case EditRefusal::clipInConcert:
+            return pick("Klip csak filmbe kerülhet", "Clips go inside a movie");
+        case EditRefusal::noSuchItem:
+            break;
+        }
+        return pick("Ez az elem már nincs meg", "That item is gone");
+    case EditNotice::Kind::selectMovie:
+        return pick("Jelölj ki egy sort abban a filmben, ahova a klip kerüljön",
+                    "Select a row in the movie the clip goes into");
+    case EditNotice::Kind::emptyTitle:
+        return pick("A cím nem lehet üres", "The title cannot be empty");
+    case EditNotice::Kind::invalidTime:
+        return pick("Érvénytelen idő, így írd: 3:25", "Invalid time, type it like 3:25");
+    case EditNotice::Kind::invalidMinutes:
+        return pick("Érvénytelen percszám", "Invalid number of minutes");
+    case EditNotice::Kind::cannotAddMovie:
+        if (notice.error)
+            return pick("A film nem adható hozzá: %1", "Cannot add the movie: %1").arg(showError(*notice.error));
+        return pick("A film nem adható hozzá: %1 nem olvasható", "Cannot add the movie: %1 cannot be read")
+            .arg(notice.file);
+    case EditNotice::Kind::concertAsMovie:
+        return pick("Koncert nem tehető filmként egy koncertbe", "A concert can't be added as a movie");
+    case EditNotice::Kind::clickSelects:
+        break;
+    }
+    return pick("Szerkesztés: a kattintás kijelöl, a vetítéshez lépj ki a Szerkesztésből",
+                "Edit mode: a click selects. Leave Edit to show it on the projector.");
+}
+
 QString Texts::cannotPlay(const QString &cue, const QString &reason) const
 {
     return pick("%1 nem játszható le: %2", "%1 cannot play: %2").arg(cue, reason);
@@ -326,6 +395,13 @@ QString Texts::problem(const Problem &problem) const
     case Problem::Kind::defaultSet:
         return pick("Az alapkészlet (logók és slotok) üres: %1", "The default set (logos and slots) is empty: %1")
             .arg(problem.showError ? showError(*problem.showError) : QString());
+    case Problem::Kind::save:
+        return pick("Nem sikerült menteni: %1: %2", "Cannot save %1: %2").arg(problem.file, problem.first);
+    case Problem::Kind::defaultSetUnreadable:
+        return pick("A slots.json nem olvasható (más program használja, vagy nincs jogosultság), a kép nincs mentve",
+                    "slots.json cannot be read (in use, or no permission), the picture was not saved");
+    case Problem::Kind::defaultSetMoved:
+        return pick("A hibás slots.json félretéve: %1", "The broken slots.json was set aside as %1").arg(problem.file);
     case Problem::Kind::graphics:
         break;
     }
