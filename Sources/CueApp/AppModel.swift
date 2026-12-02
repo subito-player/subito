@@ -365,7 +365,8 @@ final class AppModel {
         if case .armedReady(_, let url, let duration) = command, duration.isFinite, durations[url] != duration {
             durations[url] = duration
         }
-        run(state.handle(command, now: Date()), label: "\(command)", receivedAt: receivedAt)
+        let position = liveSlot.flatMap { engine.time($0)?.position }
+        run(state.handle(command, now: Date(), livePosition: position), label: "\(command)", receivedAt: receivedAt)
         if recoveryNotice != nil || recoveries > 0, state.liveIndex != nil {
             recoveryNotice = nil
             recoveries = 0

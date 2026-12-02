@@ -80,6 +80,14 @@ clip, park it at a musical point, wait until the orchestra gets there, GO. GO au
 flattened list. The projector only changes on a key press. GO is refused (status line says why) until the armed
 clip has a frame ready.
 
+**Back across clips (rehearsal only):** a backward live seek (Left, Shift+Left, -5, -30) that would pass 0:00
+continues in the previous clip as if the clips were one movie, landing the rest of the step before its planned end
+(never before its 0:00, one clip per press). Only when the cue before the live one is a clip of the same movie with a
+planned end; otherwise, and always in concert, the seek stops at 0:00. It works like ARM/GO: the previous clip is armed
+and parked there, the live clip runs on untouched, and once the parked frame is ready it goes live, playing only if the
+live clip is playing at the switch. Unlike GO the cover stays. The clip it came from is armed at 0:00. A seek before
+the switch (Left or Right) moves the landing point; any arm, edit or mode change cancels the switch.
+
 **Break screen:** big text plus optional mm:ss countdown from GO, over black (or logo 1 if set). At 0:00 the countdown
 disappears and the screen holds. Rendered content, not UI.
 
@@ -89,7 +97,7 @@ disappears and the screen holds. Rendered content, not UI.
 |---|---|---|---|
 | Enter, keypad Enter | GO | B | black cover on/off (instant cut, always) |
 | Space | play/pause live clip (also covered) | L / Shift+L | logo 1 / 2 cover on/off (fades 0.5 s in and out; logo 1 <-> 2, BLACK and GO cut) |
-| Left/Right | seek live 5 s | Shift+Left/Right | seek live 30 s |
+| Left/Right | seek live 5 s (rehearsal: Left past 0:00 continues in the previous clip) | Shift+Left/Right | seek live 30 s |
 | Opt+Left/Right | park armed 5 s | Opt+Shift+Left/Right | park armed 30 s |
 | Up/Down, keypad -/+ | arm previous/next item | 0 to 9 (top row) | arm clip with that number in current movie; keypad digits never arm |
 | Home (Fn+Left) | restart live clip | M | mute instantly; sound on needs a 2nd press within 3 s (rehearsal only) |
