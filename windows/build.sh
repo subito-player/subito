@@ -49,6 +49,10 @@ qt_windows() {
         aqt_here install-qt windows desktop "$qt_version" win64_mingw --archives qtbase --outputdir "$qt"
         touch "$qt/.windows-$qt_version"
     fi
+    # Qt's software OpenGL, used when the graphics driver has none.
+    if [ ! -f "$qt/$qt_version/mingw_64/bin/opengl32sw.dll" ]; then
+        aqt_here install-qt windows desktop "$qt_version" win64_mingw --archives opengl32sw --outputdir "$qt"
+    fi
     # The MinGW runtime Qt was built with, for the Qt DLLs.
     if [ ! -f "$runtime/libwinpthread-1.dll" ]; then
         aqt_here install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 --outputdir "$qt/tool"
@@ -98,6 +102,9 @@ run_test() {
         -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping" \
         -DCMAKE_EXE_LINKER_FLAGS="-fprofile-instr-generate"
     cmake --build "$build"
+    # tst_engine plays the sample clips.
+    [ -f "$root/build/samples/clips/02_smpte.mp4" ] && [ -f "$root/build/samples/logos/event_loop.mp4" ] ||
+        "$root/scripts/make-samples.sh" "$root/build/samples"
     rm -rf "$build/profiles"
     # Offscreen, so a test that starts the GUI by mistake never opens a window on this Mac.
     LLVM_PROFILE_FILE="$build/profiles/%p.profraw" QT_QPA_PLATFORM=offscreen \
@@ -157,10 +164,11 @@ build_app() {
     cmake --build "$build"
 
     rm -rf "$dest"
-    mkdir -p "$dest/platforms"
+    mkdir -p "$dest/platforms" "$dest/imageformats"
     cp "$build/app/$app_name.exe" "$mpv/libmpv-2.dll" "$runtime/"*.dll "$dest/"
-    cp "$qt/$qt_version/mingw_64/bin/"Qt6{Core,Gui,Widgets}.dll "$dest/"
+    cp "$qt/$qt_version/mingw_64/bin/"{Qt6Core,Qt6Gui,Qt6Widgets,Qt6OpenGL,Qt6OpenGLWidgets,opengl32sw}.dll "$dest/"
     cp "$qt/$qt_version/mingw_64/plugins/platforms/qwindows.dll" "$dest/platforms/"
+    cp "$qt/$qt_version/mingw_64/plugins/imageformats/"*.dll "$dest/imageformats/"
     check_imports "$dest"
     echo "folder: $dest ($(du -sh "$dest" | cut -f1))"
 }
@@ -180,7 +188,7 @@ build_tests() {
 check_imports() {
     local dest=$1 imports dll missing=0
     local windows_dlls="advapi32 authz avicap32 avrt bcrypt bcryptprimitives comdlg32 crypt32 d2d1 d3d11 d3d9 dwmapi
-dwrite dxgi gdi32 imm32 iphlpapi kernel32 mpr msvcrt netapi32 normaliz ntdll ole32 oleaut32 opengl32 secur32
+dwrite dxgi gdi32 imagehlp imm32 iphlpapi kernel32 mpr msvcrt netapi32 normaliz ntdll ole32 oleaut32 opengl32 secur32
 setupapi shcore shell32 shlwapi user32 userenv uxtheme version vulkan-1 winmm wldap32 ws2_32 wtsapi32"
     imports=$(find "$dest" \( -name '*.exe' -o -name '*.dll' \) -exec x86_64-w64-mingw32-objdump -p {} \; |
         sed -n 's/^[[:space:]]*DLL Name: //p' | sort -uf)

@@ -1,8 +1,9 @@
 # Windows app
 
 The Windows port of Subito: C++17, Qt 6.10.3 Widgets, libmpv. Plan, calls and checkpoints: `docs/windows-plan.md`.
-Built and tested on the Mac; nothing is installed system-wide. So far: a window with the app name and version,
-`Subito.exe --version` (W0), and the core's show state, key map, show files and path rules (W2b).
+Built and tested on the Mac; nothing is installed system-wide. So far: the core's show state, key map, show files
+and path rules (W2b), the playback engine and the output window, a test harness on the control screen,
+`Subito.exe --version`, and `--drill` for hardware run 1 (`HARDWARE-RUN-1.md`).
 
 ## Build (on the Mac)
 
@@ -21,12 +22,16 @@ Format a file with the pinned clang-format:
 `nix shell github:NixOS/nixpkgs/<rev>#clang-tools --command clang-format -i <file>` (`<rev>`: see Pins).
 
 - Cross build: Nix `pkgsCross.mingwW64` gcc 16.2 (msvcrt, mcfgthread threads), CMake and Ninja from Nix. Qt from
-  `aqtinstall`: `win64_mingw` qtbase, `clang_64` qtbase as `QT_HOST_PATH` (its `moc` runs in the cross build), and
-  `tools_mingw1310` only for its three runtime DLLs.
+  `aqtinstall`: `win64_mingw` qtbase and `opengl32sw` (Qt's software OpenGL for a driver without one), `clang_64`
+  qtbase as `QT_HOST_PATH` (its `moc` runs in the cross build), and `tools_mingw1310` only for its three runtime
+  DLLs.
 - Runtime split: Qt is built with MinGW 13.1 (posix threads), Nix's gcc with mcfgthread. The exe links its own C++
   runtime statically, and `libstdc++-6`, `libgcc_s_seh-1` and `libwinpthread-1` in the folder are Qt's own.
 - Native build (`win-test`, never shipped): Xcode's clang, the same `clang_64` Qt, libmpv from Nix's
-  `mpv-unwrapped`, coverage with Xcode's `llvm-cov`. Tests run with `QT_QPA_PLATFORM=offscreen`.
+  `mpv-unwrapped`, coverage with Xcode's `llvm-cov`. Tests run with `QT_QPA_PLATFORM=offscreen`, except
+  `tst_engine`: the offscreen platform has no OpenGL on macOS, so it runs on `cocoa` with offscreen surfaces only (no
+  window, and `QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM` keeps it out of the Dock). It plays the clips of
+  `make samples`, which `win-test` makes when they are missing, and reads the composed frames back.
 - `win-zip` fails when any exe or DLL in the folder imports a DLL that is neither in the folder nor part of Windows.
   `vulkan-1.dll` (imported by libmpv) comes with the graphics driver.
 - Name, ID and update repository come from `app.env`, the version from `VERSION`: CMake writes them into
@@ -53,6 +58,23 @@ clang-format can fail `win-lint` until the sources are reformatted).
   fails the file even in a key the app ignores, a lone surrogate escape is accepted, and a top-level string or number
   reads as "not valid JSON". In `keymap.json`, hex numbers (`seek:0x10`) are refused.
 - `app/`: the Qt Widgets app (`Subito.exe`), `appinfo.h.in`, `app.rc.in`.
+  - `engine/`: `MpvPlayer` (one libmpv core, `vo=libmpv`, every call async; `RestartMatcher` pairs each restart with
+    its load or seek whichever of reply and restart comes first), `RenderHub` (one offscreen GL context in the app's
+    share group: an mpv render context and a texture per core, rendered on the GUI thread when mpv says a frame is
+    due, a fence after each frame that the drawing context waits on, `glFinish` without `GL_ARB_sync`),
+    `Compositor` (base, cover picture with its 0.5 s fade, black cover), `OutputWindow`
+    (`QOpenGLWindow`), `PreviewWidget` (`QOpenGLWidget`), `Engine` (the eight methods of `Player.swift` on the
+    `types.h` copies of `Slot`, `Base`, `Cover` until W3).
+  - `platform/`: every Win32 call (`platform_win.cpp`): output placement in real pixels with logged corrections,
+    move blocking, the 0.5 s topmost watchdog, `ClipCursor`, `SetThreadExecutionState`, the crash line, key details,
+    refresh rates, power, sound device. `platform_mac.cpp` is the stub for the native test build.
+  - The W1 harness: `controlwindow` (clips from a folder, a movie or the sample concert; Enter, Up, Down, Space, B,
+    L, Shift+L, Left, Right, Alt+Left, Alt+Right, Home, Ctrl+Q twice), `drill` (the hardware run 1 steps; `Subito.exe
+    --drill --list` prints them without opening anything), `options` (`options.txt` next to the exe: `border=1`,
+    `inset=1`, `scaling=0`, `lang=en`, any other `key=value` goes to every mpv core; UTF-8 with or without a byte
+    order mark, UTF-16 with one; a key mpv refuses is dropped with a warning in the log), `strings` (Hungarian and
+    English), `showlist` (replaced by the core loader in W3). Logs next to the exe: `Subito.log` and one mpv log per
+    clip player.
 - `tests/`: QtTest programs, one per area, run by `ctest` in the native build.
 
 ## Wine
@@ -68,7 +90,9 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | Console output: `Subito.exe --version` | works, prints `Subito <VERSION>` (CRLF) | `make win-wine` |
 | Loading Qt6, the MinGW runtime, `libmpv-2.dll` and its imports | works (load-time imports of the exe) | `make win-wine` |
 | GUI start without a display driver | Qt loads `qwindows.dll`, creates its windows on Wine's null driver, runs 15 s, no crash | by hand, W0 |
+| GUI `--drill` without a display driver | runs 20 s, no crash; `CreateWindowEx` fails for every window, the log says "graphics failed"; the power and sound probes answer | by hand, W1 |
+| `Subito.exe --drill --list` | works, prints the 13 steps | by hand, W1 |
 | GUI start on the Mac's screen (`winemac.drv`) | not probed: it would open windows on the Mac | |
-| OpenGL | no context without a display driver (`wined3d`: "Failed to create a window"); with `winemac.drv` not probed | by hand, W0 |
-| libmpv `mpv_create`, playback | not probed (W1) | |
+| OpenGL | no context without a display driver (`wined3d`: "Failed to create a window"), also with `QT_OPENGL=software` (`opengl32sw.dll`); with `winemac.drv` not probed | by hand, W0, W1 |
+| libmpv `mpv_create`, playback | not reached: the engine starts only after an OpenGL context | by hand, W1 |
 | Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |
