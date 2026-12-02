@@ -30,6 +30,7 @@ private slots:
     void aMissingFolderIsNamed();
     void aBrokenSlotsFileIsSetAsideUnderItsLocalTime();
     void theClaudeCodeCommandQuotesThePathForPowerShell();
+    void aZipOrTheTempFolderIsATemporaryLocation();
     void theWriteGuardIgnoresCase();
     void aShowIsNeverReplacedWithoutACopyInTheTrash();
     void aServerWithoutHooksAnswersErrorsAndKeepsRunning();
@@ -119,6 +120,21 @@ void TestCore::theClaudeCodeCommandQuotesThePathForPowerShell()
     QCOMPARE(ClaudeSetup::codeCommand("Subito", QString::fromUtf8("D:\\$env `x“a”„'\\Subito.exe")),
              QString::fromUtf8("claude mcp remove --scope user subito 2>$null; claude mcp add --scope user subito '--' "
                                "\"D:\\`$env ``x`“a`”`„'\\Subito.exe\" --mcp"));
+}
+
+// Explorer's "run from the zip" and the archivers all extract under %TEMP%; Explorer's folder is also named *.zip.
+void TestCore::aZipOrTheTempFolderIsATemporaryLocation()
+{
+    const QString temp = QStringLiteral("C:\\Users\\op\\AppData\\Local\\Temp");
+    QVERIFY(ClaudeSetup::isTemporaryLocation(
+        "C:\\Users\\op\\AppData\\Local\\Temp\\Temp1_Subito-0.5.0-windows-x64.zip\\Subito\\Subito.exe", temp));
+    QVERIFY(ClaudeSetup::isTemporaryLocation("c:/users/OP/appdata/local/temp/7zS1A2B/Subito.exe", temp + '\\'));
+    QVERIFY(ClaudeSetup::isTemporaryLocation("D:\\Downloads\\Subito-0.5.0-windows-x64.ZIP\\Subito\\Subito.exe", temp));
+    QVERIFY(!ClaudeSetup::isTemporaryLocation("C:\\Users\\op\\Subito\\Subito.exe", temp));
+    // A sibling whose name starts like the temp folder is no temp folder.
+    QVERIFY(!ClaudeSetup::isTemporaryLocation("C:\\Users\\op\\AppData\\Local\\Temporary\\Subito.exe", temp));
+    QVERIFY(!ClaudeSetup::isTemporaryLocation("C:\\Subito.zip.d\\Subito.exe", temp));
+    QVERIFY(!ClaudeSetup::isTemporaryLocation("C:\\Subito\\Subito.exe", {}));
 }
 
 // Windows names ignore case, so a show open as GALA.movie.json is the file gala.movie.json.

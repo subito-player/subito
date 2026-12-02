@@ -14,6 +14,8 @@ std::optional<QString> logFailure();
 void logToStderr();
 // Safe from any thread.
 void logLine(const QString &line);
+// The file being written now, for the Advanced view's tail; empty while none is open.
+QString logPath();
 
 namespace Logs {
 

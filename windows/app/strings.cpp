@@ -487,6 +487,8 @@ QString Texts::action(const KeyResult &result) const
         return nothing();
     if (result.kind == KeyResult::Kind::advanced)
         return pick("Haladó nézet", "Advanced view");
+    if (result.kind == KeyResult::Kind::stressStopped)
+        return pick("Stresszteszt leállítva", "Stress test stopped");
     const Command &command = result.command;
     switch (command.kind) {
     case Command::Kind::go:
@@ -689,4 +691,86 @@ QString Texts::presentationNotice(OutputPresentation presentation) const
     }
     return pick("Próba: a kimenet kikapcsolva, a projektor nem kap képet",
                 "Rehearsal: output off, the projector gets no picture");
+}
+
+// --- The key list, the Advanced view, updates and the Claude command (W6) ---
+
+QString Texts::updateBadge(const AppVersion &version) const
+{
+    return pick("Frissítés: v%1", "Update: v%1").arg(version.description());
+}
+
+QString Texts::memory(const QString &now, const QString &launch) const
+{
+    return pick("%1 · induláskor %2", "%1 · at launch %2").arg(now, launch);
+}
+
+QString Texts::goTimings(int count) const
+{
+    return pick("GO váltási idő billentyűtől (utolsó %1)", "GO switch time from key (last %1)").arg(count);
+}
+
+QString Texts::timings(const TimingStats &stats) const
+{
+    return pick("min %1 · átlag %2 · max %3 ms (%4)", "min %1 · avg %2 · max %3 ms (%4)")
+        .arg(stats.min, 0, 'f', 1)
+        .arg(stats.average, 0, 'f', 1)
+        .arg(stats.max, 0, 'f', 1)
+        .arg(stats.count);
+}
+
+QString Texts::stressRehearsalOnly() const
+{
+    return pick("Stresszteszt csak próba módban indítható", "The stress test runs in rehearsal mode only");
+}
+
+QString Texts::upToDate(const std::optional<AppVersion> &version) const
+{
+    const QString shown = version ? " (v" + version->description() + ')' : QString();
+    return pick("Naprakész", "Up to date") + shown;
+}
+
+QString Texts::updateAvailable(const AppVersion &version) const
+{
+    return pick("Elérhető frissítés: v%1", "Update available: v%1").arg(version.description());
+}
+
+QString Texts::updateFailed(const Update::Failure &failure) const
+{
+    QString reason;
+    switch (failure.kind) {
+    case Update::Failure::Kind::notConfigured:
+        reason = pick("ez a build nem tud frissítést keresni", "this build cannot check");
+        break;
+    case Update::Failure::Kind::network:
+        reason = pick("nincs kapcsolat", "no connection");
+        break;
+    case Update::Failure::Kind::http:
+        reason = pick("a GitHub %1 hibát adott", "GitHub answered %1").arg(failure.status);
+        break;
+    case Update::Failure::Kind::malformed:
+        reason = pick("érthetetlen válasz", "unreadable answer");
+        break;
+    case Update::Failure::Kind::noRelease:
+        reason = pick("nincs használható kiadás", "no usable release");
+        break;
+    }
+    return pick("Nem sikerült a keresés: %1", "Could not check: %1").arg(reason);
+}
+
+QString Texts::claudeCodeCommand() const
+{
+    return pick("Claude Code: PowerShell-parancs, illeszd be a PowerShellbe",
+                "Claude Code: a PowerShell command, paste it into PowerShell");
+}
+
+QString Texts::extractFirst() const
+{
+    return pick("Előbb csomagold ki a zipet egy saját mappába, és onnan indítsd",
+                "Extract the zip to a folder of its own first, and start the app from there");
+}
+
+QString Texts::logTail(int count) const
+{
+    return pick("Napló (utolsó %1 sor)", "Log (last %1 lines)").arg(count);
 }

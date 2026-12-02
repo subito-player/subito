@@ -4,7 +4,6 @@
 
 #include <QFrame>
 #include <QString>
-#include <QThreadPool>
 #include <optional>
 #include <set>
 #include <vector>
@@ -23,8 +22,6 @@ class PreflightPanel : public QFrame
 public:
     // Sits on `parent` just above `statusLine`, hidden until the status line is clicked.
     PreflightPanel(AppModel *model, QWidget *statusLine, QWidget *parent);
-    // Waits for a copy still running.
-    ~PreflightPanel() override;
 
     void toggle();
 
@@ -34,8 +31,6 @@ protected:
 private:
     void refresh();
     void place();
-    void copyLogs();
-    void copied(const std::optional<QString> &folder);
     QWidget *row(const QString &dot, const QString &heading, const QString &title, const QString &detail);
 
     AppModel *m_model;
@@ -46,12 +41,5 @@ private:
     QPushButton *m_close = nullptr;
     QVBoxLayout *m_rows = nullptr;
     std::vector<std::pair<QCheckBox *, Texts::ManualCheck>> m_ticks;
-    QPushButton *m_copy = nullptr;
-    QLabel *m_copied = nullptr;
-    // The copied folder, or empty when copying failed; nullopt before the first click.
-    std::optional<QString> m_copyResult;
-    bool m_copying = false;
-    // Off the GUI thread: a slow or stuck disk never holds the keys.
-    QThreadPool m_copier;
     QString m_shown;
 };

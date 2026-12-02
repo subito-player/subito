@@ -84,6 +84,12 @@ void logLine(const QString &line)
     logFile.flush();
 }
 
+QString logPath()
+{
+    QMutexLocker lock(&mutex);
+    return logFile.isOpen() ? logFile.fileName() : QString();
+}
+
 namespace Logs {
 
 int prune(const QString &folder, const QDateTime &now)

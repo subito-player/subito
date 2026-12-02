@@ -14,11 +14,13 @@
 #include <utility>
 #include <vector>
 
+class AdvancedPanel;
 class CueListView;
 class DisplayWatcher;
 class EditorPanel;
 class Engine;
 class KeyButton;
+class KeysPanel;
 class OutputWindow;
 class PictureButton;
 class PreflightPanel;
@@ -124,4 +126,9 @@ private:
     std::optional<int> m_nextBreakIndex;
     std::optional<Compositor::Layer> m_nextBreak;
     PreflightPanel *m_preflight = nullptr;
+    // --- W6 ---
+    QPushButton *m_updateBadge = nullptr;
+    QPushButton *m_keysButton = nullptr;
+    KeysPanel *m_keysPanel = nullptr;
+    AdvancedPanel *m_advancedPanel = nullptr;
 };
