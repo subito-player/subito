@@ -1,3 +1,3 @@
-# Note: becomes STATIC with the first ported file (W2); CMake refuses a STATIC library without sources.
-add_library(core INTERFACE)
-target_link_libraries(core INTERFACE Qt6::Core)
+add_library(core STATIC json.cpp keymap.cpp models.cpp paths.cpp showloader.cpp showstate.cpp slots.cpp)
+target_include_directories(core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(core PUBLIC Qt6::Core)

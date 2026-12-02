@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Windows app on this Mac: build.sh lint | test (native) | app (cross build) | zip. See windows/README.md.
+# Windows app on this Mac: build.sh lint | test (native) | app (cross) | zip | tests (for Wine). See windows/README.md.
 set -euo pipefail
 
 # Every Nix package comes from this one nixpkgs; bumping it is in windows/README.md.
@@ -135,20 +135,25 @@ EOF
 }
 
 # --- win-app: cross build with Nix's mingw-w64 gcc into the portable folder ---
-build_app() {
+cross_configure() {
+    local build=$1 testing=$2 mcf
     qt_mac
     qt_windows
     mpv_windows
-    local build="$out/cross" dest="$out/$app_name" mcf
     mcf=$(nix build --no-link --print-out-paths "$nixpkgs#pkgsCross.mingwW64.windows.mcfgthreads^*")
     MCFGTHREAD_DEV=$(grep -e '-dev$' <<<"$mcf")
     MCFGTHREAD=$(grep -v -e '-dev$' <<<"$mcf")
     export MCFGTHREAD_DEV MCFGTHREAD
     cmake -G Ninja -S "$here" -B "$build" \
-        -DCMAKE_TOOLCHAIN_FILE="$here/mingw-w64.cmake" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+        -DCMAKE_TOOLCHAIN_FILE="$here/mingw-w64.cmake" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING="$testing" \
         -DCMAKE_PREFIX_PATH="$qt/$qt_version/mingw_64" -DCMAKE_FIND_ROOT_PATH="$qt/$qt_version/mingw_64" \
         -DQT_HOST_PATH="$qt/$qt_version/macos" \
         -DMPV_INCLUDE_DIR="$mpv/include" -DMPV_LIBRARY="$mpv/libmpv.dll.a"
+}
+
+build_app() {
+    local build="$out/cross" dest="$out/$app_name"
+    cross_configure "$build" OFF
     cmake --build "$build"
 
     rm -rf "$dest"
@@ -158,6 +163,17 @@ build_app() {
     cp "$qt/$qt_version/mingw_64/plugins/platforms/qwindows.dll" "$dest/platforms/"
     check_imports "$dest"
     echo "folder: $dest ($(du -sh "$dest" | cut -f1))"
+}
+
+# --- win-wine: the core's QtTest programs, cross-built into a folder of their own for wine.sh ---
+build_tests() {
+    local build="$out/cross-tests" dest="$out/tests"
+    cross_configure "$build" ON
+    cmake --build "$build" --target tst_vectors tst_paths
+    rm -rf "$dest"
+    mkdir -p "$dest"
+    cp "$build/tests/"tst_{vectors,paths}.exe "$runtime/"*.dll "$qt/$qt_version/mingw_64/bin/"Qt6{Core,Test}.dll "$dest/"
+    check_imports "$dest"
 }
 
 # Every DLL any binary imports is in the folder or ships with Windows (vulkan-1.dll comes with the GPU driver).
@@ -193,8 +209,9 @@ lint) run_lint ;;
 test) run_test ;;
 app) build_app ;;
 zip) make_zip ;;
+tests) build_tests ;;
 *)
-    echo "usage: $0 lint | test | app | zip" >&2
+    echo "usage: $0 lint | test | app | zip | tests" >&2
     exit 64
     ;;
 esac

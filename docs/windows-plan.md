@@ -221,6 +221,10 @@ GL contexts. Report the commands you ran and their results.
 - Port `ShowState` from `main` as it is when the branch starts, including the rehearsal seek-back scenarios.
 - `--version` is app-side on Windows only; the `CheckCommand` port keeps the Swift rules (unknown `--` option = usage).
 - May split by module (one concern per PR) if one PR gets too big to review.
+- W2b (`win-core`, first slice): `ShowState`, `KeyMap`, `Models`, `ShowLoader` (decode, writer, load, flatten) and the
+  path rules against `showstate`, `keymap`, `models`; `tst_vectors`, `tst_paths`, both also under Wine. W2c: the rest
+  of the list above, ShowLoader's folder import and new concert with `loader.json`, `KeyChord.label` and
+  `KeyMap.installDefault` (with W3's Alt and Ctrl names), `models.json` cases for decoder errors and writer escapes.
 - Accept: `make vectors && git diff --exit-code Tests/vectors`; `make test` (count grows by the vector tests,
   CueCore gate unchanged); `make win-test` with the 90% gate on `windows/core`; `tst_vectors.exe` and
   `tst_paths.exe` under Wine if W0 marked console programs as working.
@@ -234,6 +238,8 @@ GL contexts. Report the commands you ran and their results.
   rules; quit flow and session-end refusal; single instance; display roles, picker, watcher; control window
   layout A without the editor (top bar, list, LIVE and NEXT with park scrub, progress with markers, timers, both
   button rows, last key, status line, focus-lost banner); engine side of seek-back.
+- Key input maps Windows Ctrl to chords written with Ctrl or Cmd and reports chords that collide after that mapping;
+  the core `KeyMap` stays Swift-identical. Clips and pictures open through `paths::existing()`, never a resolved path.
 - Accept: `tst_app` with a recording fake engine: each key of the default map produces the effects the Swift app
   sends; Alt, Ctrl and AltGr mapping; colliding chords reported; roles from fake screen lists match
   `displayroles.json`; second instance exits. Main thread walks `rehearsal-test.md` steps 3.2 to 3.4 and 3.8 to
@@ -247,6 +253,8 @@ GL contexts. Report the commands you ran and their results.
   list (Do not disturb, updates paused, black background, old rig ready); red dots; state file each second off
   the GUI thread, launch plan, "Recovered" status; logs to `%LOCALAPPDATA%` with pruning and the copy button;
   output view modes; `--check`; `--mcp` with the mutex-based write guard.
+- W4 owns moving replaced files to the Recycle Bin (`QFile::moveToTrash`) on the MCP write path; `ShowLoader::save`
+  replaces in place.
 - Accept: `Subito --check build/samples/samples.concert.json` on the native build: exit code and finding kinds per
   cue equal the Mac app's `make check` (compare with `jq`); `mcp.json` replayed through the real binary's stdin,
   natively and under Wine; `kill -9` on the dev run then relaunch shows black and "Recovered" (main thread).

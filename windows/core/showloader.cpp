@@ -1,0 +1,191 @@
+#include "showloader.h"
+
+#include "paths.h"
+
+#include <QDir>
+#include <QFile>
+#include <QSaveFile>
+
+QString ShowError::description() const
+{
+    const QString name = paths::fileName(file);
+    switch (kind) {
+    case Kind::fileMissing:
+        return "Cannot read " + QDir::toNativeSeparators(file) + ": the file is missing or unreadable.";
+    case Kind::invalidJSON:
+        return name + " is not valid: " + message;
+    case Kind::unsupportedFormat:
+        return QStringLiteral("%1 uses format %2, but this version only reads format %3. Update the app.")
+            .arg(name)
+            .arg(format)
+            .arg(currentFormat);
+    case Kind::movieContainsMovie:
+        return name + " is a movie but contains another movie. Movies cannot be nested.";
+    case Kind::concertHasClip:
+        return name + " is a concert but contains a clip. Put clips in a movie and add the movie.";
+    case Kind::movieFileMissing:
+        break;
+    }
+    return name + " refers to the movie " + path + ", which does not exist.";
+}
+
+namespace ShowLoader {
+
+QString resolve(const QString &path, const QString &file)
+{
+    return paths::resolve(path, file);
+}
+
+QString relativePath(const QString &target, const QString &file)
+{
+    return paths::relative(target, file);
+}
+
+json::Decoder header(const QByteArray &data, const QString &file)
+{
+    try {
+        json::Decoder decoder = json::Decoder::parse(data);
+        const qint64 format = decoder.keyed()["format"].integer();
+        if (format > currentFormat)
+            throw ShowError{ShowError::Kind::unsupportedFormat, file, {}, format};
+        return decoder;
+    } catch (const json::DecodingError &error) {
+        throw ShowError{ShowError::Kind::invalidJSON, file, error.description()};
+    }
+}
+
+template <typename T> static T read(const QString &path)
+{
+    QFile file(paths::existing(path));
+    if (file.fileName().isEmpty() || !file.open(QIODevice::ReadOnly))
+        throw ShowError{ShowError::Kind::fileMissing, path};
+    return decode<T>(file.readAll(), path);
+}
+
+Movie loadMovie(const QString &path)
+{
+    return validate(read<Movie>(path), path);
+}
+
+LoadedConcert loadConcert(const QString &path)
+{
+    return validate(read<Concert>(path), path);
+}
+
+Movie validate(const Movie &movie, const QString &path)
+{
+    for (const Item &item : movie.items) {
+        if (item.kind == Item::Kind::movie)
+            throw ShowError{ShowError::Kind::movieContainsMovie, path};
+    }
+    return movie;
+}
+
+LoadedConcert validate(const Concert &concert, const QString &path)
+{
+    LoadedConcert loaded{concert, path, {}};
+    for (const Item &item : concert.items) {
+        if (item.kind == Item::Kind::clip)
+            throw ShowError{ShowError::Kind::concertHasClip, path};
+        if (item.kind != Item::Kind::movie)
+            continue;
+        const QString movie = resolve(item.movie, path);
+        if (paths::existing(movie).isEmpty())
+            throw ShowError{ShowError::Kind::movieFileMissing, path, {}, 0, item.movie};
+        loaded.movies[movie] = loadMovie(movie);
+    }
+    return loaded;
+}
+
+QString text(const json::Out &value)
+{
+    try {
+        // Windows matches names exactly and has them NFC; a Mac edit may hand in NFD.
+        return json::write(value).normalized(QString::NormalizationForm_C);
+    } catch (const json::EncodingError &error) {
+        throw WriteError{error.message};
+    }
+}
+
+template <typename T> static void write(const T &value, const QString &path)
+{
+    const QByteArray data = (text(value) + '\n').toUtf8();
+    // Through the stored name, so a show found by its NFD spelling is replaced, never given an NFC twin.
+    const QString stored = paths::existing(path);
+    QSaveFile file(stored.isEmpty() ? path : stored);
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
+        throw WriteError{file.errorString()};
+}
+
+void save(const Movie &movie, const QString &path)
+{
+    write(movie, path);
+}
+
+void save(const Concert &concert, const QString &path)
+{
+    write(concert, path);
+}
+
+std::vector<Cue> cue(const Item &item, std::optional<int> movieIndex, const QString &base)
+{
+    Cue cue;
+    cue.movieIndex = movieIndex;
+    switch (item.kind) {
+    case Item::Kind::clip:
+        cue.kind = Cue::Kind::clip;
+        cue.clip = item.clip;
+        cue.url = resolve(item.clip.file, base);
+        break;
+    case Item::Kind::black:
+        cue.kind = Cue::Kind::black;
+        break;
+    case Item::Kind::breakScreen:
+        cue.kind = Cue::Kind::breakScreen;
+        cue.item = item.breakItem;
+        break;
+    case Item::Kind::logo:
+        cue.kind = Cue::Kind::logo;
+        cue.logo = item.logo;
+        break;
+    case Item::Kind::movie:
+        return {};
+    }
+    return {cue};
+}
+
+static void expand(std::vector<Cue> &cues, const Movie &movie, const QString &path, int movieIndex)
+{
+    for (const Item &item : movie.items) {
+        for (const Cue &entry : cue(item, movieIndex, path))
+            cues.push_back(entry);
+    }
+}
+
+std::vector<Cue> flatten(const LoadedConcert &loaded)
+{
+    std::vector<Cue> cues;
+    int movieIndex = 0;
+    for (const Item &item : loaded.concert.items) {
+        if (item.kind != Item::Kind::movie) {
+            for (const Cue &entry : cue(item, std::nullopt, loaded.url))
+                cues.push_back(entry);
+            continue;
+        }
+        const QString path = resolve(item.movie, loaded.url);
+        const auto movie = loaded.movies.find(path);
+        if (movie != loaded.movies.end())
+            expand(cues, movie->second, path, movieIndex);
+        ++movieIndex;
+    }
+    return cues;
+}
+
+std::vector<Cue> flatten(const Movie &movie, const QString &path)
+{
+    std::vector<Cue> cues;
+    expand(cues, movie, path, 0);
+    return cues;
+}
+
+} // namespace ShowLoader
