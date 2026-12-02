@@ -268,15 +268,23 @@ bool RenderHub::loadImage(const QString &path, QString *error)
         return true;
     QImageReader reader(path);
     reader.setAutoTransform(true);
-    QImage image = reader.read();
+    const QImage image = reader.read();
     if (image.isNull()) {
         *error = reader.errorString();
         return false;
     }
-    if (!makeCurrent()) {
+    if (!setImage(path, image)) {
         *error = "the OpenGL context cannot be made current";
         return false;
     }
+    return true;
+}
+
+bool RenderHub::setImage(const QString &key, const QImage &drawn)
+{
+    if (!makeCurrent())
+        return false;
+    QImage image = drawn;
     GLint largest = 0;
     m_context.functions()->glGetIntegerv(GL_MAX_TEXTURE_SIZE, &largest);
     if (largest > 0 && (image.width() > largest || image.height() > largest))
@@ -286,7 +294,7 @@ bool RenderHub::loadImage(const QString &path, QString *error)
     texture->setMinificationFilter(QOpenGLTexture::LinearMipMapLinear);
     texture->setMagnificationFilter(QOpenGLTexture::Linear);
     texture->setWrapMode(QOpenGLTexture::ClampToEdge);
-    m_images[path] = std::move(texture);
+    m_images[key] = std::move(texture);
     return true;
 }
 

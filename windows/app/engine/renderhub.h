@@ -9,6 +9,7 @@
 #include <memory>
 
 class MpvPlayer;
+class QImage;
 class QOpenGLTexture;
 
 // Owns every mpv render context and its texture, in one offscreen context of the app's share group.
@@ -39,6 +40,8 @@ public:
     quint64 framesRendered(const MpvPlayer *player) const;
 
     bool loadImage(const QString &path, QString *error);
+    // Replaces the texture under key with a drawn image (the break screen).
+    bool setImage(const QString &key, const QImage &image);
     unsigned imageTexture(const QString &path, QSize *size) const;
 
 signals:

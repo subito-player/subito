@@ -3,20 +3,22 @@
 The Windows port of Subito: C++17, Qt 6.10.3 Widgets, libmpv. Plan, calls and checkpoints: `docs/windows-plan.md`.
 Built and tested on the Mac; nothing is installed system-wide. So far: `Subito.exe --version` (W0), the core's show
 state, key map, show files and path rules (W2b), its editor model, pictures and default set, folder import, crash
-recovery, display roles and the small helpers (W2c), the playback engine and the output window, a test harness on
-the control screen, and `--drill` for hardware run 1 (`HARDWARE-RUN-1.md`) (W1).
+recovery, display roles and the small helpers (W2c), the playback engine and the output window, and `--drill` for
+hardware run 1 (`HARDWARE-RUN-1.md`) (W1), the playing app: keys, covers, break screen, modes, quit, single
+instance, display roles and the control window without the editor (W3).
 
 ## Build (on the Mac)
 
 ```sh
 make win-lint   # clang-format check of windows/ (.clang-format)
 make win-test   # native Mac build, QtTest, 90% line gate on windows/core
+make win-run    # the native build on this Mac's screen, SHOW=<show> optional (main thread only)
 make win-app    # cross build into build/windows/Subito/ (portable folder)
 make win-zip    # build/Subito-<VERSION>-windows-x64.zip
 make win-wine   # Subito.exe --version and the core's tests under Wine (see Wine)
 ```
 
-`windows/build.sh lint | test | app | zip | tests` does the work inside a Nix shell; `windows/wine.sh` runs Wine.
+`windows/build.sh lint | test | run | app | zip | tests` does the work inside a Nix shell; `windows/wine.sh` runs Wine.
 Needs Nix and the network on the first run, which puts about 2 GB into `build/windows/` (1.1 GB of it Wine); later
 runs reuse it.
 Format a file with the pinned clang-format:
@@ -98,18 +100,47 @@ clang-format can fail `win-lint` until the sources are reformatted).
     share group: an mpv render context and a texture per core, rendered on the GUI thread when mpv says a frame is
     due, a fence after each frame that the drawing context waits on, `glFinish` without `GL_ARB_sync`),
     `Compositor` (base, cover picture with its 0.5 s fade, black cover), `OutputWindow`
-    (`QOpenGLWindow`), `PreviewWidget` (`QOpenGLWidget`), `Engine` (the eight methods of `Player.swift` on the
-    `types.h` copies of `Slot`, `Base`, `Cover` until W3).
+    (`QOpenGLWindow`), `PreviewWidget` (`QOpenGLWidget`), `player.h` (`Player.swift` plus what the model reads back),
+    `Engine` (plays the core's `Effect`s: a GO's cover change cuts, loads run last; clips and pictures open through
+    `paths::existing()`, a missing one fails without reaching mpv; the break screen is title and countdown drawn
+    into a texture once a second).
   - `platform/`: every Win32 call (`platform_win.cpp`): output placement in real pixels with logged corrections,
     move blocking, the 0.5 s topmost watchdog, `ClipCursor`, `SetThreadExecutionState`, the crash line, key details,
-    refresh rates, power, sound device. `platform_mac.cpp` is the stub for the native test build.
-  - The W1 harness: `controlwindow` (clips from a folder, a movie or the sample concert; Enter, Up, Down, Space, B,
-    L, Shift+L, Left, Right, Alt+Left, Alt+Right, Home, Ctrl+Q twice), `drill` (the hardware run 1 steps; `Subito.exe
-    --drill --list` prints them without opening anything), `options` (`options.txt` next to the exe: `border=1`,
-    `inset=1`, `scaling=0`, `lang=en`, any other `key=value` goes to every mpv core; UTF-8 with or without a byte
-    order mark, UTF-16 with one; a key mpv refuses is dropped with a warning in the log), `strings` (Hungarian and
-    English), `showlist` (replaced by the core loader in W3). Logs next to the exe: `Subito.log` and one mpv log per
+    refresh rates, power, sound device, the settings folder, the instance mutex and raising the running instance,
+    the logout and shutdown reason, the built-in panel (`QueryDisplayConfig`), the key's own character, AltGr, and the
+    system menu guard. `platform_mac.cpp` is the stub for the native test build.
+  - The app (W3): `appmodel` (`AppModel.swift` without editor, preflight, recovery and Advanced view: keys to
+    `ShowState` to the `Player`, notices, banners, the status line, pictures merged from the default set and the
+    concert, output display pick), `keyinput` (the Windows key rules below), `settings` (`settings.json`),
+    `displays` (screens to the core's `DisplayRoles`, the watcher that places the output), `controlwindow` (layout
+    A without the editor), `strings` (`Texts`: the Hungarian and English table of `Strings.swift`).
+  - The W1 harness, now only `--drill`: `drillwindow` (clips from a folder, a movie or the sample concert, read by
+    the core loader and never written; Enter, Up, Down, Space, B, L, Shift+L, Left, Right, Alt+Left, Alt+Right, Home,
+    Ctrl+Q twice), `drill` (the hardware run 1 steps; `Subito.exe --drill --list` prints them without opening
+    anything), `options` (`options.txt` next to the exe: `border=1`, `inset=1`, `scaling=0`, `lang=en` for the drill,
+    any other `key=value` goes to every mpv core; UTF-8 with or without a byte order mark, UTF-16 with one; a key mpv
+    refuses is dropped with a warning in the log). Logs next to the exe until W4: `Subito.log` and one mpv log per
     clip player.
+- Settings in `%APPDATA%\Subito\` (`settings.json`: language and output pick; `keymap.json`, written with the default
+  keys on first launch; `slots.json`, read only until the editor in W5). One instance: the named mutex
+  `Local\<BUNDLE_ID>`, taken before any window or file. The control window exists and is marked before the engine
+  starts; a second launch looks for it for up to 2 s, brings it to the front and exits (when it finds nothing it
+  says so and writes a line to the log).
+- Keys (`keyinput`): Alt is Opt; Ctrl matches a chord written with Ctrl or with Cmd; two `keymap.json` entries that
+  are one key after that (`Cmd+X` and `Ctrl+X`, whatever their actions) are reported like a broken map and the
+  default keys work; AltGr (right Alt with the fake left Ctrl) and a held Windows key never make a chord, so Win+B
+  or Win+Space never reach the show; numpad keys come by scan code,
+  so `Num1` to `Num6` work with NumLock off and keypad digits never arm; Shift+1 reads `1` on any layout (the
+  key's own character). Held keys never repeat. Alt+F4 and the close button ask like Ctrl+Q (press twice; concert:
+  twice and a click on the banner); logout and shutdown are always refused with a reason Windows shows and never
+  count as a press, so they never complete a pending quit; only after the operator's own presses quit do they go
+  through.
+  Alt+Space, Alt alone and F10 never open the system menu. Labels read Ctrl and Alt.
+- W3 differs from the Mac app, on purpose: Open picks a `.concert.json`, a `.movie.json` or any clip of a clip folder
+  (one Windows dialog cannot take a file or a folder); the Mac's `Delete` key is Backspace here and is labelled so;
+  Ctrl+Alt+D shows "Advanced view" as the last key, the view itself comes in W6; every launch starts in rehearsal
+  until W4's state file; a Windows Duplicate (clone) display is one screen to Qt, so mirroring is not reported until
+  W4's system probe; logout and shutdown never count as a quit press (the Mac app treats them as one).
 - `tests/`: QtTest programs, one per area, run by `ctest` in the native build.
 
 ## Wine

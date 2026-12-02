@@ -42,6 +42,8 @@ public:
     void setCover(const std::optional<Layer> &picture, bool black, double fadeSeconds);
     // A stale player's layer draws as its black background until its frame is current again.
     void setStale(const MpvPlayer *player, bool stale);
+    // An image layer's texture was drawn again.
+    void refresh() { emit changed(); }
 
     Layer base() const { return m_base; }
     bool coverBlack() const { return m_coverBlack; }
@@ -50,8 +52,8 @@ public:
     bool shows(const MpvPlayer *player) const;
 
     void paint(const QSize &pixels) const;
-    // Only one player's frame, for the NEXT preview.
-    void paintPlayer(const MpvPlayer *player, const QSize &pixels) const;
+    // One layer on black, for the NEXT preview.
+    void paintLayer(const std::optional<Layer> &layer, const QSize &pixels) const;
 
 signals:
     void changed();

@@ -7,7 +7,7 @@ ARCHS := --arch arm64
 APP_DIR := build/$(APP_NAME).app
 
 .DEFAULT_GOAL := app
-.PHONY: app run zip dmg lint format test vectors clean samples check win-lint win-test win-app win-zip win-wine
+.PHONY: app run zip dmg lint format test vectors clean samples check win-lint win-test win-run win-app win-zip win-wine
 
 define INFO_PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -133,6 +133,10 @@ win-lint:
 
 win-test:
 	COVERAGE_MIN=$(COVERAGE_MIN) windows/build.sh test
+
+# The native build on this Mac's screen: make win-run [SHOW=<concert, movie or clip folder>].
+win-run:
+	SHOW="$(SHOW)" windows/build.sh run
 
 win-app:
 	windows/build.sh app

@@ -1,9 +1,13 @@
 #include "keymap.h"
 
+#include "paths.h"
+
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QTextBoundaryFinder>
 #include <QtAlgorithms>
 #include <algorithm>
@@ -60,6 +64,37 @@ QString KeyChord::name() const
             result += QLatin1String(prefix);
     }
     return result + key;
+}
+
+QString KeyChord::label(Lang lang) const
+{
+    // "Delete" is the Mac's backspace key, the same key here.
+    static const QHash<QString, QString> shared = {
+        {"Left", "←"},
+        {"Right", "→"},
+        {"Up", "↑"},
+        {"Down", "↓"},
+        {"Escape", "Esc"},
+        {"PageUp", "Page Up"},
+        {"PageDown", "Page Down"},
+        {"Delete", "Backspace"},
+    };
+    static const QHash<QString, QString> hungarian = {
+        {"Space", "Szóköz"}, {"KeypadEnter", "Num Enter"}, {"KeypadPlus", "Num +"}, {"KeypadMinus", "Num -"}};
+    static const QHash<QString, QString> english = {
+        {"KeypadEnter", "Keypad Enter"}, {"KeypadPlus", "Keypad +"}, {"KeypadMinus", "Keypad -"}};
+    const QHash<QString, QString> &names = lang == Lang::hu ? hungarian : english;
+    QString text = names.value(key, shared.value(key, key));
+    if (key.startsWith(QLatin1String("Num")) && key.size() == 4)
+        text = (lang == Lang::hu ? QStringLiteral("Num ") : QStringLiteral("Keypad ")) + key.back();
+    QString result;
+    if (modifiers & (Modifier::control | Modifier::command))
+        result += QLatin1String("Ctrl+");
+    if (modifiers & Modifier::option)
+        result += QLatin1String("Alt+");
+    if (modifiers & Modifier::shift)
+        result += QLatin1String("Shift+");
+    return result + text;
 }
 
 bool KeyChord::operator==(const KeyChord &other) const
@@ -147,6 +182,44 @@ const char *const KeyMap::defaultJSON = R"({
     "Num4": "slot:4",
     "Num5": "slot:5",
     "Num6": "slot:6",
+    "Home": "restart",
+    "M": "mute",
+    "Ctrl+Opt+D": "advanced"
+  }
+})";
+
+// The v0.2 default, without slots; a keymap.json still holding it gets the current default.
+static const char *const v02DefaultJSON = R"({
+  "format": 1,
+  "keys": {
+    "Enter": "go",
+    "KeypadEnter": "go",
+    "Space": "playPause",
+    "B": "black",
+    "L": "logo1",
+    "Shift+L": "logo2",
+    "Left": "seek:-5",
+    "Right": "seek:5",
+    "Shift+Left": "seek:-30",
+    "Shift+Right": "seek:30",
+    "Opt+Left": "park:-5",
+    "Opt+Right": "park:5",
+    "Opt+Shift+Left": "park:-30",
+    "Opt+Shift+Right": "park:30",
+    "Up": "armPrevious",
+    "KeypadMinus": "armPrevious",
+    "Down": "armNext",
+    "KeypadPlus": "armNext",
+    "0": "arm:0",
+    "1": "arm:1",
+    "2": "arm:2",
+    "3": "arm:3",
+    "4": "arm:4",
+    "5": "arm:5",
+    "6": "arm:6",
+    "7": "arm:7",
+    "8": "arm:8",
+    "9": "arm:9",
     "Home": "restart",
     "M": "mute",
     "Ctrl+Opt+D": "advanced"
@@ -274,6 +347,40 @@ std::pair<KeyMap, std::optional<KeyMapError>> KeyMap::load(const QString &path)
     } catch (const KeyMapError &error) {
         return {standard(), error};
     }
+}
+
+bool KeyMap::installDefault(const QString &path)
+{
+    if (QFileInfo::exists(path)) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            return false;
+        try {
+            // Parsed like any map, so a v0.2 file with other spacing or key order still counts.
+            static const KeyMap v02(v02DefaultJSON);
+            if (!(KeyMap(file.readAll()) == v02))
+                return false;
+        } catch (const KeyMapError &) {
+            return false;
+        }
+    } else if (!QDir().mkpath(paths::folder(path))) {
+        throw WriteError{"cannot create " + paths::folder(path)};
+    }
+    const QByteArray data = QByteArray(defaultJSON) + '\n';
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
+        throw WriteError{file.errorString()};
+    return true;
+}
+
+bool KeyMap::operator==(const KeyMap &other) const
+{
+    const auto contains = [](const KeyMap &map, const std::pair<KeyChord, KeyAction> &binding) {
+        return std::find(map.m_bindings.begin(), map.m_bindings.end(), binding) != map.m_bindings.end();
+    };
+    return m_bindings.size() == other.m_bindings.size() &&
+           std::all_of(m_bindings.begin(), m_bindings.end(),
+                       [&](const auto &binding) { return contains(other, binding); });
 }
 
 std::vector<KeyAction> KeyMap::actions() const

@@ -123,6 +123,8 @@ private slots:
     void loopRestartsAtItsFirstFrame();
     void reshownLoopNeverShowsItsOldFrame();
     void picturesAndClipsAreUpright();
+    void breakScreenShowsItsTextAndDropsTheCountdownAtZero();
+    void missingClipFailsWithoutReachingMpv();
 
 private:
     QImage composed();
@@ -190,7 +192,7 @@ QImage TestEngine::frameOf(const MpvPlayer *player)
 {
     m_consumer.makeCurrent(&m_surface);
     m_target->bind();
-    m_engine->compositor()->paintPlayer(player, size);
+    m_engine->compositor()->paintLayer(Compositor::Layer{Compositor::Layer::Player, player, {}}, size);
     m_target->release();
     return m_target->toImage();
 }
@@ -285,25 +287,25 @@ void TestEngine::loadThatCannotBeSentReportsFailure()
 void TestEngine::loadReportsReadyWithAPicture()
 {
     QSignalSpy ready(m_engine.get(), &Engine::armedReady);
-    m_engine->load(Slot::A, clip("02_smpte.mp4"), 0);
-    QVERIFY(!m_engine->isReady(Slot::A));
+    m_engine->load(Slot::a, clip("02_smpte.mp4"), 0);
+    QVERIFY(!m_engine->isReady(Slot::a));
     QVERIFY(ready.wait(5000));
     QCOMPARE(ready.size(), 1);
-    QCOMPARE(ready.at(0).at(0).value<Slot>(), Slot::A);
+    QCOMPARE(ready.at(0).at(0).value<Slot>(), Slot::a);
     QCOMPARE(ready.at(0).at(1).toString(), clip("02_smpte.mp4"));
     QVERIFY(std::abs(ready.at(0).at(2).toDouble() - 30) < 0.5);
-    QVERIFY(m_engine->isReady(Slot::A));
-    QVERIFY(!isBlack(frameOf(m_engine->player(Slot::A))));
+    QVERIFY(m_engine->isReady(Slot::a));
+    QVERIFY(!isBlack(frameOf(m_engine->player(Slot::a))));
     QVERIFY(isBlack(composed()));
-    m_engine->show(Base::clip(Slot::A));
+    m_engine->show(Base::clip(Slot::a));
     QVERIFY(!isBlack(composed()));
 }
 
 void TestEngine::goNeverShowsBlackOrTheOldClip()
 {
-    QVERIFY(loadReady(Slot::A, clip("02_smpte.mp4")));
-    showPlaying(Slot::A);
-    QVERIFY(loadReady(Slot::B, clip("03_other_source.mp4")));
+    QVERIFY(loadReady(Slot::a, clip("02_smpte.mp4")));
+    showPlaying(Slot::a);
+    QVERIFY(loadReady(Slot::b, clip("03_other_source.mp4")));
     QTest::qWait(300);
     struct Step
     {
@@ -312,14 +314,10 @@ void TestEngine::goNeverShowsBlackOrTheOldClip()
         const char *next;
     };
     // The second GO swaps back into the player that held the first clip.
-    for (const Step &step : {Step{Slot::A, Slot::B, "04_four_by_three.mp4"}, Step{Slot::B, Slot::A, ""}}) {
+    for (const Step &step : {Step{Slot::a, Slot::b, "04_four_by_three.mp4"}, Step{Slot::b, Slot::a, ""}}) {
         const QImage before = composed();
         QVERIFY(!isBlack(before));
-        m_engine->go([&] {
-            m_engine->show(Base::clip(step.to));
-            m_engine->play(step.to);
-            m_engine->pause(step.from);
-        });
+        m_engine->apply({Effect::show(Base::clip(step.to)), Effect::play(step.to), Effect::pause(step.from)});
         QSignalSpy ready(m_engine.get(), &Engine::armedReady);
         if (*step.next)
             m_engine->load(step.from, clip(step.next), 0);
@@ -343,29 +341,29 @@ void TestEngine::goNeverShowsBlackOrTheOldClip()
 
 void TestEngine::blackCoverCutsInOneFrame()
 {
-    QVERIFY(loadReady(Slot::A, clip("02_smpte.mp4")));
-    showPlaying(Slot::A);
+    QVERIFY(loadReady(Slot::a, clip("02_smpte.mp4")));
+    showPlaying(Slot::a);
     QTest::qWait(200);
     QVERIFY(!isBlack(composed()));
     m_engine->setCover(Cover::black());
     QVERIFY(isBlack(composed()));
-    const double before = m_engine->player(Slot::A)->position();
+    const double before = m_engine->player(Slot::a)->position();
     QTest::qWait(500);
     QVERIFY(isBlack(composed()));
     // Covered, the clip runs on in step with the music.
-    QVERIFY(m_engine->player(Slot::A)->position() > before + 0.2);
+    QVERIFY(m_engine->player(Slot::a)->position() > before + 0.2);
     m_engine->setCover(std::nullopt);
     QVERIFY(!isBlack(composed()));
 }
 
 void TestEngine::logoFadesInAndAGoCutsTheFade()
 {
-    m_engine->setPictures({PictureFile{logo("sponsor.png"), false}});
+    m_engine->setPictures({LogoFile{LogoFile::Kind::image, logo("sponsor.png")}});
     QVERIFY(m_engine->showable(1));
     QVERIFY(!m_engine->showable(2));
-    QVERIFY(loadReady(Slot::A, clip("02_smpte.mp4")));
-    showPlaying(Slot::A);
-    QVERIFY(loadReady(Slot::B, clip("03_other_source.mp4")));
+    QVERIFY(loadReady(Slot::a, clip("02_smpte.mp4")));
+    showPlaying(Slot::a);
+    QVERIFY(loadReady(Slot::b, clip("03_other_source.mp4")));
     // The sponsor card's background, over the bars' grey at the same spot.
     const QRgb card = qRgb(0x1b, 0x2a, 0x4a);
     QVERIFY(distance(at(composed(), 0.05, 0.1), card) > 100);
@@ -399,16 +397,12 @@ void TestEngine::logoFadesInAndAGoCutsTheFade()
     m_engine->setCover(Cover::logo(1));
     QTest::qWait(200);
     QVERIFY(m_engine->compositor()->fading());
-    m_engine->go([&] {
-        m_engine->show(Base::clip(Slot::B));
-        m_engine->setCover(std::nullopt);
-        m_engine->play(Slot::B);
-        m_engine->pause(Slot::A);
-    });
+    m_engine->apply({Effect::show(Base::clip(Slot::b)), Effect::setCover(std::nullopt), Effect::play(Slot::b),
+                     Effect::pause(Slot::a)});
     QCOMPARE(m_engine->compositor()->coverAlpha(), 1.0);
     QVERIFY(!m_engine->compositor()->fading());
     for (int i = 0; i < 20; ++i) {
-        QVERIFY(same(composed(), frameOf(m_engine->player(Slot::B))));
+        QVERIFY(same(composed(), frameOf(m_engine->player(Slot::b))));
         QTest::qWait(10);
     }
 }
@@ -416,13 +410,13 @@ void TestEngine::logoFadesInAndAGoCutsTheFade()
 void TestEngine::endOfFileHoldsTheLastFrameAndReportsEnded()
 {
     // The loop logo has no fade to black at its end, so its last frame is a picture.
-    QVERIFY(loadReady(Slot::A, logo("event_loop.mp4"), 3.2));
+    QVERIFY(loadReady(Slot::a, logo("event_loop.mp4"), 3.2));
     QSignalSpy ended(m_engine.get(), &Engine::liveEnded);
-    showPlaying(Slot::A);
+    showPlaying(Slot::a);
     QVERIFY(ended.wait(4000));
     QCOMPARE(ended.size(), 1);
-    QCOMPARE(ended.at(0).at(0).value<Slot>(), Slot::A);
-    QVERIFY(m_engine->player(Slot::A)->atEnd());
+    QCOMPARE(ended.at(0).at(0).value<Slot>(), Slot::a);
+    QVERIFY(m_engine->player(Slot::a)->atEnd());
     QTest::qWait(100);
     const QImage last = composed();
     QVERIFY(!isBlack(last));
@@ -430,40 +424,40 @@ void TestEngine::endOfFileHoldsTheLastFrameAndReportsEnded()
     QVERIFY(same(composed(), last));
     QCOMPARE(ended.size(), 1);
     // keep-open kept the file: Home after the end still finds its frames.
-    m_engine->seekTo(Slot::A, 2);
+    m_engine->seekTo(Slot::a, 2);
     QTRY_VERIFY_WITH_TIMEOUT(differs(composed(), last), 3000);
-    QTRY_VERIFY(!m_engine->player(Slot::A)->atEnd());
+    QTRY_VERIFY(!m_engine->player(Slot::a)->atEnd());
 }
 
 void TestEngine::parkedClipIsReadyOnlyAfterItsSeekLanded()
 {
-    QVERIFY(loadReady(Slot::A, clip("01_letterboxed.mp4")));
-    const QImage start = frameOf(m_engine->player(Slot::A));
+    QVERIFY(loadReady(Slot::a, clip("01_letterboxed.mp4")));
+    const QImage start = frameOf(m_engine->player(Slot::a));
     QImage parked;
     QSignalSpy ready(m_engine.get(), &Engine::armedReady);
     const QMetaObject::Connection grab =
-        connect(m_engine.get(), &Engine::armedReady, this, [&] { parked = frameOf(m_engine->player(Slot::A)); });
-    m_engine->seekTo(Slot::A, 12);
+        connect(m_engine.get(), &Engine::armedReady, this, [&] { parked = frameOf(m_engine->player(Slot::a)); });
+    m_engine->seekTo(Slot::a, 12);
     QVERIFY(ready.isEmpty());
     QVERIFY(ready.wait(3000));
     disconnect(grab);
     QTest::qWait(300);
     QCOMPARE(ready.size(), 1);
-    QCOMPARE(ready.at(0).at(0).value<Slot>(), Slot::A);
-    QVERIFY(std::abs(m_engine->player(Slot::A)->position() - 12) < 0.05);
+    QCOMPARE(ready.at(0).at(0).value<Slot>(), Slot::a);
+    QVERIFY(std::abs(m_engine->player(Slot::a)->position() - 12) < 0.05);
     QVERIFY2(differs(parked, start), "ready came with the old frame");
 
     // The same frame as a fresh load at 12 s, and GO shows it first.
-    QVERIFY(loadReady(Slot::B, clip("01_letterboxed.mp4"), 12));
-    QVERIFY(same(frameOf(m_engine->player(Slot::B)), parked));
-    m_engine->go([&] { showPlaying(Slot::A); });
+    QVERIFY(loadReady(Slot::b, clip("01_letterboxed.mp4"), 12));
+    QVERIFY(same(frameOf(m_engine->player(Slot::b)), parked));
+    m_engine->apply({Effect::show(Base::clip(Slot::a)), Effect::play(Slot::a)});
     QVERIFY(same(composed(), parked));
 }
 
 void TestEngine::loopRestartsAtItsFirstFrame()
 {
     const QString path = logo("event_loop.mp4");
-    m_engine->setPictures({std::nullopt, PictureFile{path, true}});
+    m_engine->setPictures({std::nullopt, LogoFile{LogoFile::Kind::loop, path}});
     const MpvPlayer *loop = m_engine->loopPlayer(path);
     QVERIFY(loop);
     QTRY_VERIFY_WITH_TIMEOUT(loop->isReady(), 5000);
@@ -493,7 +487,7 @@ void TestEngine::loopRestartsAtItsFirstFrame()
 void TestEngine::reshownLoopNeverShowsItsOldFrame()
 {
     const QString path = logo("event_loop.mp4");
-    m_engine->setPictures({std::nullopt, PictureFile{path, true}});
+    m_engine->setPictures({std::nullopt, LogoFile{LogoFile::Kind::loop, path}});
     const MpvPlayer *loop = m_engine->loopPlayer(path);
     QVERIFY(loop);
     QTRY_VERIFY_WITH_TIMEOUT(loop->isReady(), 5000);
@@ -527,7 +521,7 @@ void TestEngine::picturesAndClipsAreUpright()
     painter.end();
     const QString path = folder.filePath("red-over-blue.png");
     QVERIFY(card.save(path));
-    m_engine->setPictures({PictureFile{path, false}});
+    m_engine->setPictures({LogoFile{LogoFile::Kind::image, path}});
     m_engine->show(Base::logo(1));
     const QImage shown = composed();
     QVERIFY(distance(at(shown, 0.5, 0.25), qRgb(255, 0, 0)) < 30);
@@ -536,11 +530,42 @@ void TestEngine::picturesAndClipsAreUpright()
     QVERIFY(isBlack(shown.copy(0, 0, 40, 180)));
 
     // SMPTE bars: the yellow bar is in the upper part, a black box in the bottom row.
-    QVERIFY(loadReady(Slot::A, clip("02_smpte.mp4")));
-    const QImage bars = frameOf(m_engine->player(Slot::A));
+    QVERIFY(loadReady(Slot::a, clip("02_smpte.mp4")));
+    const QImage bars = frameOf(m_engine->player(Slot::a));
     const QRgb yellow = at(bars, 0.3, 0.3);
     QVERIFY(qRed(yellow) > 150 && qGreen(yellow) > 150 && qBlue(yellow) < 80);
     QVERIFY(distance(at(bars, 0.2, 0.9), qRgb(0, 0, 0)) < 30);
+}
+
+void TestEngine::breakScreenShowsItsTextAndDropsTheCountdownAtZero()
+{
+    m_engine->setDefaultBreakTitle("Intermission");
+    const BreakItem item{20, true, std::nullopt};
+    m_engine->show(Base::breakScreen(item, monotonicSeconds()));
+    QCOMPARE(m_engine->breakTitle(), QString("Intermission"));
+    const QImage running = composed();
+    QVERIFY2(!isBlack(running), "the break screen is black");
+    // White text in the middle band, black at the edges.
+    QVERIFY(isBlack(running.copy(0, 0, 10, 180)));
+    // Started 20 minutes ago: the countdown is gone, the title holds.
+    m_engine->show(Base::breakScreen(item, monotonicSeconds() - 20 * 60));
+    const QImage over = composed();
+    QVERIFY(!isBlack(over));
+    QVERIFY2(differs(over, running), "the countdown is still drawn at 0:00");
+    m_engine->show(Base::black());
+    QVERIFY(isBlack(composed()));
+}
+
+// A Mac path or a file that is gone never reaches mpv, which could find something else under that name.
+void TestEngine::missingClipFailsWithoutReachingMpv()
+{
+    QSignalSpy failed(m_engine.get(), &Engine::loadError);
+    m_engine->load(Slot::a, samples + "/clips/gone.mp4", 0);
+    QVERIFY(failed.wait(1000));
+    QCOMPARE(failed.at(0).at(1).toString(), samples + "/clips/gone.mp4");
+    QCOMPARE(failed.at(0).at(2).value<LoadFailure>(), LoadFailure::CannotLoad);
+    QVERIFY(!m_engine->isReady(Slot::a));
+    QVERIFY(m_engine->player(Slot::a)->file().isEmpty());
 }
 
 int main(int argc, char *argv[])

@@ -1,5 +1,10 @@
 #include "strings.h"
 
+#include "paths.h"
+
+#include <algorithm>
+#include <cmath>
+
 namespace {
 struct Pair
 {
@@ -97,3 +102,353 @@ QString pick(const char *hungarian, const char *english)
     return QString::fromUtf8(useEnglish ? english : hungarian);
 }
 } // namespace Strings
+
+QString clockText(double seconds, Rounding rule)
+{
+    const double rounded = rule == Rounding::up     ? std::ceil(seconds)
+                           : rule == Rounding::down ? std::floor(seconds)
+                                                    : std::round(seconds);
+    const int total = std::isfinite(rounded) ? int(std::clamp(rounded, 0.0, 359999.0)) : 0;
+    return QString("%1:%2").arg(total / 60).arg(total % 60, 2, 10, QChar('0'));
+}
+
+namespace {
+// "+5", "-30": Swift's %+g.
+QString signedSeconds(double seconds)
+{
+    return (seconds >= 0 ? "+" : "") + QString::number(seconds, 'g', 6);
+}
+
+// A run of numbers as "1-6", anything else as "2, 5".
+QString numbers(const std::vector<qint64> &list)
+{
+    if (list.size() > 1 && list.back() - list.front() == qint64(list.size()) - 1)
+        return QString("%1-%2").arg(list.front()).arg(list.back());
+    QStringList parts;
+    for (const qint64 number : list)
+        parts << QString::number(number);
+    return parts.join(", ");
+}
+} // namespace
+
+QString Texts::pick(const char *hungarian, const char *english) const
+{
+    return QString::fromUtf8(lang == Lang::hu ? hungarian : english);
+}
+
+QString Texts::mirroring() const
+{
+    return pick("Tükrözés: a projektor a laptop képét mutatja", "Mirroring: the projector shows the laptop screen");
+}
+
+QString Texts::emptyConcert() const
+{
+    return pick("Üres koncert. Húzz ide egy filmet (.movie.json vagy klipmappa), vagy Szerkesztés, majd + Film.",
+                "Empty concert. Drag a movie here (.movie.json or a clip folder), or Edit, then + Movie.");
+}
+
+QString Texts::emptyMovie() const
+{
+    return pick("Üres film. Húzz ide klipeket, vagy Szerkesztés, majd + Klip.",
+                "Empty movie. Drag clips here, or Edit, then + Clip.");
+}
+
+// One Windows dialog cannot pick a file or a folder, so a clip names its folder.
+QString Texts::openMessage() const
+{
+    return pick("Koncert (.concert.json), film (.movie.json), vagy egy klip a klipeket tartalmazó mappából",
+                "A concert (.concert.json), a movie (.movie.json), or any clip in a folder of clips");
+}
+
+QString Texts::display(const QString &name, quint32 id) const
+{
+    return name.isEmpty() ? pick("Kijelző %1", "Display %1").arg(id) : name;
+}
+
+QString Texts::confirmOutput(const QString &name) const
+{
+    return pick("Kattints újra: kimenet → %1", "Click again: output → %1").arg(name);
+}
+
+QString Texts::outputWindowTitle(const QString &app) const
+{
+    return pick("%1: kimenet", "%1: output").arg(app);
+}
+
+QString Texts::projector(const QString &name, double hz) const
+{
+    const QString label = pick("Projektor: %1", "Projector: %1").arg(name);
+    if (!(hz > 0))
+        return label;
+    return label + " · " + QString::number(hz, 'f', hz == std::round(hz) ? 0 : 2) + " Hz";
+}
+
+QString Texts::audioOn(const QString &device) const
+{
+    const QString label = pick("HANG BE", "AUDIO ON");
+    return device.isEmpty() ? label : label + " → " + device;
+}
+
+QString Texts::focusLost() const
+{
+    return pick("A BILLENTYŰK NEM AZ APPHOZ MENNEK. KATTINTS IDE.", "KEYS ARE NOT REACHING THE APP. CLICK HERE.");
+}
+
+QString Texts::filePicker() const
+{
+    return pick("Fájlválasztó nyitva: a billentyűk a panelbe mennek", "File picker open: keys go to the picker");
+}
+
+QString Texts::noProjectorBanner() const
+{
+    return pick("NINCS PROJEKTOR. ELLENŐRIZD A KÁBELT. A LEJÁTSZÁS NEM ÁLL LE.",
+                "NO PROJECTOR. CHECK THE CABLE. PLAYBACK KEEPS RUNNING.");
+}
+
+QString Texts::notice(const Notice &notice) const
+{
+    switch (notice.kind) {
+    case Notice::Kind::nothingArmed:
+        return pick("Nincs semmi előkészítve", "Nothing armed");
+    case Notice::Kind::armedNotReady:
+        return pick("A következő klip még töltődik", "Next clip is still loading");
+    case Notice::Kind::soundLockedInConcert:
+        return pick("Koncert módban a hang mindig ki van kapcsolva", "Sound is always off in concert mode");
+    case Notice::Kind::confirmUnmute:
+        return pick("A hang bekapcsolásához nyomd meg újra: %1 (3 mp)", "Press %1 again to turn sound on (3 s)")
+            .arg(key(KeyAction::of({Command::Kind::toggleMute})));
+    case Notice::Kind::confirmMode:
+        return pick("Kattints újra: váltás %1 módra (3 mp)", "Click again to switch to %1 (3 s)")
+            .arg(name(notice.mode));
+    case Notice::Kind::confirmUnlock:
+        return pick("Kattints újra a szerkesztés feloldásához (3 mp)", "Click again to unlock editing (3 s)");
+    case Notice::Kind::confirmQuit:
+        return pick("Nyomd meg újra a Ctrl+Q-t a kilépéshez (3 mp)", "Press Ctrl+Q again to quit (3 s)");
+    case Notice::Kind::confirmQuitClick:
+        return pick("Koncert: a kilépéshez kattints ide (5 mp)", "Concert: click here to quit (5 s)");
+    case Notice::Kind::pictureEmpty:
+        return pick("%1 üres", "%1 is empty").arg(picture(int(notice.picture)));
+    case Notice::Kind::pictureCannotLoad:
+        break;
+    }
+    return pick("%1 nem tölthető be: %2", "%1 cannot be loaded: %2").arg(picture(int(notice.picture)), notice.file);
+}
+
+QString Texts::key(const KeyAction &action) const
+{
+    const std::vector<KeyChord> chords = keyMap->chords(action);
+    return chords.empty() ? QStringLiteral("-") : key(chords.front());
+}
+
+QString Texts::shutdownReason(const QString &app) const
+{
+    return pick("A(z) %1 fut: előbb lépj ki belőle (Ctrl+Q kétszer)",
+                "%1 is running a show: quit it first (Ctrl+Q twice)")
+        .arg(app);
+}
+
+QString Texts::picture(int number) const
+{
+    const QString name =
+        number >= 1 && number <= int(pictures.size()) && pictures[number - 1] ? pictures[number - 1]->name : QString();
+    return name.isEmpty() ? pictureTitle(number) : name;
+}
+
+QString Texts::logoCue(qint64 number) const
+{
+    return number >= 1 && number <= logoCount ? picture(int(number)) : logo() + ' ' + QString::number(number);
+}
+
+QString Texts::cover(const Cover &cover) const
+{
+    return cover.kind == Cover::Kind::black ? black() : picture(int(cover.number));
+}
+
+QString Texts::number(const Cue &cue) const
+{
+    const std::optional<qint64> number = cue.kind == Cue::Kind::clip ? cue.clip.resolvedNumber() : std::nullopt;
+    return number ? QString("%1").arg(*number, 2, 10, QChar('0')) : QString();
+}
+
+QString Texts::label(const Cue &cue) const
+{
+    switch (cue.kind) {
+    case Cue::Kind::clip:
+        return cue.clip.resolvedTitle();
+    case Cue::Kind::black:
+        return black();
+    case Cue::Kind::breakScreen:
+        return QString("%1 %2 %3")
+            .arg(cue.item.text.value_or(breakTitle()), QString::number(cue.item.minutes, 'g', 6), minutes());
+    case Cue::Kind::logo:
+        break;
+    }
+    return logoCue(cue.logo);
+}
+
+QString Texts::title(const Cue &cue) const
+{
+    const QString prefix = number(cue);
+    return prefix.isEmpty() ? label(cue) : prefix + ' ' + label(cue);
+}
+
+QString Texts::pictureTitle(int number) const
+{
+    return number > logoCount ? Pictures::slotName(std::nullopt, number) : logo() + ' ' + QString::number(number);
+}
+
+QString Texts::cannotPlay(const QString &cue, const QString &reason) const
+{
+    return pick("%1 nem játszható le: %2", "%1 cannot play: %2").arg(cue, reason);
+}
+
+QString Texts::pictureUnconfirmed(const QString &cue) const
+{
+    return pick("%1: a kép nincs megerősítve, a GO működik", "%1: picture not confirmed, GO still works").arg(cue);
+}
+
+QString Texts::problem(const Problem &problem) const
+{
+    const QString brokenMap = pick("A billentyűkiosztás hibás, az alap billentyűk működnek: %1",
+                                   "The key map is broken, the default keys work: %1");
+    switch (problem.kind) {
+    case Problem::Kind::show:
+        if (problem.showError)
+            return pick("A műsor nem nyitható meg: %1", "Cannot open the show: %1").arg(showError(*problem.showError));
+        return pick("A műsor nem nyitható meg: %1 nem olvasható", "Cannot open the show: %1 cannot be read")
+            .arg(problem.file);
+    case Problem::Kind::keyMap:
+        return brokenMap.arg(problem.keyMapError ? keyMapError(*problem.keyMapError) : QString());
+    case Problem::Kind::keyCollision:
+        return brokenMap.arg(
+            pick("a(z) %1 és a(z) %2 Windowson ugyanaz a billentyű", "%1 and %2 are the same key on Windows")
+                .arg(problem.first, problem.second));
+    case Problem::Kind::defaultSet:
+        return pick("Az alapkészlet (logók és slotok) üres: %1", "The default set (logos and slots) is empty: %1")
+            .arg(problem.showError ? showError(*problem.showError) : QString());
+    case Problem::Kind::graphics:
+        break;
+    }
+    return pick("A grafika nem indult: %1. A kimenet nem működik.", "Graphics failed: %1. The output stays off.")
+        .arg(problem.first);
+}
+
+QString Texts::slotsWithoutKeys(const std::vector<qint64> &missing) const
+{
+    return pick("Ezeknek a slotoknak nincs billentyűje a keymap.json-ban: %1",
+                missing.size() == 1 ? "Slot %1 has no key in keymap.json" : "Slots %1 have no keys in keymap.json")
+        .arg(numbers(missing));
+}
+
+QString Texts::showError(const ShowError &error) const
+{
+    const QString name = paths::fileName(error.file);
+    switch (error.kind) {
+    case ShowError::Kind::fileMissing:
+        return pick("%1 hiányzik vagy nem olvasható", "%1 is missing or unreadable").arg(name);
+    case ShowError::Kind::invalidJSON:
+        return pick("%1 hibás, nem olvasható be", "%1 is not valid").arg(name);
+    case ShowError::Kind::unsupportedFormat:
+        return pick("%1 %2. formátumú, ez a verzió csak a(z) %3. formátumot olvassa",
+                    "%1 uses format %2, this version reads format %3")
+            .arg(name)
+            .arg(error.format)
+            .arg(currentFormat);
+    case ShowError::Kind::movieContainsMovie:
+        return pick("%1 film, de egy másik filmet tartalmaz", "%1 is a movie but contains another movie").arg(name);
+    case ShowError::Kind::concertHasClip:
+        return pick("%1 koncert, de klip van benne; a klipek filmbe kerülnek",
+                    "%1 is a concert but contains a clip; clips go inside a movie")
+            .arg(name);
+    case ShowError::Kind::movieFileMissing:
+        break;
+    }
+    return pick("%1 a(z) %2 filmre hivatkozik, ami nem létezik", "%1 refers to %2, which does not exist")
+        .arg(name, error.path);
+}
+
+QString Texts::keyMapError(const KeyMapError &error) const
+{
+    switch (error.kind) {
+    case KeyMapError::Kind::invalidJSON:
+        return pick("a keymap.json nem olvasható be", "keymap.json is not valid");
+    case KeyMapError::Kind::unreadable:
+        return pick("a keymap.json nem nyitható meg", "keymap.json cannot be read");
+    case KeyMapError::Kind::unsupportedFormat:
+        return pick("a keymap.json %1. formátumú, ez a verzió csak a(z) %2. formátumot olvassa",
+                    "keymap.json uses format %1, this version reads format %2")
+            .arg(error.format)
+            .arg(KeyMap::format);
+    case KeyMapError::Kind::unknownChord:
+        return pick("ismeretlen billentyű: %1", "unknown key %1").arg(error.text);
+    case KeyMapError::Kind::unknownAction:
+        return pick("%1: ismeretlen művelet: %2", "%1 has an unknown action %2").arg(error.text, error.detail);
+    case KeyMapError::Kind::shiftedKey:
+        return pick("%1 csak Shifttel írható, ezt írd helyette: %2", "%1 needs Shift, write %2 instead")
+            .arg(error.text, error.detail);
+    case KeyMapError::Kind::noGo:
+        break;
+    }
+    return pick("nincs benne GO billentyű", "it has no key for GO");
+}
+
+QString Texts::loadFailure(LoadFailure failure) const
+{
+    switch (failure) {
+    case LoadFailure::CannotLoad:
+        return pick("a fájl nem tölthető be", "the file cannot be loaded");
+    case LoadFailure::PlaybackFailed:
+        return pick("a lejátszás megszakadt", "playback failed");
+    case LoadFailure::PictureUnconfirmed:
+        break;
+    }
+    return pick("a kép nincs megerősítve", "picture not confirmed");
+}
+
+QString Texts::action(const KeyResult &result) const
+{
+    if (result.kind == KeyResult::Kind::nothing)
+        return nothing();
+    if (result.kind == KeyResult::Kind::advanced)
+        return pick("Haladó nézet", "Advanced view");
+    const Command &command = result.command;
+    switch (command.kind) {
+    case Command::Kind::go:
+        return go();
+    case Command::Kind::playPause:
+        return pick("Lejátszás/megállítás", "Play/pause");
+    case Command::Kind::toggleCover:
+        return cover(command.cover);
+    case Command::Kind::seekLive:
+        return pick("Ugrás %1 mp", "Seek %1 s").arg(signedSeconds(command.seconds));
+    case Command::Kind::restartLive:
+        return restart();
+    case Command::Kind::parkArmed:
+        return pick("Következő %1 mp", "Next %1 s").arg(signedSeconds(command.seconds));
+    case Command::Kind::parkArmedAt:
+        return pick("Következő @ %1", "Next @ %1").arg(clockText(command.seconds));
+    case Command::Kind::armNext:
+        return pick("Előkészítés: következő", "Arm next");
+    case Command::Kind::armPrevious:
+        return pick("Előkészítés: előző", "Arm previous");
+    case Command::Kind::armNumber:
+        return pick("Előkészítés: %1. klip", "Arm clip %1").arg(command.number);
+    case Command::Kind::arm:
+        return pick("Előkészítés", "Arm");
+    case Command::Kind::toggleMute:
+        return sound();
+    case Command::Kind::requestMode:
+        return pick("Módváltás", "Mode switch");
+    case Command::Kind::unlockEditing:
+        return pick("Szerkesztés feloldása", "Unlock editing");
+    case Command::Kind::lockEditing:
+        return pick("Zárolás", "Lock");
+    case Command::Kind::requestQuit:
+    case Command::Kind::confirmQuitByClick:
+        return pick("Kilépés", "Quit");
+    case Command::Kind::armedReady:
+    case Command::Kind::liveEnded:
+        break;
+    }
+    return {};
+}

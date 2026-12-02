@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Windows app on this Mac: build.sh lint | test (native) | app (cross) | zip | tests (for Wine). See windows/README.md.
+# Windows app on this Mac: build.sh lint | test (native) | run | app (cross) | zip | tests (for Wine). See windows/README.md.
 set -euo pipefail
 
 # Every Nix package comes from this one nixpkgs; bumping it is in windows/README.md.
@@ -90,9 +90,9 @@ run_lint() {
 }
 
 # --- win-test: native build with Xcode's clang, libmpv from Nix, line coverage of windows/core ---
-run_test() {
+native_build() {
     qt_mac
-    local build="$out/native" mpv_dev mpv_lib
+    local build=$1 mpv_dev mpv_lib
     mpv_dev=$(nix build --no-link --print-out-paths "$nixpkgs#mpv-unwrapped^dev")
     mpv_lib=$(nix build --no-link --print-out-paths "$nixpkgs#mpv-unwrapped^out")
     cmake -G Ninja -S "$here" -B "$build" -DCMAKE_BUILD_TYPE=Debug \
@@ -102,6 +102,11 @@ run_test() {
         -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping" \
         -DCMAKE_EXE_LINKER_FLAGS="-fprofile-instr-generate"
     cmake --build "$build"
+}
+
+run_test() {
+    local build="$out/native"
+    native_build "$build"
     # tst_engine plays the sample clips.
     [ -f "$root/build/samples/clips/02_smpte.mp4" ] && [ -f "$root/build/samples/logos/event_loop.mp4" ] ||
         "$root/scripts/make-samples.sh" "$root/build/samples"
@@ -139,6 +144,14 @@ if pct < minimum:
     sys.exit("coverage: windows/core line coverage %.1f%% is below the %g%% gate" % (pct, minimum))
 print("windows/core line coverage: %.1f%% (gate %g%%)" % (pct, minimum))
 EOF
+}
+
+# --- win-run: the native build on this Mac's screen, for walking rehearsal-test.md by hand (main thread only) ---
+run_native() {
+    local build="$out/native"
+    native_build "$build"
+    # Its coverage counters go where win-test clears them, never into the working folder.
+    LLVM_PROFILE_FILE="$build/profiles/run-%p.profraw" exec "$build/app/$app_name" ${SHOW:+"$SHOW"}
 }
 
 # --- win-app: cross build with Nix's mingw-w64 gcc into the portable folder ---
@@ -215,11 +228,12 @@ make_zip() {
 case "${1:-}" in
 lint) run_lint ;;
 test) run_test ;;
+run) run_native ;;
 app) build_app ;;
 zip) make_zip ;;
 tests) build_tests ;;
 *)
-    echo "usage: $0 lint | test | app | zip | tests" >&2
+    echo "usage: $0 lint | test | run | app | zip | tests" >&2
     exit 64
     ;;
 esac
