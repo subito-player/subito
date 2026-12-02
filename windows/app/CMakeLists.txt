@@ -1,9 +1,34 @@
 configure_file(appinfo.h.in appinfo.h @ONLY)
 
-add_executable(app WIN32 main.cpp controlwindow.cpp)
+find_package(Qt6 REQUIRED COMPONENTS OpenGL OpenGLWidgets)
+
+# Engine and platform seam, shared by the app and tst_engine.
+if(WIN32)
+    set(platform_source platform/platform_win.cpp)
+else()
+    set(platform_source platform/platform_mac.cpp)
+endif()
+add_library(engine STATIC
+    engine/compositor.cpp
+    engine/engine.cpp
+    engine/mpvplayer.cpp
+    engine/outputwindow.cpp
+    engine/previewwidget.cpp
+    engine/renderhub.cpp
+    engine/restartmatcher.cpp
+    log.cpp
+    ${platform_source}
+)
+target_include_directories(engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${MPV_INCLUDE_DIR}")
+target_link_libraries(engine PUBLIC Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets "${MPV_LIBRARY}")
+if(WIN32)
+    target_link_libraries(engine PUBLIC dwmapi ole32)
+endif()
+
+add_executable(app WIN32 main.cpp controlwindow.cpp drill.cpp options.cpp showlist.cpp strings.cpp)
 set_target_properties(app PROPERTIES OUTPUT_NAME "${APP_NAME}")
-target_include_directories(app PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${MPV_INCLUDE_DIR}")
-target_link_libraries(app PRIVATE core Qt6::Widgets "${MPV_LIBRARY}")
+target_include_directories(app PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(app PRIVATE core engine)
 
 if(WIN32)
     configure_file(app.rc.in app.rc @ONLY)

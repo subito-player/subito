@@ -20,3 +20,13 @@ if(WIN32)
     target_link_options(tst_vectors PRIVATE -static)
     target_link_options(tst_paths PRIVATE -static)
 endif()
+
+# Needs the clips of make samples; build.sh test makes them when they are missing.
+add_executable(tst_engine tst_engine.cpp)
+target_link_libraries(tst_engine PRIVATE engine Qt6::Test)
+target_compile_definitions(tst_engine PRIVATE SUBITO_SAMPLES="${repo_root}/build/samples")
+add_test(NAME tst_engine COMMAND tst_engine)
+
+add_executable(tst_options tst_options.cpp ../app/options.cpp)
+target_link_libraries(tst_options PRIVATE engine Qt6::Test)
+add_test(NAME tst_options COMMAND tst_options)
