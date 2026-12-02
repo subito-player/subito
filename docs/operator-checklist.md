@@ -63,8 +63,8 @@ On a Windows laptop print this part instead of the one above. The keys are the s
 
 ### Egyszer, a laptopon / Once, on the laptop
 
-1. **A Subito mappa kicsomagolva**, például az Asztalra: jobb kattintás a zip fájlon, Összes kibontása (Extract All). A Subito.exe innen indul, soha nem a zipből. Első indításkor, ha a Windows azt írja, "A Windows megvédte a számítógépet" (Windows protected your PC): További információ (More info), Futtatás mindenképp (Run anyway).
-   Subito folder extracted, for example to the Desktop: right-click the zip, Extract All. Subito.exe starts from there, never from inside the zip. On first start, if Windows says "Windows protected your PC": More info, Run anyway.
+1. **A Subito telepítve:** dupla kattintás a Subito-...-setup.exe fájlra, Telepítés (Install), Befejezés (Finish). Ha a Windows azt írja, "A Windows megvédte a számítógépet" (Windows protected your PC): További információ (More info), Futtatás mindenképp (Run anyway).
+   Subito installed: double-click Subito-...-setup.exe, Install, Finish. If Windows says "Windows protected your PC": More info, Run anyway.
 2. **Ha a Subito nem indul**, vagy azt írja, hogy a vulkan-1.dll hiányzik: frissítsd a videokártya illesztőprogramját: Gépház > Windows Update > Speciális beállítások > Választható frissítések (Settings > Windows Update > Advanced options > Optional updates).
    If Subito does not start, or says vulkan-1.dll is missing: update the graphics driver (Settings > Windows Update > Advanced options > Optional updates).
 3. **Fekete háttér minden kijelzőn**, a projektoron is. Gépház > Személyre szabás > Háttér > Egyszínű (Settings > Personalization > Background > Solid color), fekete.
@@ -86,8 +86,8 @@ On a Windows laptop print this part instead of the one above. The keys are the s
    Every other app closed (browser, mail, chat).
 8. **Tartalék gép kész:** régi laptop bekapcsolva, 00-ás klip előkészítve, HDMI kapcsoló az új gépen.
    Backup ready: old laptop on, clip 00 ready, HDMI switch on the new laptop.
-9. **Program indítása:** dupla kattintás a Subito.exe fájlra. A projektor fekete. Lent: "Minden rendben" (ha nem, kattints rá: megmutatja, mi a baj). Fent: projektor neve zöld, NÉMÍTVA.
-   Start the app: double-click Subito.exe. Projector black. Bottom line: "All good" (if not, click it to see what is wrong). Top: projector name green, MUTED.
+9. **Program indítása:** dupla kattintás a Subito ikonra (Asztal vagy Start menü). A projektor fekete. Lent: "Minden rendben" (ha nem, kattints rá: megmutatja, mi a baj). Fent: projektor neve zöld, NÉMÍTVA.
+   Start the app: double-click Subito (Desktop or Start menu). Projector black. Bottom line: "All good" (if not, click it to see what is wrong). Top: projector name green, MUTED.
 10. **Koncert mód:** kattints kétszer a Koncert gombra. Nagy KONCERT felirat.
     Concert mode: click Concert twice. Big CONCERT banner.
 

@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# GPL source of libmpv-2.dll (shinchiro 20261108): release-sources.sh [--list] [--no-toolchain] [--only REGEX] [OUTDIR]
+# GPL source of libmpv-2.dll (shinchiro 20261108): release-sources.sh [--list] [--no-toolchain] [--only REGEX] [--copyleft] [OUTDIR]
 set -euo pipefail
 
+root=$(cd "$(dirname "$0")/.." && pwd)
 out=build/release/sources
 list=0
 toolchain=1
+copyleft=0
 only=
 while [ $# -gt 0 ]; do
     case $1 in
     --list) list=1 ;;
     --no-toolchain) toolchain=0 ;;
+    --copyleft) copyleft=1 ;;
     --only)
         only=${2:?--only needs a regex}
         shift
         ;;
     -h | --help)
-        echo "usage: $0 [--list] [--no-toolchain] [--only REGEX] [OUTDIR]"
+        echo "usage: $0 [--list] [--no-toolchain] [--only REGEX] [--copyleft] [OUTDIR]"
         exit 0
         ;;
     -*)
@@ -209,8 +212,22 @@ while IFS='|' read -r group name licence rev src check; do
     fi
     echo "fetch $name $rev"
     fetch "$file" "$url" "$check"
+    if [ "$group" = crate ]; then
+        licence=$(tar -xzOf "$file" "$name-$rev/Cargo.toml" | awk -F'"' '/^license = "/ && !found { print $2; found = 1 }')
+        if [ -z "$licence" ]; then
+            echo "crate $name $rev: its Cargo.toml has no license field" >&2
+            exit 1
+        fi
+    fi
     printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$licence" "$rev" "$url" "${file#"$out"/}" >>"$manifest"
 done <"$tmp"
+
+qt=qtbase-everywhere-src-6.10.3.tar.xz
+if [ "$copyleft" = 1 ]; then
+    echo "fetch qtbase 6.10.3"
+    fetch "$out/$qt" "https://download.qt.io/official_releases/qt/6.10/6.10.3/submodules/$qt" \
+        sha256:383dc907816338f0cba72088a524c07458dfc69ce684ca9132fcc4fe91c24b0b
+fi
 
 (
     cd "$out"
@@ -219,3 +236,20 @@ done <"$tmp"
     done >SHA256SUMS
 )
 echo "$(wc -l <"$out/SHA256SUMS" | tr -d ' ') files, checksums in $out/SHA256SUMS"
+
+if [ "$copyleft" = 1 ]; then
+    mkdir -p "$root/build/release"
+    release="$root/build/release/$(sed -n 's/^APP_NAME=//p' "$root/app.env")-$(cat "$root/VERSION")-windows-x64"
+    : >"$tmp"
+    awk -F'\t' -v list="$tmp" '$2 ~ /GPL|MPL/ {
+        n = split($2, choices, / OR |\//)
+        copyleft = 1
+        for (i = 1; i <= n; i++) if (choices[i] !~ /GPL|MPL/) copyleft = 0
+        if (copyleft) print $5 >list
+        else print "not in the copyleft tar, a permissive choice: " $1 " " $3 " (" $2 ")"
+    }' "$manifest"
+    echo "$qt" >>"$tmp"
+    tar --owner 0 --group 0 -cf "$release-copyleft-sources.tar" -C "$out" -T "$tmp"
+    cp "$manifest" "$release-SOURCES.tsv"
+    echo "$(wc -l <"$tmp" | tr -d ' ') archives in $release-copyleft-sources.tar, every part in $release-SOURCES.tsv"
+fi

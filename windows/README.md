@@ -7,8 +7,8 @@ recovery, display roles and the small helpers (W2c), the playback engine and the
 hardware run 1 (`HARDWARE-RUN-1.md`) (W1), the playing app: keys, covers, break screen, modes, quit, single
 instance, display roles and the control window (W3), preflight, crash recovery, logs, the output view modes,
 `--check` and `--mcp` (W4), the editor and the picture inspector (W5), the key list, cheat sheet, Advanced view,
-update check and Claude command (W6a), and the release zip with its licences, pinned Qt archives, the tests zip and
-the run 2 docs (W6b).
+update check and Claude command (W6a), the release zip with its licences, pinned Qt archives, the tests zip and
+the run 2 docs (W6b), and the installer (see Installer).
 
 ## Build (on the Mac)
 
@@ -18,11 +18,12 @@ make win-test   # native Mac build, QtTest, 90% line gate on windows/core
 make win-run    # the native build on this Mac's screen, SHOW=<show> optional (main thread only)
 make win-app    # cross build into build/windows/Subito/ (portable folder)
 make win-zip    # build/Subito-<VERSION>-windows-x64.zip
-make win-wine   # Subito.exe --version and the core's tests under Wine (see Wine)
+make win-setup  # build/Subito-<VERSION>-windows-x64-setup.exe, the installer of the same folder (see Installer)
+make win-wine   # Subito.exe --version, the core's tests and the installer under Wine (see Wine)
 make win-tests-zip  # build/Subito-<VERSION>-windows-x64-tests.zip, the core's tests for a Windows PC
 ```
 
-`windows/build.sh lint | test | run | app | zip | tests | tests-zip` does the work inside a Nix shell;
+`windows/build.sh lint | test | run | app | zip | setup | tests | tests-zip` does the work inside a Nix shell;
 `windows/wine.sh` runs Wine.
 Needs Nix and the network on the first run, which puts about 2 GB into `build/windows/` (1.1 GB of it Wine); later
 runs reuse it.
@@ -84,12 +85,13 @@ archive Qt rebuilt under the same version:
 - `make win-zip`: one folder `Subito/` with the exe, the Qt DLLs (Network with its Schannel TLS backend
   `tls/qschannelbackend.dll`, for the update check's HTTPS), the MinGW DLLs, `libmpv-2.dll`, `opengl32sw.dll`,
   `platforms/`, `imageformats/` (GIF, ICO and JPG, named one by one), `show-files.md` (served by `--mcp`),
-  `README.txt` (first start in Hungarian and English: extract first, SmartScreen, Win+P Extend, the graphics driver
-  behind `vulkan-1.dll`) and `LICENSES/` (`GPL-3.0.txt` copied from `LICENSE`, every file of `licenses/`, and
-  `THIRD-PARTY.md` naming what the exe links in and the Qt, Mesa, MinGW and libmpv builds, with their sources and
-  licence files). `licenses/` holds the full notice texts the binaries need (LGPLv3, the GCC Runtime Library
-  Exception, MCF Gthread, the mingw-w64 runtime and winpthreads notices, Mesa, LLVM and its regex code, Qt's
-  EntryPoint: its copyright line above Qt's BSD-3-Clause text), the rest unchanged from upstream; `THIRD-PARTY.md`
+  `README.txt` (first steps in Hungarian and English: the installer, SmartScreen, the zip as the other way, Win+P
+  Extend, the graphics driver behind `vulkan-1.dll`) and `LICENSES/` (`GPL-3.0.txt` copied from `LICENSE`, every
+  file of `licenses/`, and `THIRD-PARTY.md` naming what the exe links in and the Qt, Mesa, MinGW, libmpv and NSIS
+  builds, with their sources and licence files). `licenses/` holds the full notice texts the binaries need (LGPLv3,
+  the GCC Runtime Library Exception, MCF Gthread, the mingw-w64 runtime and winpthreads notices, Mesa, LLVM and its
+  regex code, Qt's EntryPoint: its copyright line above Qt's BSD-3-Clause text, NSIS for the installer and its
+  `Uninstall.exe`), the rest unchanged from upstream; `THIRD-PARTY.md`
   names the archive and git tag each came from. A DLL or static library added to the build gets its line in
   `THIRD-PARTY.md` and its notice in `licenses/`.
 - `make win-tests-zip`: one folder `Subito-tests/` with `tst_vectors`, `tst_paths` and `tst_core` as `make win-wine`
@@ -104,16 +106,74 @@ archive Qt rebuilt under the same version:
   Windows: its quotes ended the `if`, so the window closed at once.
 - Bitrise: `release-windows` in `bitrise.yml` has no trigger until the owner adds the tag trigger in the Workflow
   Editor (after hardware run 3). It sources the Nix profile when `/nix` has one, installs Nix with the Determinate
-  installer pinned to a tag only when `nix` is still missing, runs `make win-test win-zip` and deploys the zip. Wine
-  and hardware runs never run there. Not run yet (the owner starts Bitrise builds), so unverified; the installer needs
-  sudo, which the Bitrise macOS VMs are assumed to give without a password.
-- Release (owner): first `rm -rf build/windows/qt` so the pinned Qt install runs, then `make win-zip`. Tag as for the
-  Mac app, then upload the zip, the pinned libmpv archive and the source archives of the libraries in
-  `libmpv-2.dll` (`docs/windows-plan.md`, W7), all of which `THIRD-PARTY.md` promises:
-  `gh release upload vX.Y.Z build/Subito-X.Y.Z-windows-x64.zip build/windows/download/mpv-dev-x86_64-20261108-git-55d3feb45c.7z`
-  plus the source archives.
+  installer pinned to a tag only when `nix` is still missing, runs `make win-test win-zip win-setup` and deploys the
+  zip and the Subito installer. Wine and hardware runs never run there. Not run yet (the owner starts Bitrise builds),
+  so unverified; the Nix installer needs sudo, which the Bitrise macOS VMs are assumed to give without a password.
+- Release (owner): first `rm -rf build/windows/qt` so the pinned Qt install runs, then `make win-zip win-setup`. Tag
+  as for the Mac app. Then the sources `THIRD-PARTY.md` promises (`docs/windows-plan.md`, W7):
+  `scripts/release-sources.sh --copyleft` fetches the 349 parts of `libmpv-2.dll` into `build/release/sources` and
+  writes `build/release/Subito-X.Y.Z-windows-x64-copyleft-sources.tar`, only the rows whose licence is GPL, LGPL or
+  MPL with no permissive choice (so not `FTL OR GPL` or `BSD-3-Clause OR GPL`; a crate's licence is the `license`
+  of its `Cargo.toml`, and a crate without one stops the script) plus `qtbase-everywhere-src-<qt>.tar.xz`, and
+  `build/release/Subito-X.Y.Z-windows-x64-SOURCES.tsv` (every part with its licence, exact revision and download
+  link). It prints each part that names GPL, LGPL or MPL but stays out for a permissive choice (today `zstd`,
+  `freetype2` and the crate `r-efi`). Upload them with the installer, the zip and the pinned libmpv archive:
+  `gh release upload vX.Y.Z build/Subito-X.Y.Z-windows-x64-setup.exe build/Subito-X.Y.Z-windows-x64.zip
+  build/release/Subito-X.Y.Z-windows-x64-copyleft-sources.tar build/release/Subito-X.Y.Z-windows-x64-SOURCES.tsv
+  build/windows/download/mpv-dev-x86_64-20261108-git-55d3feb45c.7z`.
 - `HU-PROOFREAD.md`: the Hungarian strings of this app that the Mac app does not have word for word, for the owner to
   proofread; not shipped.
+
+## Installer
+
+`make win-setup` packs the folder that `make win-zip` zips into `build/Subito-<VERSION>-windows-x64-setup.exe`, from
+`installer/subito.nsi`: NSIS 3.12 (`makensis` from the pinned nixpkgs, native on the Mac), Modern UI 2, Unicode,
+zlib. Name, ID, update repository and version come in as defines from `app.env` and `VERSION`. The portable zip stays
+as the second download.
+
+- Per user, no admin rights: `%LOCALAPPDATA%\Programs\Subito` (an earlier install's folder when there is one), a
+  Start menu shortcut, a desktop shortcut (a box on the finish page, ticked; a silent install makes it), "Run Subito"
+  on the finish page. Pages: the folder (Install), then finish. Hungarian when Windows' display language is
+  Hungarian, else English.
+- The folder: one that holds files but no `installed-files.txt` (the Desktop, Documents, a drive root) gets
+  `\Subito` added, as NSIS installers do; when that one holds other files too, the installer says so and stays on
+  the folder page (a silent run with that `/D` exits 2). So it never writes over, or later deletes, a file it did not
+  put there.
+- Registry: one key, `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<BUNDLE_ID>` (`DisplayName`,
+  `DisplayVersion`, `DisplayIcon`, `InstallLocation`, `UninstallString`, `QuietUninstallString`, `URLInfoAbout`, no
+  `Publisher`, `NoModify`, `NoRepair`, `EstimatedSize` in KB, and `DesktopShortcut` = 1 when the installer made the
+  desktop shortcut), so Apps & features lists the app and runs its uninstaller. Nothing else: the app itself still
+  never writes the registry, and the zip writes nothing at all.
+- `installed-files.txt` in the install folder lists every file and folder the install put there (`build.sh` writes it
+  from the folder: files, then each folder after its contents). The installer and the uninstaller act on a line only
+  when it is a path inside the folder: an empty line, `..`, `:`, `*`, `?` or a leading `\` or `/` is skipped.
+- Upgrade, installing over it: the new files go over the old ones first (`AllowSkipFiles off`: a file that cannot be
+  written stops the install, a silent one exits 2), then the new list is written, then what the old list names and
+  the new one does not is deleted, so a DLL a newer version dropped does not stay. A copy that fails leaves the old
+  list and its files as they were.
+- Uninstall: deletes what the list names (folders only when empty), then the list, `Uninstall.exe`, the Start menu
+  shortcut, the desktop shortcut when `DesktopShortcut` marks it as the installer's, and the key. When a listed file
+  cannot be deleted, it stops there: the list, `Uninstall.exe`, the shortcuts and the key stay, so Apps & features
+  still lists it for another try, and the details say so (a silent run exits 2). A folder that still holds the
+  user's own files stays, and the details say that too; the key goes, as nothing of the app is left. Neither the
+  installer nor the uninstaller deletes the folder as a whole, and neither touches `%APPDATA%\Subito` (settings, key
+  map, slots, state) or `%LOCALAPPDATA%\Subito\Logs`, which the uninstaller's page says.
+- The desktop shortcut: made only where no `Subito.lnk` is on the Desktop yet, and then marked in the key; an upgrade
+  deletes and remakes only a marked one. A `Subito.lnk` of the user's own is never replaced or deleted.
+- Both refuse while Subito runs, before they change anything: they open the app's instance mutex
+  `Local\<BUNDLE_ID>` as `instanceRunning` does (`platform_win.cpp`), and they try to open `Subito.exe` for writing,
+  which Windows refuses while any process runs it, `Subito.exe --mcp` (Claude) included, which takes no mutex. Then
+  they ask to quit Subito (Ctrl+Q twice), or Subito and Claude: Retry or Cancel; a silent run cancels and exits 2. A
+  rename would not tell: a running exe can be renamed (checked under Wine against `--mcp`, as on Windows).
+- `make win-setup` fails when a name in the folder is not ASCII or holds `*` or `?` (the installer reads the list in
+  the ANSI code page, and NSIS's Delete takes wildcards), when the result is not a 32-bit PE (the NSIS stub is
+  x86), or when it imports a DLL that is not part of Windows (`check_imports`; the stub adds `comctl32.dll`).
+- zlib, not LZMA: LZMA makes the 0.5.0 installer 52 MB instead of 71 MB, but NSIS's LZMA module is under the Common
+  Public License, whose terms ask for a "source available" statement; zlib keeps the installer to the zlib/libpng
+  licence (`THIRD-PARTY.md`, `licenses/NSIS-COPYING.txt`).
+- Silent: `Subito-<v>-windows-x64-setup.exe /S [/D=<folder>]` (`/D` last and without quotes), `Uninstall.exe /S`,
+  which returns at once and goes on from a copy in `%TEMP%` (`Uninstall.exe /S _?=<install folder>` runs in place and
+  returns its exit code, but cannot delete itself).
 
 ## Layout
 
@@ -130,7 +190,8 @@ archive Qt rebuilt under the same version:
     keeps its tools in `mcptools.cpp` (`MCPTools.swift`); Swift's `openFiles(showPath:)` is `showFiles`, as a member
     holds the injected `openFiles`. `CheatSheet` takes the chord label as a function: W3 names keys Ctrl and Alt, the
     vectors pass Swift's Cmd and Opt label. `Conversion` only picks the convertible clips. `Update::release` takes the
-    platform: Windows offers `*-windows-x64.zip`, and a release without one is `noRelease`, so no badge.
+    platform: Windows offers `*-windows-x64-setup.exe`, else `*-windows-x64.zip`, and a release with neither is
+    `noRelease`, so no badge.
 - Read differently from Swift, on purpose: a time typed as hex (`0x10`) is refused; a log tail splits `\r\n` lines
   (Swift keeps a CRLF file as one line); a folder that cannot be listed is a missing show (`ShowError`), not the
   operating system's error; a relative default-set picture or `relativePath` target stays relative (Swift resolves it
@@ -158,6 +219,7 @@ archive Qt rebuilt under the same version:
   update answer read the same way (a trailing comma, a duplicate key, a lone surrogate); a request id that is a whole
   number written with an exponent (`1e18`) echoes as digits, one beyond 64 bits in 17 digits (Foundation: `1e+18`,
   all digits).
+- `installer/`: `subito.nsi`, the installer (see Installer).
 - `app/`: the Qt Widgets app (`Subito.exe`), `appinfo.h.in`, `app.rc.in`.
   - `engine/`: `MpvPlayer` (one libmpv core, `vo=libmpv`, every call async; `RestartMatcher` pairs each restart with
     its load or seek whichever of reply and restart comes first), `RenderHub` (one offscreen GL context in the app's
@@ -300,10 +362,11 @@ archive Qt rebuilt under the same version:
     rehearsal only, as on the Mac; Copy logs and Copy take no focus and work in concert too.
   - `updatechecker`: GitHub's `releases/latest` of `UPDATE_REPO` over QtNetwork (https, 10 s transfer timeout, no
     redirect to a less safe scheme, `User-Agent: Subito/<version>`, an answer over 512 KB is malformed: past it the
-    read buffer stalls the transfer until the timeout), 5 s after launch and on the button. The core's
-    Windows rule offers `*-windows-x64.zip`; a release without one is "no usable release" and shows no badge. The top
-    bar badge opens the zip's link in the browser; the app downloads nothing. Concert sends nothing, aborts a check
-    in flight and hides the badge. The zip needs `Qt6Network.dll` and `tls/qschannelbackend.dll` (Windows' own TLS).
+    read buffer stalls the transfer until the timeout), 5 s after launch and on the button. The core's Windows rule
+    offers `*-windows-x64-setup.exe`, else `*-windows-x64.zip`; a release with neither is "no usable release" and
+    shows no badge. The top bar badge opens that link in the browser; the app downloads nothing. Concert sends
+    nothing, aborts a check in flight and hides the badge. The zip needs `Qt6Network.dll` and
+    `tls/qschannelbackend.dll` (Windows' own TLS).
   - `claudeconnect`: the core's PowerShell Claude Code command for this exe, labelled as a PowerShell command; Copy
     puts it on the clipboard. Refused, with "extract the zip first", when the exe runs under `%TEMP%` or in a folder
     named `*.zip` (Explorer's run from the zip): the Windows form of the Mac's `/Volumes` and AppTranslocation rule
@@ -319,9 +382,11 @@ archive Qt rebuilt under the same version:
 ## Wine
 
 Gcenx Wine 11.21 (x86_64 through Rosetta) on macOS 27.2, private `WINEPREFIX` in `build/windows/wineprefix`, no
-Mono or Gecko, display driver off (`winemac.drv` disabled), so nothing opens on the Mac's screen. `make win-wine`
-fails on a download, checksum or Wine error; it prints "skipped" and passes only on a Mac without Rosetta. On exit it
-stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never another Wine. As of 2026-12-02:
+Mono or Gecko, display driver off (`winemac.drv` disabled), so nothing opens on the Mac's screen, and no menu builder
+(`winemenubuilder.exe` disabled), so a shortcut makes no Mac launcher. Wine links the prefix's Desktop to the Mac's;
+the installer step makes it a folder of the prefix first. `make win-wine` fails on a download, checksum or Wine
+error; it prints "skipped" and passes only on a Mac without Rosetta. On exit it stops this prefix's wineserver
+(`wineserver -k` with that `WINEPREFIX`), never another Wine. As of 2026-12-02:
 
 | What | Under Wine | Checked by |
 |---|---|---|
@@ -339,4 +404,11 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | `Subito.exe --mcp` | the 11 `mcp.json` cases that reach no hook the vectors fake answer as the vectors through the exe's stdin, a CRLF line included (`tst_vectors`); the Recycle Bin path is not run | `make win-wine` |
 | Console attach of the GUI exe | `wine cmd /c "Subito.exe --bogus"` prints the usage; `start /wait "" Subito.exe --bogus` sets `%ERRORLEVEL%` to 64 but Wine's bare console shows no text; whether Wine handed in the handles or the exe attached does not show, so the attach is for run 2 | by hand, W4 |
 | Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths`, `tst_core` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |
+| The installer, silent | `/D` to a folder holding a file of its own and a `Subito` folder holding one: exit 2, nothing written. `/D=C:\subito-setup-test` holding `README.txt`: installs into `C:\subito-setup-test\Subito`; `Subito.exe --version` prints `Subito <VERSION>`; the key holds exactly its eleven values; Start menu and desktop shortcuts | `make win-wine` |
+| Upgrades over it | a file the old list names and the new one does not goes, a file of the user's in the folder stays, no `.new` list is left; with `platforms/` unwritable (a failed copy): exit 2, the old list and its file stay, and the next upgrade finishes it | `make win-wine` |
+| `Uninstall.exe /S` | with `tls/` undeletable: list, `Uninstall.exe`, Start menu shortcut and key stay; then: everything listed, both shortcuts and the key go, the folder stays for the user's file. `README.txt` beside it, a file in `%APPDATA%\Subito` and one in `%LOCALAPPDATA%\Subito\Logs` kept throughout | `make win-wine` |
+| A `Subito.lnk` of the user's on the Desktop | the install leaves it and writes no `DesktopShortcut`; the uninstall leaves it | `make win-wine` |
+| `Subito.exe --mcp` running from the install | the setup exits 2; `Uninstall.exe /S _?=` exits 2; both change nothing | `make win-wine` |
+| The installer while the Subito GUI runs | the GUI on the null display driver holds the mutex: `setup.exe /S` exits 2 and installs nothing; `Uninstall.exe /S` leaves every file; with the app ended, both work | by hand |
+| The installer's pages, language pick, SmartScreen, Apps & features | not probed: no display driver, Wine has no SmartScreen or Settings app | |
 | `run-tests.cmd` of the tests zip | runs the three tests and counts failures: all passed, exit 0; with no `Subito` folder beside it, "1 of 3 failed", exit 1. It waits for a key unless started with `/nopause` | by hand, W6b |

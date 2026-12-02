@@ -27,7 +27,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: make win-test win-zip
+        title: make win-test win-zip win-setup
         inputs:
         - content: |-
             set -euo pipefail
@@ -39,8 +39,8 @@ workflows:
               curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix/tag/v3.24.2 | sh -s -- install --no-confirm
               . "$nix_profile"
             fi
-            make win-test win-zip
-            cp build/*-windows-x64.zip "$BITRISE_DEPLOY_DIR/"
+            make win-test win-zip win-setup
+            cp build/*-windows-x64.zip build/*-windows-x64-setup.exe "$BITRISE_DEPLOY_DIR/"
     - deploy-to-bitrise-io@2: {}
     meta:
       bitrise.io:

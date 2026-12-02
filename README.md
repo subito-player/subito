@@ -26,6 +26,7 @@ make dmg      # disk image: open it, drag Subito to Applications
 make samples  # test clips, logos, a movie and a concert in build/samples (needs ffmpeg or nix)
 make win-test # Windows app: native Mac build of the Qt code and its tests (needs nix)
 make win-zip  # Windows app: cross-built portable zip in build/ (windows/README.md)
+make win-setup # Windows app: the installer in build/
 ```
 
 ## Run
@@ -145,17 +146,23 @@ bar that opens the download); it never installs anything and never checks in con
 
 The same app for a Windows laptop (x64), in C++ with Qt and libmpv, built and tested on the Mac
 ([windows/README.md](windows/README.md), [plan](docs/windows-plan.md)). Not released yet: a release gets
-`Subito-<version>-windows-x64.zip` next to the Mac files once the app has passed its hardware runs.
+`Subito-<version>-windows-x64-setup.exe` (the installer) and `Subito-<version>-windows-x64.zip` (portable) next to the
+Mac files once the app has passed its hardware runs.
 
+- Installer: double-click it, Install, Finish. Per user, no admin rights: `%LOCALAPPDATA%\Programs\Subito`, a Start
+  menu and a desktop shortcut, and one registry key under `HKCU` so that Settings > Apps lists it and its uninstaller.
+  Installing a newer one over it and uninstalling both keep settings and logs; both refuse while Subito runs.
 - Portable: right-click the zip, Extract All, start `Subito.exe` in the extracted folder, never from inside the zip.
-  No installer, no admin rights, nothing in the registry. `README.txt` in the zip has the first steps in Hungarian
-  and English.
-- Unsigned: on first start Windows says "Windows protected your PC": More info, Run anyway.
+  No installer, no admin rights, nothing in the registry. `README.txt` (in both) has the first steps in Hungarian and
+  English.
+- Unsigned: Windows says "Windows protected your PC" on the installer, or on the zip's first start: More info, Run
+  anyway.
 - Projector: Win+P, Extend. If Subito does not start or says `vulkan-1.dll` is missing, update the graphics driver.
 - Keys as on the Mac, with Ctrl for Cmd and Alt for Opt (the same `keymap.json`). Settings, key map and state in
   `%APPDATA%\Subito`, logs in `%LOCALAPPDATA%\Subito\Logs`.
-- Build on the Mac (needs Nix): `make win-test` (native build and tests), `make win-zip` (the zip), `make win-wine`
-  (the exe under Wine), `make win-tests-zip` (the core's tests for a Windows PC).
+- Build on the Mac (needs Nix): `make win-test` (native build and tests), `make win-zip` (the zip), `make win-setup`
+  (the installer), `make win-wine` (the exe and the installer under Wine), `make win-tests-zip` (the core's tests for
+  a Windows PC).
 
 ## Docs
 

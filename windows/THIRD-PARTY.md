@@ -2,7 +2,8 @@
 
 Subito is free software under the GNU General Public License v3.0 (`GPL-3.0.txt` in this folder). Its source, at the
 tag of this release: https://github.com/subito-player/subito. The pinned archives named below are checked by SHA-256
-in its `windows/build.sh`. The zip also carries:
+in its `windows/build.sh`. The zip, and the install folder of `Subito-<version>-windows-x64-setup.exe`, which is the
+same folder, also carry:
 
 ## Subito.exe
 
@@ -33,7 +34,8 @@ Qt's, below.
 - Replacing them: build Qt 6.10.3 (or a later Qt 6) from the source below with a MinGW compatible with Qt's own
   (MinGW 13.1, x86_64, posix threads, SEH), then copy your DLLs over the files of the same name in the Subito folder,
   all Qt files together. Subito uses only Qt's public API and checks no signature or checksum of its DLLs.
-- Source: https://download.qt.io/official_releases/qt/6.10/6.10.3/submodules/qtbase-everywhere-src-6.10.3.tar.xz
+- Source: https://download.qt.io/official_releases/qt/6.10/6.10.3/submodules/qtbase-everywhere-src-6.10.3.tar.xz, also
+  in the release's `Subito-<version>-windows-x64-copyleft-sources.tar` (see libmpv-2.dll).
 
 ## opengl32sw.dll
 
@@ -62,14 +64,30 @@ Qt's, below.
   `7c147cb7ceaba717414e782ef4398de728f679db6e86daaa8aeb175670cb7994`). mpv and FFmpeg are built with their GPL options
   (FFmpeg `--enable-gpl --enable-version3`), so the DLL as a whole is under the GNU General Public License v3.0
   (`GPL-3.0.txt`). FFmpeg and further libraries are linked in; the build recipe names each one.
-- Corresponding source:
-  - mpv at commit 55d3feb45c: https://github.com/mpv-player/mpv/tree/55d3feb45c3dda1afd02b3087d3463c57d6514f7
-  - The build recipe at tag 20261108:
+- Corresponding source, attached to the GitHub release that carries this zip,
+  https://github.com/subito-player/subito/releases:
+  - `Subito-<version>-windows-x64-copyleft-sources.tar`: the source of every GPL, LGPL and MPL library inside the DLL
+    (FFmpeg and mpv among them), of the build recipe, and of Qt Base (`qtbase-everywhere-src-6.10.3.tar.xz`).
+  - `Subito-<version>-windows-x64-SOURCES.tsv`: all 349 parts of the DLL with their licence, exact revision and
+    download link. The permissive parts (BSD, MIT, Apache, Zlib and the like) are listed there with exact links, not
+    attached.
+  - mpv itself is commit 55d3feb45c: https://github.com/mpv-player/mpv/tree/55d3feb45c3dda1afd02b3087d3463c57d6514f7;
+    the build recipe is tag 20261108:
     https://github.com/shinchiro/mpv-winbuild-cmake/tree/bda10a2816ce9908d419b3f4b564227330457e76
-  - FFmpeg and the other libraries in the DLL: source archives attached to the GitHub release that carries this zip,
-    https://github.com/subito-player/subito/releases
 - That release also carries the `mpv-dev` archive itself, because the upstream download expires. It is the binary
   this DLL comes from, not source.
+
+## The installer and Uninstall.exe
+
+- `Subito-<version>-windows-x64-setup.exe`, and the `Uninstall.exe` it writes into the install folder, are NSIS
+  3.12's Unicode stub with its zlib compression module, the System plug-in (`System.dll`, unpacked to a temporary
+  folder while they run) and the Modern UI 2 pages, icons and bitmap. The stub, the plug-in and the graphics are the
+  binaries of NSIS's own Windows release `nsis-3.12.zip` (SourceForge), as the nixpkgs pinned in `windows/build.sh`
+  fetches it; it builds only `makensis` from source.
+- Licence: zlib/libpng (`NSIS-COPYING.txt`), the zlib module's too. The installer uses neither the bzip2 nor the LZMA
+  module, whose terms that file also holds.
+- Source: https://downloads.sourceforge.net/project/nsis/NSIS%203/3.12/nsis-3.12-src.tar.bz2 (SHA-256
+  `f3ed7a8e4aa2cf4e8cf47d3b563a02559e0cb4934db2662b2f9661b824e2b186`)
 
 ## Licence texts in this folder
 
@@ -86,4 +104,5 @@ Each copied unchanged from the upstream release archive named, and checked again
 | `Mesa-license.html` | Mesa `mesa-11.2.2`, `docs/license.html`: https://gitlab.freedesktop.org/mesa/mesa/-/blob/mesa-11.2.2/docs/license.html |
 | `LLVM-LICENSE.txt` | LLVM `llvmorg-3.6.2`, `llvm/LICENSE.TXT`: https://github.com/llvm/llvm-project/blob/llvmorg-3.6.2/llvm/LICENSE.TXT |
 | `LLVM-regex-COPYRIGHT.txt` | LLVM `llvmorg-3.6.2`, `llvm/lib/Support/COPYRIGHT.regex`: https://github.com/llvm/llvm-project/blob/llvmorg-3.6.2/llvm/lib/Support/COPYRIGHT.regex |
+| `NSIS-COPYING.txt` | NSIS `v312`, `COPYING` of `nsis-3.12-src.tar.bz2` (the same bytes in `nsis-3.12.zip`), its CRLF line ends made LF: https://github.com/nsis-dev/nsis/blob/v312/COPYING |
 | `Qt-EntryPoint-BSD-3-Clause.txt` | qtbase `v6.10.3` (source archive SHA-256 `383dc907816338f0cba72088a524c07458dfc69ce684ca9132fcc4fe91c24b0b`, as download.qt.io lists it): the copyright line of `src/entrypoint/qtentrypoint_win.cpp` above the text of `LICENSES/BSD-3-Clause.txt`, https://code.qt.io/cgit/qt/qtbase.git/tree/LICENSES/BSD-3-Clause.txt?h=v6.10.3 |

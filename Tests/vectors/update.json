@@ -231,6 +231,210 @@
       }
     },
     {
+      "name": "the Windows installer alone is offered on Windows",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.6.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64-setup.exe",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64-setup.exe"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.6.0",
+            "prerelease": false,
+            "tag_name": "v0.6.0"
+          },
+          "running": "0.5.0"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg",
+            "version": "0.6.0"
+          }
+        },
+        "windows": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64-setup.exe",
+            "version": "0.6.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "the installer wins over the portable zip listed before it; the first installer wins",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.6.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64.zip"
+              },
+              {
+                "name": "Subito-0.6.0-Windows-X64-Setup.EXE",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-Windows-X64-Setup.EXE"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64-setup.exe",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64-setup.exe"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.6.0",
+            "prerelease": false,
+            "tag_name": "v0.6.0"
+          },
+          "running": "0.5.0"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg",
+            "version": "0.6.0"
+          }
+        },
+        "windows": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-Windows-X64-Setup.EXE",
+            "version": "0.6.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "without the installer Windows offers the portable zip; an installer for another machine does not count",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.6.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg"
+              },
+              {
+                "name": "Subito-0.6.0-windows-arm64-setup.exe",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-arm64-setup.exe"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.6.0",
+            "prerelease": false,
+            "tag_name": "v0.6.0"
+          },
+          "running": "0.5.0"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg",
+            "version": "0.6.0"
+          }
+        },
+        "windows": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64.zip",
+            "version": "0.6.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "neither the installer nor the portable zip: no badge on Windows; checksums and the tests zip do not count",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.6.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64-setup.exe.sha256",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64-setup.exe.sha256"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64.zip.sha256",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64.zip.sha256"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64-tests.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64-tests.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.6.0",
+            "prerelease": false,
+            "tag_name": "v0.6.0"
+          },
+          "running": "0.5.0"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg",
+            "version": "0.6.0"
+          }
+        },
+        "windows": { "failure": "noRelease" }
+      }
+    },
+    {
+      "name": "an http installer is malformed on Windows, though an https zip is there",
+      "input": {
+        "release": {
+          "body": {
+            "assets": [
+              {
+                "name": "Subito-0.6.0.dmg",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64-setup.exe",
+                "browser_download_url": "http://example.com/Subito-setup.exe"
+              },
+              {
+                "name": "Subito-0.6.0-windows-x64.zip",
+                "browser_download_url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0-windows-x64.zip"
+              }
+            ],
+            "draft": false,
+            "html_url": "https://github.com/subito-player/subito/releases/tag/v0.6.0",
+            "prerelease": false,
+            "tag_name": "v0.6.0"
+          },
+          "running": "0.5.0"
+        }
+      },
+      "expected": {
+        "mac": {
+          "available": {
+            "url": "https://github.com/subito-player/subito/releases/download/v0.6.0/Subito-0.6.0.dmg",
+            "version": "0.6.0"
+          }
+        },
+        "windows": { "failure": "malformed" }
+      }
+    },
+    {
       "name": "asset names match in any case, the first match wins",
       "input": {
         "release": {
