@@ -4,7 +4,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSaveFile>
+#include <algorithm>
 
 QString ShowError::description() const
 {
@@ -107,7 +109,7 @@ QString text(const json::Out &value)
     }
 }
 
-template <typename T> static void write(const T &value, const QString &path)
+void write(const json::Out &value, const QString &path)
 {
     const QByteArray data = (text(value) + '\n').toUtf8();
     // Through the stored name, so a show found by its NFD spelling is replaced, never given an NFC twin.
@@ -119,12 +121,91 @@ template <typename T> static void write(const T &value, const QString &path)
 
 void save(const Movie &movie, const QString &path)
 {
-    write(movie, path);
+    write(movie.encode(), path);
 }
 
 void save(const Concert &concert, const QString &path)
 {
-    write(concert, path);
+    write(concert.encode(), path);
+}
+
+// Swift's String order: canonical equivalence, then code points.
+static bool before(const QString &a, const QString &b)
+{
+    return a.normalized(QString::NormalizationForm_C).toUcs4() < b.normalized(QString::NormalizationForm_C).toUcs4();
+}
+
+Movie movieFromFolder(const QString &folder)
+{
+    const QString found = paths::existing(folder);
+    if (found.isEmpty() || !QFileInfo(found).isDir())
+        throw ShowError{ShowError::Kind::fileMissing, folder};
+    const QStringList names =
+        QDir(found).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+    // Listed so preflight marks them red and the converter can offer an MP4.
+    static const QStringList convertibleExtensions = {"mkv", "webm", "avi", "wmv", "flv",
+                                                      "mpg", "mpeg", "ts",  "mts", "m2ts"};
+    const auto kind = [](const QString &name) { return paths::extension(name).toLower(); };
+    const auto stem = [](const QString &name) { return paths::stem(name).normalized(QString::NormalizationForm_C); };
+    // A converted copy takes its source's place.
+    QStringList playable;
+    for (const QString &name : names) {
+        if (playableExtensions.contains(kind(name)))
+            playable.append(stem(name));
+    }
+    std::vector<std::pair<qint64, QString>> entries;
+    for (const QString &name : names) {
+        const bool listed = playableExtensions.contains(kind(name)) ||
+                            (convertibleExtensions.contains(kind(name)) && !playable.contains(stem(name)));
+        const auto number = Clip{name}.resolvedNumber();
+        if (listed && number)
+            entries.emplace_back(*number, name);
+    }
+    std::sort(entries.begin(), entries.end(), [](const auto &a, const auto &b) {
+        return a.first != b.first ? a.first < b.first : before(a.second, b.second);
+    });
+    Movie movie;
+    movie.title = paths::fileName(folder);
+    for (const auto &entry : entries)
+        movie.items.push_back({Item::Kind::clip, Clip{entry.second}});
+    return movie;
+}
+
+QString movieFile(const QString &folder)
+{
+    return paths::join(paths::internal(folder), paths::fileName(folder) + ".movie.json");
+}
+
+QString importFolder(const QString &folder)
+{
+    const QString path = movieFile(folder);
+    if (!paths::existing(path).isEmpty())
+        return path;
+    save(movieFromFolder(folder), path);
+    return path;
+}
+
+std::pair<QString, Movie> openMovie(const QString &path)
+{
+    const QString found = paths::existing(path);
+    const QString file = !found.isEmpty() && QFileInfo(found).isDir() ? importFolder(path) : path;
+    return {file, loadMovie(file)};
+}
+
+QString createConcert(const QString &path)
+{
+    QString name = paths::fileName(path);
+    for (const QLatin1String suffix : {QLatin1String(".json"), QLatin1String(".concert")}) {
+        if (name.endsWith(suffix))
+            name.chop(suffix.size());
+    }
+    const QString file = paths::join(paths::folder(path), name + ".concert.json");
+    if (paths::existing(file).isEmpty()) {
+        Concert concert;
+        concert.title = name;
+        save(concert, file);
+    }
+    return file;
 }
 
 std::vector<Cue> cue(const Item &item, std::optional<int> movieIndex, const QString &base)

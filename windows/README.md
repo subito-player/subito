@@ -1,9 +1,10 @@
 # Windows app
 
 The Windows port of Subito: C++17, Qt 6.10.3 Widgets, libmpv. Plan, calls and checkpoints: `docs/windows-plan.md`.
-Built and tested on the Mac; nothing is installed system-wide. So far: the core's show state, key map, show files
-and path rules (W2b), the playback engine and the output window, a test harness on the control screen,
-`Subito.exe --version`, and `--drill` for hardware run 1 (`HARDWARE-RUN-1.md`).
+Built and tested on the Mac; nothing is installed system-wide. So far: `Subito.exe --version` (W0), the core's show
+state, key map, show files and path rules (W2b), its editor model, pictures and default set, folder import, crash
+recovery, display roles and the small helpers (W2c), the playback engine and the output window, a test harness on
+the control screen, and `--drill` for hardware run 1 (`HARDWARE-RUN-1.md`) (W1).
 
 ## Build (on the Mac)
 
@@ -52,7 +53,20 @@ clang-format can fail `win-lint` until the sources are reformatted).
 
 - `core/`: the C++ port of `Sources/CueCore`, QtCore only, one file pair per Swift file plus `json` (Foundation's
   JSONDecoder errors and JSONEncoder bytes) and `paths` (the Windows path rules). Swift's `throws` are C++ exceptions
-  (`ShowError`, `KeyMapError`, `WriteError`). `tests/tst_vectors` replays `Tests/vectors` against it.
+  (`ShowError`, `KeyMapError`, `WriteError`); `ShowDocument::apply` returns `EditResult` or `EditRefusal` as Swift's
+  `Result`. `LogoFile` lives in `slots.h`, which `models.h` includes last (Concert needs `SlotOverride`, the default
+  set needs `Logo`). `tests/tst_vectors` replays `Tests/vectors` against it; `tests/tst_core` holds what a vector
+  cannot carry (Qt drag formats, the random stress step, NaN, the set-aside name of a broken `slots.json` under a
+  fixed `TZ`).
+- Read differently from Swift, on purpose: a time typed as hex (`0x10`) is refused; a log tail splits `\r\n` lines
+  (Swift keeps a CRLF file as one line); a folder that cannot be listed is a missing show (`ShowError`), not the
+  operating system's error; a relative default-set picture or `relativePath` target stays relative (Swift resolves it
+  against the working folder; the app only hands in absolute paths). Drops are classified by Qt's MIME formats
+  (`text/uri-list` for files, `text/plain` for a row) instead of macOS type identifiers.
+- Kept as Swift does it, though odd: a folder import lists sub-folders named like clips (`01_x.mp4/`), as
+  `contentsOfDirectory` does. `Recovery::plan` compares the show as spelled (plus the Windows case and NFC rule): the
+  app standardizes the launch argument first (`StateFile.showPath` in `Sources/CueApp`: absolute, no dot segments, a
+  folder becomes its movie file), which W3 ports with the app.
 - JSON read differently from Foundation (`QJsonDocument`), all malformed input: a trailing comma is refused (Foundation
   accepts it), a duplicate key keeps the last value (Foundation the first), `-0.0` reads as `0`, an out-of-range number
   fails the file even in a key the app ignores, a lone surrogate escape is accepted, and a top-level string or number
@@ -95,4 +109,4 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | GUI start on the Mac's screen (`winemac.drv`) | not probed: it would open windows on the Mac | |
 | OpenGL | no context without a display driver (`wined3d`: "Failed to create a window"), also with `QT_OPENGL=software` (`opengl32sw.dll`); with `winemac.drv` not probed | by hand, W0, W1 |
 | libmpv `mpv_create`, playback | not reached: the engine starts only after an OpenGL context | by hand, W1 |
-| Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |
+| Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths`, `tst_core` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |

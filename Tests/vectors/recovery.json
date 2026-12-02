@@ -1,0 +1,663 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "an unclean exit recovers the live cue at its position",
+      "input": {
+        "plan": [
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        }
+      ]
+    },
+    {
+      "name": "a clean exit opens the last show",
+      "input": {
+        "plan": [
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": true,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [{ "plan": { "open": "/shows/gala.concert.json" }, "recoveries": 0 }]
+    },
+    {
+      "name": "nothing saved or no show open starts empty",
+      "input": {
+        "plan": [
+          { "argument": null, "state": null },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": true,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z"
+            }
+          }
+        ]
+      },
+      "expected": [
+        { "plan": "empty", "recoveries": 0 },
+        { "plan": "empty", "recoveries": 0 },
+        { "plan": "empty", "recoveries": 0 }
+      ]
+    },
+    {
+      "name": "an unclean exit with nothing live restores the show and the mode only",
+      "input": {
+        "plan": [
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "mode": "rehearsal",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 0,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "plan": { "recover": { "arm": null, "at": 0, "mode": "rehearsal", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        },
+        {
+          "plan": { "recover": { "arm": 0, "at": 0, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        }
+      ]
+    },
+    {
+      "name": "a launch argument recovers only the same show after an unclean exit",
+      "input": {
+        "plan": [
+          {
+            "argument": "/shows/gala.concert.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": "/shows/gala.concert.json",
+            "state": {
+              "cleanExit": true,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": "/other.movie.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          { "argument": "/shows/gala.concert.json", "state": null }
+        ]
+      },
+      "expected": [
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        },
+        { "plan": { "open": "/shows/gala.concert.json" }, "recoveries": 0 },
+        { "plan": { "open": "/other.movie.json" }, "recoveries": 0 },
+        { "plan": { "open": "/shows/gala.concert.json" }, "recoveries": 0 }
+      ]
+    },
+    {
+      "name": "the core takes the show as spelled: another spelling of the same path is another show, NFD is the same",
+      "input": {
+        "plan": [
+          {
+            "argument": "/shows/./gala.concert.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": "/shows/x/../gala.concert.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": "shows/gala.concert.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": "//shows/gala.concert.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": "/shows/va\u0301gott.concert.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/vágott.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [
+        { "plan": { "open": "/shows/./gala.concert.json" }, "recoveries": 0 },
+        { "plan": { "open": "/shows/x/../gala.concert.json" }, "recoveries": 0 },
+        { "plan": { "open": "shows/gala.concert.json" }, "recoveries": 0 },
+        { "plan": { "open": "//shows/gala.concert.json" }, "recoveries": 0 },
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/va\u0301gott.concert.json" } },
+          "recoveries": 1
+        }
+      ]
+    },
+    {
+      "name": "a second crash in a recovered launch skips the next recovery",
+      "input": {
+        "plan": [
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 1,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 2,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": "/shows/gala.concert.json",
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 2,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": true,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 2,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 2
+        },
+        { "plan": { "skipRecovery": { "mode": "concert", "show": "/shows/gala.concert.json" } }, "recoveries": 2 },
+        { "plan": { "skipRecovery": { "mode": "concert", "show": "/shows/gala.concert.json" } }, "recoveries": 2 },
+        { "plan": { "open": "/shows/gala.concert.json" }, "recoveries": 0 }
+      ]
+    },
+    {
+      "name": "a broken state file means nothing to recover",
+      "input": {
+        "plan": [
+          { "argument": null, "state": "{ \"showPath\": " },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "party",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "black": {}, "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12 20:00:00",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": "3",
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [
+        { "plan": "empty", "recoveries": 0 },
+        { "plan": "empty", "recoveries": 0 },
+        { "plan": "empty", "recoveries": 0 },
+        { "plan": "empty", "recoveries": 0 },
+        { "plan": "empty", "recoveries": 0 },
+        { "plan": "empty", "recoveries": 0 }
+      ]
+    },
+    {
+      "name": "a saved date reads with an offset, with or without its colon, and with a lowercase z",
+      "input": {
+        "plan": [
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T21:00:00+01:00",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T21:00:00+0100",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "logo": { "_0": 2 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-13-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        },
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        },
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        },
+        { "plan": "empty", "recoveries": 0 }
+      ]
+    },
+    {
+      "name": "a cover keeps unknown keys out and a null field is absent",
+      "input": {
+        "plan": [
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": { "black": { "extra": 1 } },
+              "liveIndex": 3,
+              "livePosition": 134,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          },
+          {
+            "argument": null,
+            "state": { "cleanExit": false, "mode": "concert", "recoveries": 0, "savedAt": "2026-11-12T20:00:00Z" }
+          },
+          {
+            "argument": null,
+            "state": {
+              "cleanExit": false,
+              "cover": null,
+              "liveIndex": 3,
+              "livePosition": null,
+              "mode": "concert",
+              "recoveries": 0,
+              "savedAt": "2026-11-12T20:00:00Z",
+              "showPath": "/shows/gala.concert.json"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "plan": { "recover": { "arm": 3, "at": 134, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        },
+        { "plan": "empty", "recoveries": 0 },
+        {
+          "plan": { "recover": { "arm": 3, "at": 0, "mode": "concert", "show": "/shows/gala.concert.json" } },
+          "recoveries": 1
+        }
+      ]
+    },
+    {
+      "name": "the state survives a round trip through the file",
+      "input": {
+        "save": {
+          "cleanExit": false,
+          "cover": { "logo": { "_0": 2 } },
+          "liveIndex": 3,
+          "livePosition": 134,
+          "mode": "concert",
+          "recoveries": 1,
+          "savedAt": "2026-11-12T20:00:00Z",
+          "showPath": "/shows/gala.concert.json"
+        }
+      },
+      "expected": {
+        "loaded": {
+          "cleanExit": false,
+          "cover": { "logo": 2 },
+          "liveIndex": 3,
+          "livePosition": 134,
+          "mode": "concert",
+          "recoveries": 1,
+          "savedAt": 1794513600,
+          "showPath": "/shows/gala.concert.json"
+        },
+        "same": true,
+        "saved": [
+          "{",
+          "  \"cleanExit\" : false,",
+          "  \"cover\" : {",
+          "    \"logo\" : {",
+          "      \"_0\" : 2",
+          "    }",
+          "  },",
+          "  \"liveIndex\" : 3,",
+          "  \"livePosition\" : 134,",
+          "  \"mode\" : \"concert\",",
+          "  \"recoveries\" : 1,",
+          "  \"savedAt\" : \"2026-11-12T20:00:00Z\",",
+          "  \"showPath\" : \"/shows/gala.concert.json\"",
+          "}",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "a clean state with nothing live saves only what it has",
+      "input": {
+        "save": {
+          "cleanExit": true,
+          "mode": "rehearsal",
+          "recoveries": 0,
+          "savedAt": "2026-11-12T20:00:00Z",
+          "showPath": "/shows/gala.concert.json"
+        }
+      },
+      "expected": {
+        "loaded": {
+          "cleanExit": true,
+          "cover": null,
+          "liveIndex": null,
+          "livePosition": null,
+          "mode": "rehearsal",
+          "recoveries": 0,
+          "savedAt": 1794513600,
+          "showPath": "/shows/gala.concert.json"
+        },
+        "same": true,
+        "saved": [
+          "{",
+          "  \"cleanExit\" : true,",
+          "  \"mode\" : \"rehearsal\",",
+          "  \"recoveries\" : 0,",
+          "  \"savedAt\" : \"2026-11-12T20:00:00Z\",",
+          "  \"showPath\" : \"/shows/gala.concert.json\"",
+          "}",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "a black cover saves as an empty object and the date drops its fraction",
+      "input": {
+        "save": {
+          "cleanExit": false,
+          "cover": { "black": {} },
+          "liveIndex": 3,
+          "livePosition": 12.25,
+          "mode": "concert",
+          "recoveries": 0,
+          "savedAt": "2026-11-12T21:00:00.5+01:00",
+          "showPath": "/shows/gala.concert.json"
+        }
+      },
+      "expected": {
+        "loaded": {
+          "cleanExit": false,
+          "cover": "black",
+          "liveIndex": 3,
+          "livePosition": 12.25,
+          "mode": "concert",
+          "recoveries": 0,
+          "savedAt": 1794513600.5,
+          "showPath": "/shows/gala.concert.json"
+        },
+        "same": false,
+        "saved": [
+          "{",
+          "  \"cleanExit\" : false,",
+          "  \"cover\" : {",
+          "    \"black\" : {",
+          "",
+          "    }",
+          "  },",
+          "  \"liveIndex\" : 3,",
+          "  \"livePosition\" : 12.25,",
+          "  \"mode\" : \"concert\",",
+          "  \"recoveries\" : 0,",
+          "  \"savedAt\" : \"2026-11-12T20:00:00Z\",",
+          "  \"showPath\" : \"/shows/gala.concert.json\"",
+          "}",
+          ""
+        ]
+      }
+    },
+    { "name": "an unreadable state saves nothing", "input": { "save": "nothing" }, "expected": { "loaded": null } }
+  ]
+}

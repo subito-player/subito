@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <map>
 #include <optional>
+#include <utility>
 #include <vector>
 
 struct ShowError
@@ -70,7 +71,6 @@ struct Cue
     }
 };
 
-// Note: folder import (movie from a folder, new concert) comes with the loader vectors (W2c).
 namespace ShowLoader {
 
 inline const QStringList playableExtensions = {"mp4", "mov", "m4v"};
@@ -88,11 +88,23 @@ LoadedConcert validate(const Concert &concert, const QString &path);
 // These throw WriteError.
 void save(const Movie &movie, const QString &path);
 void save(const Concert &concert, const QString &path);
+// The text plus a newline, atomically, through the stored spelling of an existing file.
+void write(const json::Out &value, const QString &path);
 QString text(const json::Out &value);
 template <typename T> QString text(const T &value)
 {
     return text(value.encode());
 }
+
+// Numbered clips by number, then name; a convertible one until its MP4 exists. Throws ShowError if unlistable.
+Movie movieFromFolder(const QString &folder);
+QString movieFile(const QString &folder);
+// The folder's movie file, written from its clips the first time; later imports keep the operator's edits.
+QString importFolder(const QString &folder);
+// A folder becomes its generated movie file, as "Open folder" does.
+std::pair<QString, Movie> openMovie(const QString &path);
+// "Gala", "Gala.json" and "Gala.concert.json" all name Gala.concert.json; an existing file is never overwritten.
+QString createConcert(const QString &path);
 
 std::vector<Cue> flatten(const LoadedConcert &loaded);
 std::vector<Cue> flatten(const Movie &movie, const QString &path);

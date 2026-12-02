@@ -256,6 +256,14 @@ enum VectorOutput {
         value ?? NSNull()
     }
 
+    // Every string NFC, for names a file system may hand back decomposed.
+    static func nfc(_ value: Any) -> Any {
+        if let text = value as? String { return text.precomposedStringWithCanonicalMapping }
+        if let array = value as? [Any] { return array.map(nfc) }
+        if let object = value as? [String: Any] { return object.mapValues(nfc) }
+        return value
+    }
+
     // NFC, as the show files are, so both sides compare the same form whatever their file APIs return.
     static func path(_ url: URL) -> String {
         let root = VectorInput.root

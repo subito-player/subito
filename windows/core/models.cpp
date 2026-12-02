@@ -167,6 +167,25 @@ Item Item::decode(const json::Decoder &decoder)
     return item;
 }
 
+bool Item::operator==(const Item &other) const
+{
+    if (kind != other.kind)
+        return false;
+    switch (kind) {
+    case Kind::clip:
+        return clip == other.clip;
+    case Kind::black:
+        return true;
+    case Kind::breakScreen:
+        return breakItem == other.breakItem;
+    case Kind::logo:
+        return logo == other.logo;
+    case Kind::movie:
+        break;
+    }
+    return movie == other.movie;
+}
+
 json::Out Item::encode() const
 {
     json::Out object = json::Out::object();
@@ -227,6 +246,11 @@ json::Out Movie::encode() const
     return object.set("items", encodeItems(items));
 }
 
+bool Movie::operator==(const Movie &other) const
+{
+    return format == other.format && title == other.title && colour == other.colour && items == other.items;
+}
+
 Concert Concert::trimmed() const
 {
     Concert concert = *this;
@@ -235,6 +259,12 @@ Concert Concert::trimmed() const
     while (!concert.slotOverrides.empty() && concert.slotOverrides.back().kind == SlotOverride::Kind::useDefault)
         concert.slotOverrides.pop_back();
     return concert;
+}
+
+bool Concert::operator==(const Concert &other) const
+{
+    return format == other.format && title == other.title && logos == other.logos &&
+           slotOverrides == other.slotOverrides && items == other.items;
 }
 
 Concert Concert::decode(const json::Decoder &decoder)

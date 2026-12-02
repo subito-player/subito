@@ -113,10 +113,27 @@ QString resolve(const QString &path, const QString &file)
     return base.left(root) + parts.join('/');
 }
 
+QString clean(const QString &path)
+{
+    const QString result = internal(path);
+    const qsizetype root = rootLength(result);
+    QStringList parts;
+    for (const QString &part : result.mid(root).split('/', Qt::SkipEmptyParts)) {
+        if (part == QLatin1String("..") && !parts.isEmpty() && parts.last() != QLatin1String(".."))
+            parts.removeLast();
+        else if (part == QLatin1String("..") && root == 0)
+            parts.append(part);
+        else if (part != QLatin1String(".") && part != QLatin1String(".."))
+            parts.append(part);
+    }
+    return result.left(root) + parts.join('/');
+}
+
+// A missing file is still cleaned, as Foundation's resolvingSymlinksInPath does.
 static QString canonical(const QString &path)
 {
     const QString real = QFileInfo(path).canonicalFilePath();
-    return real.isEmpty() ? path : real;
+    return real.isEmpty() ? clean(path) : real;
 }
 
 static QStringList components(const QString &path)
@@ -164,7 +181,7 @@ static QStringList entries(const QString &folder)
         .entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
 }
 
-static QString join(const QString &folder, const QString &name)
+QString join(const QString &folder, const QString &name)
 {
     return folder.isEmpty() || folder.endsWith('/') ? folder + name : folder + '/' + name;
 }

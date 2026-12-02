@@ -1,4 +1,6 @@
 #include "paths.h"
+#include "recovery.h"
+#include "showdocument.h"
 #include "showloader.h"
 #include "showstate.h"
 
@@ -8,8 +10,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <cmath>
+#include <variant>
 
-// The Windows path rules of docs/windows-plan.md, and ShowLoader reading and writing files under them.
+// The Windows path rules of docs/windows-plan.md, and the core reading and writing files under them.
 class TestPaths : public QObject
 {
     Q_OBJECT
@@ -27,7 +30,10 @@ private slots:
     void saveKeepsTheStoredSpelling();
     void loadRefusesNestingClipsInConcertsAndMissingMovies();
     void numberJsonCannotHoldFailsTheFile();
-    void savesFoundationBytes();
+    void savesTextAndRefusesNaN();
+    void recoveryKnowsTheShowInAnyCaseOrForm();
+    void aReplacedClipKeepsABackslashFolder();
+    void missingTargetsAreCleanedWithinTheirRoot();
 };
 
 static const QString nfc = QStringLiteral("Showman v\u00e1gott");
@@ -260,47 +266,20 @@ void TestPaths::numberJsonCannotHoldFailsTheFile()
     }
 }
 
-void TestPaths::savesFoundationBytes()
+void TestPaths::savesTextAndRefusesNaN()
 {
-    const QByteArray show =
-        R"({"format":1,"title":"Showman va\u0301gott","colour":"#fff","items":[{"type":"clip","file":"clips\\01_x.mp4",)"
-        R"("brief":"Line 1\nSay \"go\"\tthen\\wait\u0001 / done","planned_end_s":1e16,"tail_s":0.00001},)"
-        R"({"type":"clip","file":"02_y.mp4","planned_end_s":212.5,"tail_s":0.0001},)"
-        R"({"type":"break","minutes":0.5,"text":"Sz\u00fcnet"}]})";
-    // Swift's ShowLoader.text for the same show, plus the newline save adds.
-    const QByteArray foundation = R"({
-  "colour" : "#fff",
-  "format" : 1,
-  "items" : [
-    {
-      "brief" : "Line 1\nSay \"go\"\tthen\\wait\u0001 / done",
-      "file" : "clips\\01_x.mp4",
-      "planned_end_s" : 1e+16,
-      "tail_s" : 1e-05,
-      "type" : "clip"
-    },
-    {
-      "file" : "02_y.mp4",
-      "planned_end_s" : 212.5,
-      "tail_s" : 0.0001,
-      "type" : "clip"
-    },
-    {
-      "countdown" : false,
-      "minutes" : 0.5,
-      "text" : "Szünet",
-      "type" : "break"
-    }
-  ],
-  "title" : "Showman vágott"
-}
-)";
+    // The bytes are pinned by Tests/vectors/models.json; here the file: UTF-8, NFC, one newline, NaN refused.
     QTemporaryDir dir;
     const QString path = dir.filePath("show.movie.json");
-    ShowLoader::save(ShowLoader::decode<Movie>(show, path), path);
-    QCOMPARE(read(path), foundation);
+    Movie movie;
+    movie.title = nfd;
+    movie.items.push_back({Item::Kind::clip, Clip{"01_x.mp4", {}, {}, 212.5}});
+    ShowLoader::save(movie, path);
+    const QByteArray saved = read(path);
+    QCOMPARE(saved, (ShowLoader::text(movie) + '\n').toUtf8());
+    QVERIFY(saved.contains(nfc.toUtf8()));
     ShowLoader::save(ShowLoader::loadMovie(path), path);
-    QCOMPARE(read(path), foundation);
+    QCOMPARE(read(path), saved);
 
     Movie broken;
     broken.items.push_back({Item::Kind::clip, Clip{"01_x.mp4", {}, {}, std::nan("")}});
@@ -310,7 +289,54 @@ void TestPaths::savesFoundationBytes()
     } catch (const WriteError &error) {
         QCOMPARE(error.message, QStringLiteral("Unable to encode Double.nan directly in JSON."));
     }
-    QCOMPARE(read(path), foundation);
+    QCOMPARE(read(path), saved);
+}
+
+void TestPaths::recoveryKnowsTheShowInAnyCaseOrForm()
+{
+    RecoveryState state;
+    state.showPath = "C:/Shows/" + nfc + "/Gala.concert.json";
+    state.mode = Mode::concert;
+    state.liveIndex = 3;
+    state.livePosition = 134;
+    const QString argument = "c:\\shows\\" + nfd + "\\gala.CONCERT.json";
+    const LaunchPlan plan = Recovery::plan(state, argument);
+    QCOMPARE(int(plan.kind), int(LaunchPlan::Kind::recover));
+    QCOMPARE(plan.show, argument);
+    QCOMPARE(int(Recovery::plan(state, QStringLiteral("C:/Shows/other.concert.json")).kind),
+             int(LaunchPlan::Kind::open));
+}
+
+void TestPaths::aReplacedClipKeepsABackslashFolder()
+{
+    Movie movie;
+    movie.items.push_back({Item::Kind::clip, Clip{"clips\\01_x.mkv"}});
+    const ShowDocument document(movie, QStringLiteral("C:/shows/a.movie.json"));
+    Edit edit;
+    edit.kind = Edit::Kind::replaceClipFile;
+    edit.place = {QStringLiteral("C:/shows/a.movie.json"), 0};
+    edit.file = QStringLiteral("C:\\shows\\clips\\01_x.mp4");
+    const auto outcome = document.apply(edit, std::nullopt);
+    QVERIFY(std::holds_alternative<EditResult>(outcome));
+    const Item &item = std::get<EditResult>(outcome).document.movies().begin()->second.items.front();
+    QCOMPARE(item.clip.file, QStringLiteral("clips\\01_x.mp4"));
+    QCOMPARE(item.clip.title, std::nullopt);
+}
+
+void TestPaths::missingTargetsAreCleanedWithinTheirRoot()
+{
+    const QString file = QStringLiteral("C:/shows/gala/gala.concert.json");
+    QCOMPARE(ShowLoader::relativePath("C:/shows/gala/x/../clips/./01.mp4", file), QStringLiteral("clips/01.mp4"));
+    QCOMPARE(ShowLoader::relativePath("C:\\shows\\gala\\..\\other\\\\01.mp4", file),
+             QStringLiteral("C:/shows/other/01.mp4"));
+    QCOMPARE(ShowLoader::relativePath("C:/../../01.mp4", file), QStringLiteral("C:/01.mp4"));
+    // As text, so the test never waits on the network.
+    QCOMPARE(paths::clean("//nas/show/a/../../../01.mp4"), QStringLiteral("//nas/show/01.mp4"));
+    QCOMPARE(paths::clean("\\\\nas\\show\\.\\clips//01.mp4"), QStringLiteral("//nas/show/clips/01.mp4"));
+    QCOMPARE(paths::clean("//nas/show"), QStringLiteral("//nas/show"));
+    // "C:x" is no drive root but a name, as on the Mac, so it stays inside the show folder.
+    QCOMPARE(ShowLoader::resolve("C:x.mp4", file), QStringLiteral("C:/shows/gala/C:x.mp4"));
+    QCOMPARE(ShowLoader::relativePath("C:/shows/gala/C:x.mp4", file), QStringLiteral("C:x.mp4"));
 }
 
 QTEST_GUILESS_MAIN(TestPaths)

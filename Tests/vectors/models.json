@@ -522,6 +522,129 @@
       "name": "a missing title is named",
       "input": { "kind": "movie", "show": { "format": 1 } },
       "expected": { "error": "show.movie.json is not valid: missing \"title\"" }
+    },
+    {
+      "name": "the writer escapes and spells numbers as Foundation does",
+      "input": {
+        "kind": "movie",
+        "show": {
+          "format": 1,
+          "colour": "#fff",
+          "items": [
+            {
+              "type": "clip",
+              "brief": "Line 1\nSay \"go\"\tthen\\wait\u0001 / done",
+              "file": "clips/01_x.mp4",
+              "planned_end_s": 1e+16,
+              "tail_s": 1e-05
+            },
+            { "type": "clip", "file": "02_y.mp4", "planned_end_s": 212.5, "tail_s": 0.0001 },
+            { "type": "break", "minutes": 0.5, "text": "Szünet" }
+          ],
+          "title": "Showman va\u0301gott"
+        }
+      },
+      "expected": {
+        "decoded": {
+          "colour": "#fff",
+          "items": [
+            {
+              "clip": {
+                "brief": "Line 1\nSay \"go\"\tthen\\wait\u0001 / done",
+                "colour": null,
+                "file": "clips/01_x.mp4",
+                "number": 1,
+                "plannedEnd": 1e+16,
+                "tail": 1e-05,
+                "title": "X"
+              }
+            },
+            {
+              "clip": {
+                "brief": null,
+                "colour": null,
+                "file": "02_y.mp4",
+                "number": 2,
+                "plannedEnd": 212.5,
+                "tail": 0.0001,
+                "title": "Y"
+              }
+            },
+            { "break": { "countdown": false, "minutes": 0.5, "text": "Szünet" } }
+          ],
+          "title": "Showman va\u0301gott"
+        },
+        "saved": [
+          "{",
+          "  \"colour\" : \"#fff\",",
+          "  \"format\" : 1,",
+          "  \"items\" : [",
+          "    {",
+          "      \"brief\" : \"Line 1\\nSay \\\"go\\\"\\tthen\\\\wait\\u0001 / done\",",
+          "      \"file\" : \"clips/01_x.mp4\",",
+          "      \"planned_end_s\" : 1e+16,",
+          "      \"tail_s\" : 1e-05,",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"file\" : \"02_y.mp4\",",
+          "      \"planned_end_s\" : 212.5,",
+          "      \"tail_s\" : 0.0001,",
+          "      \"type\" : \"clip\"",
+          "    },",
+          "    {",
+          "      \"countdown\" : false,",
+          "      \"minutes\" : 0.5,",
+          "      \"text\" : \"Szünet\",",
+          "      \"type\" : \"break\"",
+          "    }",
+          "  ],",
+          "  \"title\" : \"Showman vágott\"",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "a string where a number belongs is named",
+      "input": {
+        "kind": "movie",
+        "show": {
+          "format": 1,
+          "items": [{ "type": "clip", "file": "01_x.mp4", "planned_end_s": "3:25" }],
+          "title": "T"
+        }
+      },
+      "expected": {
+        "error": "show.movie.json is not valid: Expected to decode Double but found a string instead. at .items[0].planned_end_s"
+      }
+    },
+    {
+      "name": "a null title is named",
+      "input": { "kind": "concert", "show": { "format": 1, "title": null } },
+      "expected": {
+        "error": "show.concert.json is not valid: Cannot get value of type String -- found null value instead at .title"
+      }
+    },
+    {
+      "name": "items that are no list are named",
+      "input": { "kind": "movie", "show": { "format": 1, "items": {}, "title": "T" } },
+      "expected": {
+        "error": "show.movie.json is not valid: Expected to decode Array<Any> but found a dictionary instead. at .items"
+      }
+    },
+    {
+      "name": "a logo that is neither a path nor an object is named",
+      "input": { "kind": "concert", "show": { "format": 1, "logos": [7], "title": "T" } },
+      "expected": {
+        "error": "show.concert.json is not valid: Expected to decode Dictionary<String, Any> but found number instead. at .logos[0]"
+      }
+    },
+    {
+      "name": "a format that is no number is named",
+      "input": { "kind": "movie", "show": { "format": "1", "title": "T" } },
+      "expected": {
+        "error": "show.movie.json is not valid: Expected to decode Int but found a string instead. at .format"
+      }
     }
   ]
 }

@@ -1,15 +1,32 @@
+#include "clock.h"
+#include "displayroles.h"
+#include "dropkind.h"
 #include "keymap.h"
+#include "launcharguments.h"
+#include "outputpresentation.h"
 #include "paths.h"
+#include "recovery.h"
+#include "screengeometry.h"
+#include "showdocument.h"
 #include "showloader.h"
 #include "showstate.h"
+#include "slots.h"
+#include "stress.h"
+#include "texttail.h"
 
+#include <QDir>
+#include <QDirIterator>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
+#include <set>
+#include <variant>
 
 // Replays Tests/vectors against the C++ core, as Tests/CueCoreTests/VectorTests.swift does against CueCore.
 class TestVectors : public QObject
@@ -583,6 +600,883 @@ static QJsonValue models(const QJsonObject &input)
     throw InputError{"kind \"" + kind + "\": not movie or concert"};
 }
 
+// --- Files under a case's $ROOT (VectorDisk): "$ROOT/..." maps to a fresh folder, anything else stays as written ---
+
+static QString flat(const QJsonValue &value);
+
+struct Disk
+{
+    QString root;
+
+    QString path(const QJsonValue &value, const QString &what) const
+    {
+        const QString text = in::string(value, what);
+        return text.startsWith(QLatin1String("$ROOT/")) ? root + text.mid(5) : text;
+    }
+
+    // "$ROOT/a.movie.json#2".
+    Place place(const QJsonValue &value) const
+    {
+        const QString text = in::string(value, "place");
+        const qsizetype hash = text.lastIndexOf('#');
+        bool ok = false;
+        const int index = hash < 0 ? 0 : text.mid(hash + 1).toInt(&ok);
+        if (!ok)
+            throw InputError{"place \"" + text + "\": no #index"};
+        return Place{path(text.left(hash), "place"), index};
+    }
+
+    // "default", "empty" or { "name", "file" }.
+    SlotOverride slotOverride(const QJsonValue &value) const
+    {
+        if (value == QJsonValue("default"))
+            return {};
+        if (value == QJsonValue("empty"))
+            return {SlotOverride::Kind::empty};
+        const QJsonObject fields = in::object(value, "slot");
+        return SlotOverride::own({in::string(fields["name"], "name"), path(fields["file"], "file")});
+    }
+
+    QString out(const QString &path) const
+    {
+        const QString normal = path.normalized(QString::NormalizationForm_C);
+        const QString base = root.normalized(QString::NormalizationForm_C);
+        return normal.startsWith(base + '/') ? "$ROOT" + normal.mid(base.size()) : normal;
+    }
+
+    QString out(const Place &place) const { return out(place.file) + '#' + QString::number(place.index); }
+
+    QJsonValue outOverride(const SlotOverride &slot) const
+    {
+        switch (slot.kind) {
+        case SlotOverride::Kind::useDefault:
+            return "default";
+        case SlotOverride::Kind::empty:
+            return "empty";
+        case SlotOverride::Kind::own:
+            break;
+        }
+        return QJsonObject{{"name", slot.entry.name}, {"file", out(slot.entry.file)}};
+    }
+
+    QJsonValue cue(const Cue &cue) const
+    {
+        QJsonObject fields;
+        switch (cue.kind) {
+        case Cue::Kind::clip:
+            fields = {{"type", "clip"},
+                      {"file", out(cue.url)},
+                      {"title", cue.clip.resolvedTitle().normalized(QString::NormalizationForm_C)}};
+            break;
+        case Cue::Kind::black:
+            fields = {{"type", "black"}};
+            break;
+        case Cue::Kind::breakScreen:
+            fields = out::breakItem(cue.item);
+            fields["type"] = "break";
+            break;
+        case Cue::Kind::logo:
+            fields = {{"type", "logo"}, {"logo", cue.logo}};
+            break;
+        }
+        if (cue.movieIndex)
+            fields["movie"] = *cue.movieIndex;
+        return fields;
+    }
+
+    // A ShowError as the app shows it; a missing file by its path, which differs per platform.
+    QJsonValue error(const ShowError &error) const
+    {
+        if (error.kind == ShowError::Kind::fileMissing)
+            return QJsonObject{{"missing", out(error.file)}};
+        return error.description();
+    }
+
+    // Relative path to content: an object or array is written as JSON, a string as text, a path ending in / a folder.
+    void create(const QJsonValue &value) const
+    {
+        if (!in::present(value))
+            return;
+        const QJsonObject files = in::object(value, "files");
+        for (auto entry = files.begin(); entry != files.end(); ++entry) {
+            const QString file = root + '/' + entry.key();
+            if (entry.key().endsWith('/')) {
+                if (!QDir().mkpath(file))
+                    throw InputError{"cannot create " + file};
+            } else {
+                write(entry.value(), file);
+            }
+        }
+    }
+
+    void write(const QJsonValue &content, const QString &file) const
+    {
+        const QByteArray data = content.isString() ? content.toString().toUtf8() : flat(content).toUtf8();
+        QFile handle(file);
+        if (!QDir().mkpath(paths::folder(file)) || !handle.open(QIODevice::WriteOnly) ||
+            handle.write(data) != data.size())
+            throw InputError{"cannot write " + file};
+    }
+
+    QJsonArray lines(const QString &file) const
+    {
+        QFile handle(file);
+        if (!handle.open(QIODevice::ReadOnly))
+            throw InputError{"cannot read " + file};
+        return QJsonArray::fromStringList(QString::fromUtf8(handle.readAll()).split('\n'));
+    }
+
+    // Every file and folder under $ROOT, folders with a trailing /, NFC, in code point order.
+    QJsonArray tree() const
+    {
+        QStringList entries;
+        QDirIterator walker(root, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot,
+                            QDirIterator::Subdirectories);
+        while (walker.hasNext()) {
+            const QString file = walker.next();
+            entries.append(file.mid(root.size() + 1).normalized(QString::NormalizationForm_C) +
+                           (walker.fileInfo().isDir() ? "/" : ""));
+        }
+        std::sort(entries.begin(), entries.end(),
+                  [](const QString &a, const QString &b) { return a.toUcs4() < b.toUcs4(); });
+        return QJsonArray::fromStringList(entries);
+    }
+};
+
+// A fresh folder as $ROOT, symlinks resolved, so paths the core resolves map back to it.
+template <typename F> static QJsonValue onDisk(F body)
+{
+    QTemporaryDir dir;
+    if (!dir.isValid())
+        throw InputError{"no temporary folder: " + dir.errorString()};
+    return body(Disk{QFileInfo(dir.path()).canonicalFilePath()});
+}
+
+static bool flag(const QJsonObject &fields, const QString &key)
+{
+    const auto value = in::present(fields[key]);
+    return value && in::boolean(*value, key);
+}
+
+static QJsonValue nfc(const QJsonValue &value)
+{
+    if (value.isString())
+        return value.toString().normalized(QString::NormalizationForm_C);
+    if (value.isArray()) {
+        QJsonArray result;
+        for (const QJsonValue &entry : value.toArray())
+            result.append(nfc(entry));
+        return result;
+    }
+    if (value.isObject()) {
+        QJsonObject result = value.toObject();
+        for (auto entry = result.begin(); entry != result.end(); ++entry)
+            entry.value() = nfc(entry.value());
+        return result;
+    }
+    return value;
+}
+
+template <typename T> static T decodeJSON(const QJsonValue &value, const QString &what)
+{
+    try {
+        return T::decode(json::Decoder(QJsonValue(in::object(value, what)), {}));
+    } catch (const json::DecodingError &error) {
+        throw InputError{what + ": " + error.description()};
+    }
+}
+
+// --- document ---
+
+static Edit edit(const QJsonValue &value, const Disk &disk)
+{
+    const auto [tag, payload] = in::tagged(value, "edit");
+    Edit edit;
+    if (tag == QLatin1String("delete")) {
+        edit.kind = Edit::Kind::remove;
+        edit.place = disk.place(payload);
+        return edit;
+    }
+    if (tag == QLatin1String("renameConcert")) {
+        edit.kind = Edit::Kind::renameConcert;
+        edit.text = in::string(payload, tag);
+        return edit;
+    }
+    const QJsonObject fields = in::object(payload, tag);
+    if (fields.contains("at") && tag != QLatin1String("insertMovie"))
+        edit.place = disk.place(fields["at"]);
+    const auto text = [&](const char *key) { return in::string(fields[key], key); };
+    if (tag == QLatin1String("insert")) {
+        edit.kind = Edit::Kind::insert;
+        edit.item = decodeJSON<Item>(fields["item"], "item");
+    } else if (tag == QLatin1String("insertClips")) {
+        edit.kind = Edit::Kind::insertClips;
+        for (const QJsonValue &file : in::array(fields["files"], "files"))
+            edit.files.append(disk.path(file, "file"));
+    } else if (tag == QLatin1String("insertMovie")) {
+        edit.kind = Edit::Kind::insertMovie;
+        edit.movie = decodeJSON<Movie>(fields["movie"], "movie");
+        edit.file = disk.path(fields["file"], "file");
+        edit.number = int(in::integer(fields["at"], "at"));
+    } else if (tag == QLatin1String("move")) {
+        edit.kind = Edit::Kind::move;
+        edit.place = disk.place(fields["from"]);
+        edit.number = int(in::integer(fields["to"], "to"));
+    } else if (tag == QLatin1String("renameMovie")) {
+        edit.kind = Edit::Kind::renameMovie;
+        edit.file = disk.path(fields["file"], "file");
+        edit.text = text("title");
+    } else if (tag == QLatin1String("renameClip")) {
+        edit.kind = Edit::Kind::renameClip;
+        edit.text = text("title");
+    } else if (tag == QLatin1String("setBrief")) {
+        edit.kind = Edit::Kind::setBrief;
+        edit.text = text("text");
+    } else if (tag == QLatin1String("setBreakText")) {
+        edit.kind = Edit::Kind::setBreakText;
+        edit.text = text("text");
+    } else if (tag == QLatin1String("setClipTimes")) {
+        edit.kind = Edit::Kind::setClipTimes;
+        if (const auto value = in::present(fields["plannedEnd"]))
+            edit.plannedEndS = in::number(*value, "plannedEnd");
+        if (const auto value = in::present(fields["tail"]))
+            edit.tailS = in::number(*value, "tail");
+    } else if (tag == QLatin1String("setBreak")) {
+        edit.kind = Edit::Kind::setBreak;
+        edit.minutes = in::number(fields["minutes"], "minutes");
+        edit.countdown = in::boolean(fields["countdown"], "countdown");
+    } else if (tag == QLatin1String("setLogo")) {
+        edit.kind = Edit::Kind::setLogo;
+        edit.number = int(in::integer(fields["logo"], "logo"));
+    } else if (tag == QLatin1String("replaceClipFile")) {
+        edit.kind = Edit::Kind::replaceClipFile;
+        edit.file = disk.path(fields["file"], "file");
+    } else if (tag == QLatin1String("setPicture")) {
+        edit.kind = Edit::Kind::setPicture;
+        edit.number = int(in::integer(fields["picture"], "picture"));
+        edit.change = disk.slotOverride(fields["to"]);
+    } else {
+        throw InputError{"edit \"" + tag + "\" unknown"};
+    }
+    return edit;
+}
+
+static QString refusalName(EditRefusal refusal)
+{
+    switch (refusal) {
+    case EditRefusal::liveItemLocked:
+        return QStringLiteral("liveItemLocked");
+    case EditRefusal::movieInMovie:
+        return QStringLiteral("movieInMovie");
+    case EditRefusal::clipInConcert:
+        return QStringLiteral("clipInConcert");
+    case EditRefusal::noSuchItem:
+        break;
+    }
+    return QStringLiteral("noSuchItem");
+}
+
+static QJsonValue snapshot(const ShowDocument &document, const Disk &disk)
+{
+    QJsonArray logos;
+    for (const auto &logo : document.logos()) {
+        if (logo)
+            logos.append(QJsonObject{{logo->kind == LogoFile::Kind::loop ? "loop" : "image", disk.out(logo->url)}});
+        else
+            logos.append(QJsonValue());
+    }
+    QJsonArray cues;
+    for (const Cue &cue : document.cues())
+        cues.append(disk.cue(cue));
+    QJsonArray rows;
+    for (const Row &row : document.rows()) {
+        QJsonObject fields;
+        if (row.kind == Row::Kind::movie)
+            fields = {{"header", row.number}, {"title", row.title.normalized(QString::NormalizationForm_C)}};
+        else
+            fields = {{"cue", row.number}};
+        if (row.place)
+            fields["place"] = disk.out(*row.place);
+        if (row.movie)
+            fields["movie"] = disk.out(*row.movie);
+        rows.append(fields);
+    }
+    return QJsonObject{{"url", disk.out(document.url())},
+                       {"title", document.title().normalized(QString::NormalizationForm_C)},
+                       {"logos", logos},
+                       {"cues", cues},
+                       {"rows", rows}};
+}
+
+static ShowDocument open(const QString &path, bool readOnly)
+{
+    return readOnly ? ShowDocument::loadReadOnly(path) : ShowDocument::load(path);
+}
+
+static QJsonValue document(const QJsonObject &input, const Disk &disk)
+{
+    disk.create(input["files"]);
+    const QString path = disk.path(input["open"], "open");
+    const bool readOnly = flag(input, "readOnly");
+    const bool autosave = flag(input, "autosave");
+    std::optional<ShowDocument> document;
+    try {
+        document = open(path, readOnly);
+    } catch (const ShowError &error) {
+        return QJsonObject{{"error", disk.error(error)}, {"tree", disk.tree()}};
+    }
+    QJsonArray steps;
+    for (const QJsonValue &entry : in::array(input.contains("steps") ? input["steps"] : QJsonArray(), "steps")) {
+        const QJsonObject step = in::object(entry, "step");
+        std::optional<int> live;
+        if (const auto value = in::present(step["live"]))
+            live = int(in::integer(*value, "live"));
+        if (step.contains("edit")) {
+            const EditOutcome outcome = document->apply(edit(step["edit"], disk), live);
+            if (const auto *refusal = std::get_if<EditRefusal>(&outcome)) {
+                steps.append(QJsonObject{{"refused", refusalName(*refusal)}});
+                continue;
+            }
+            const EditResult &result = std::get<EditResult>(outcome);
+            document = result.document;
+            QJsonArray indexMap;
+            for (const auto &index : result.indexMap)
+                indexMap.append(out::orNull(index));
+            QJsonArray changed;
+            for (const QString &file : result.changed)
+                changed.append(disk.out(file));
+            QJsonObject fields{{"indexMap", indexMap},
+                               {"changed", changed},
+                               {"touched", result.touched ? QJsonValue(disk.out(*result.touched)) : QJsonValue()}};
+            if (autosave) {
+                QJsonObject saved;
+                for (const QString &file : result.changed) {
+                    try {
+                        document->save(file);
+                    } catch (const WriteError &error) {
+                        throw InputError{error.message};
+                    }
+                    saved[disk.out(file)] = disk.lines(file);
+                }
+                fields["saved"] = saved;
+            }
+            steps.append(fields);
+        } else if (step.contains("isLocked")) {
+            steps.append(document->isLocked(disk.place(step["isLocked"]), live));
+        } else if (step.contains("insertionPlace")) {
+            static const QHash<QString, Addition> additions = {
+                {"clip", Addition::clip}, {"item", Addition::item}, {"movie", Addition::movie}};
+            const QString name = in::string(step["insertionPlace"], "insertionPlace");
+            if (!additions.contains(name))
+                throw InputError{"insertionPlace: not clip, item or movie"};
+            std::optional<Place> selected;
+            if (const auto value = in::present(step["selected"]))
+                selected = disk.place(*value);
+            const auto place = document->insertionPlace(additions.value(name), selected);
+            steps.append(place ? QJsonValue(disk.out(*place)) : QJsonValue());
+        } else if (step.contains("dropPlace")) {
+            const qint64 index = in::integer(step["onto"], "onto");
+            if (index < 0 || size_t(index) >= document->rows().size())
+                throw InputError{"onto: no row"};
+            const auto target = document->dropPlace(disk.place(step["dropPlace"]), document->rows()[index]);
+            steps.append(target ? QJsonValue(disk.out(*target)) : QJsonValue());
+        } else if (step.contains("save")) {
+            try {
+                document->save(disk.path(step["save"], "save"));
+                steps.append("saved");
+            } catch (const ShowError &error) {
+                steps.append(QJsonObject{{"error", disk.error(error)}});
+            }
+        } else if (step.contains("sameAs")) {
+            steps.append(open(disk.path(step["sameAs"], "sameAs"), flag(step, "readOnly")) == *document);
+        } else {
+            throw InputError{"step: no edit, isLocked, insertionPlace, dropPlace, save or sameAs"};
+        }
+    }
+    return QJsonObject{{"steps", steps}, {"final", snapshot(*document, disk)}, {"tree", disk.tree()}};
+}
+
+// --- loader ---
+
+static QJsonValue loader(const QJsonObject &input, const Disk &disk)
+{
+    disk.create(input["files"]);
+    QJsonArray steps;
+    for (const QJsonValue &entry : in::array(input["steps"], "steps")) {
+        const auto [tag, payload] = in::tagged(entry, "step");
+        if (tag == QLatin1String("write")) {
+            disk.create(payload);
+            steps.append("written");
+            continue;
+        }
+        if (tag == QLatin1String("relativePath")) {
+            const QJsonObject fields = in::object(payload, tag);
+            steps.append(
+                disk.out(ShowLoader::relativePath(disk.path(fields["to"], "to"), disk.path(fields["from"], "from"))));
+            continue;
+        }
+        const QString path = disk.path(payload, tag);
+        try {
+            if (tag == QLatin1String("movieFromFolder")) {
+                steps.append(QJsonObject{{"movie", nfc(out::movie(ShowLoader::movieFromFolder(path)))}});
+            } else if (tag == QLatin1String("movieFile")) {
+                steps.append(QJsonObject{{"url", disk.out(ShowLoader::movieFile(path))}});
+            } else if (tag == QLatin1String("importFolder")) {
+                steps.append(QJsonObject{{"url", disk.out(ShowLoader::importFolder(path))}});
+            } else if (tag == QLatin1String("openMovie")) {
+                const auto [file, movie] = ShowLoader::openMovie(path);
+                steps.append(QJsonObject{{"url", disk.out(file)}, {"movie", nfc(out::movie(movie))}});
+            } else if (tag == QLatin1String("createConcert")) {
+                steps.append(QJsonObject{{"url", disk.out(ShowLoader::createConcert(path))}});
+            } else if (tag == QLatin1String("loadMovie")) {
+                steps.append(QJsonObject{{"movie", nfc(out::movie(ShowLoader::loadMovie(path)))}});
+            } else if (tag == QLatin1String("loadConcert")) {
+                QJsonArray cues;
+                for (const Cue &cue : ShowLoader::flatten(ShowLoader::loadConcert(path)))
+                    cues.append(disk.cue(cue));
+                steps.append(QJsonObject{{"cues", cues}});
+            } else if (tag == QLatin1String("read")) {
+                steps.append(disk.lines(path));
+            } else {
+                throw InputError{"step \"" + tag + "\" unknown"};
+            }
+        } catch (const ShowError &error) {
+            steps.append(QJsonObject{{"error", disk.error(error)}});
+        } catch (const WriteError &error) {
+            throw InputError{error.message};
+        }
+    }
+    return QJsonObject{{"steps", steps}, {"tree", disk.tree()}};
+}
+
+// --- slots ---
+
+struct PictureInputs
+{
+    SlotSet defaults;
+    std::optional<Concert> concert;
+    std::optional<QString> file;
+};
+
+static PictureInputs pictureInputs(const QJsonValue &value)
+{
+    const QJsonObject fields = in::object(value, "pictures");
+    PictureInputs inputs;
+    if (const auto defaults = in::present(fields["defaults"]))
+        inputs.defaults = decodeJSON<SlotSet>(*defaults, "defaults");
+    if (const auto concert = in::present(fields["concert"]))
+        inputs.concert = decodeJSON<Concert>(*concert, "concert");
+    if (const auto file = in::present(fields["concertFile"]))
+        inputs.file = in::url(*file);
+    return inputs;
+}
+
+static PictureChange change(const QJsonValue &value)
+{
+    const auto [tag, payload] = in::tagged(value, "change");
+    if (tag == QLatin1String("empty"))
+        return {};
+    if (tag == QLatin1String("name"))
+        return {PictureChange::Kind::name, in::string(payload, "name")};
+    if (tag == QLatin1String("file"))
+        return {PictureChange::Kind::file, in::string(payload, "file")};
+    throw InputError{"change \"" + tag + "\" unknown"};
+}
+
+static PictureScope scope(const QJsonValue &value)
+{
+    if (value == QJsonValue("thisConcert"))
+        return PictureScope::thisConcert;
+    if (value == QJsonValue("everyConcert"))
+        return PictureScope::everyConcert;
+    throw InputError{"scope: not thisConcert or everyConcert"};
+}
+
+static QJsonValue picture(const std::optional<Picture> &picture)
+{
+    if (!picture)
+        return QJsonValue();
+    return QJsonObject{{"name", picture->name},
+                       {picture->file.kind == LogoFile::Kind::loop ? "loop" : "image", out::path(picture->file.url)},
+                       {"source", picture->source == PictureSource::concert ? "concert" : "defaultSet"}};
+}
+
+static QString masked(QString path)
+{
+    static const QRegularExpression time(QStringLiteral("broken-[0-9]{8}-[0-9]{6}"));
+    return path.replace(time, QStringLiteral("broken-<time>"));
+}
+
+static QJsonValue slotSet(const SlotSet &set)
+{
+    QJsonArray logos;
+    for (const auto &logo : set.logos)
+        logos.append(logo ? out::logo(*logo) : QJsonValue());
+    QJsonArray entries;
+    for (const auto &entry : set.slotEntries)
+        entries.append(entry ? QJsonValue(QJsonObject{{"name", entry->name}, {"file", entry->file}}) : QJsonValue());
+    return QJsonObject{{"format", set.format}, {"logos", logos}, {"slots", entries}};
+}
+
+// The default set's file: load, change, save over a broken file; set-aside names have their time masked.
+static QJsonValue slotsFile(const QJsonObject &input, const Disk &disk)
+{
+    const QString file = disk.root + '/' + SlotSet::fileName;
+    if (const auto content = in::present(input["content"]))
+        disk.write(*content, file);
+    SlotSet set;
+    QJsonArray steps;
+    for (const QJsonValue &entry : in::array(input["steps"], "steps")) {
+        const auto [tag, payload] = in::tagged(entry, "step");
+        if (tag == QLatin1String("load")) {
+            const auto [loaded, error] = SlotSet::load(file);
+            set = loaded;
+            steps.append(QJsonObject{{"set", slotSet(set)}, {"error", error ? disk.error(*error) : QJsonValue()}});
+        } else if (tag == QLatin1String("setPicture")) {
+            const QJsonObject fields = in::object(payload, tag);
+            set.setPicture(int(in::integer(fields["picture"], "picture")), disk.slotOverride(fields["to"]));
+            steps.append(slotSet(set));
+        } else if (tag == QLatin1String("save")) {
+            const QJsonObject fields = in::object(payload, tag);
+            const auto now = QDateTime::fromMSecsSinceEpoch(qint64(in::number(fields["now"], "now") * 1000));
+            std::optional<QString> aside;
+            try {
+                aside = set.save(file, in::boolean(fields["overBroken"], "overBroken"), now);
+            } catch (const WriteError &error) {
+                throw InputError{error.message};
+            }
+            steps.append(QJsonObject{{"aside", aside ? QJsonValue(masked(disk.out(*aside))) : QJsonValue()},
+                                     {"asideText", aside ? QJsonValue(disk.lines(*aside)) : QJsonValue()},
+                                     {"saved", disk.lines(file)}});
+        } else if (tag == QLatin1String("write")) {
+            disk.write(payload, file);
+            steps.append("written");
+        } else {
+            throw InputError{"step \"" + tag + "\" unknown"};
+        }
+    }
+    QJsonArray tree;
+    for (const QJsonValue &name : disk.tree())
+        tree.append(masked(name.toString()));
+    return QJsonObject{{"steps", steps}, {"tree", tree}};
+}
+
+// `slots` is a Qt keyword.
+static QJsonValue pictureSlots(const QJsonObject &input)
+{
+    if (input.contains("refusesCover")) {
+        QJsonArray result;
+        for (const QJsonValue &entry : in::array(input["refusesCover"], "refusesCover")) {
+            const QJsonObject row = in::object(entry, "refusesCover row");
+            std::set<qint64> showable;
+            for (const QJsonValue &number : in::array(row["showable"], "showable"))
+                showable.insert(in::integer(number, "showable"));
+            result.append(ShowState::refusesCover(in::command(row["command"]), in::cover(row["cover"]), showable));
+        }
+        return result;
+    }
+    if (input.contains("merge")) {
+        const PictureInputs inputs = pictureInputs(input["merge"]);
+        QJsonArray result;
+        for (const auto &entry : Pictures::merge(inputs.defaults, inputs.concert, inputs.file))
+            result.append(picture(entry));
+        return result;
+    }
+    if (input.contains("write")) {
+        const PictureInputs inputs = pictureInputs(input["write"]);
+        const auto pictures = Pictures::merge(inputs.defaults, inputs.concert, inputs.file);
+        const Disk disk{root};
+        QJsonArray result;
+        for (const QJsonValue &entry : in::array(in::object(input["write"], "write")["rows"], "rows")) {
+            const QJsonObject row = in::object(entry, "write row");
+            const qint64 number = in::integer(row["picture"], "picture");
+            if (number < 1 || size_t(number) > pictures.size())
+                throw InputError{"no picture"};
+            const auto write = Pictures::write(change(row["change"]), int(number), pictures[number - 1], inputs.concert,
+                                               scope(row["scope"]));
+            const auto side = [&](const std::optional<SlotOverride> &slot) {
+                return slot ? disk.outOverride(*slot) : QJsonValue();
+            };
+            result.append(write ? QJsonValue(QJsonObject{{"defaultSet", side(write->defaultSet)},
+                                                         {"concert", side(write->concert)}})
+                                : QJsonValue());
+        }
+        return result;
+    }
+    if (input.contains("inspector")) {
+        const PictureInputs inputs = pictureInputs(input["inspector"]);
+        const auto pictures = Pictures::merge(inputs.defaults, inputs.concert, inputs.file);
+        QJsonArray result;
+        for (int number = 1; number <= pictureCount; ++number) {
+            const auto canEmpty = [&](PictureScope scope) {
+                return Pictures::canEmpty(number, pictures[number - 1], inputs.defaults, inputs.concert, scope);
+            };
+            result.append(QJsonObject{{"concertOverrides", Pictures::concertOverrides(number, inputs.concert)},
+                                      {"canEmpty", QJsonObject{{"thisConcert", canEmpty(PictureScope::thisConcert)},
+                                                               {"everyConcert", canEmpty(PictureScope::everyConcert)}}},
+                                      {"slotName", Pictures::slotName(pictures[number - 1], number)}});
+        }
+        return result;
+    }
+    if (input.contains("file"))
+        return onDisk([&](const Disk &disk) { return slotsFile(in::object(input["file"], "file"), disk); });
+    throw InputError{"slots: no refusesCover, merge, write, inspector or file"};
+}
+
+// --- recovery ---
+
+static QJsonValue launchPlan(const LaunchPlan &plan)
+{
+    switch (plan.kind) {
+    case LaunchPlan::Kind::open:
+        return QJsonObject{{"open", plan.show}};
+    case LaunchPlan::Kind::recover:
+        return QJsonObject{{"recover", QJsonObject{{"show", plan.show},
+                                                   {"mode", modeName(plan.mode)},
+                                                   {"arm", out::orNull(plan.armIndex)},
+                                                   {"at", plan.at}}}};
+    case LaunchPlan::Kind::skipRecovery:
+        return QJsonObject{{"skipRecovery", QJsonObject{{"show", plan.show}, {"mode", modeName(plan.mode)}}}};
+    case LaunchPlan::Kind::empty:
+        break;
+    }
+    return "empty";
+}
+
+static QJsonValue recoveryState(const RecoveryState &state)
+{
+    return QJsonObject{{"showPath", out::orNull(state.showPath)},
+                       {"mode", modeName(state.mode)},
+                       {"liveIndex", out::orNull(state.liveIndex)},
+                       {"livePosition", out::orNull(state.livePosition)},
+                       {"cover", out::cover(state.cover)},
+                       {"cleanExit", state.cleanExit},
+                       {"recoveries", state.recoveries},
+                       {"savedAt", double(state.savedAt.toMSecsSinceEpoch()) / 1000}};
+}
+
+static QJsonValue recovery(const QJsonObject &input)
+{
+    if (input.contains("plan")) {
+        QJsonArray result;
+        for (const QJsonValue &entry : in::array(input["plan"], "plan")) {
+            result.append(onDisk([&](const Disk &disk) -> QJsonValue {
+                const QJsonObject row = in::object(entry, "plan row");
+                const QString file = disk.root + "/state.json";
+                if (const auto content = in::present(row["state"]))
+                    disk.write(*content, file);
+                const auto state = Recovery::load(file);
+                std::optional<QString> argument;
+                if (const auto value = in::present(row["argument"]))
+                    argument = in::string(*value, "argument");
+                const LaunchPlan plan = Recovery::plan(state, argument);
+                return QJsonObject{{"plan", launchPlan(plan)}, {"recoveries", Recovery::recoveries(plan, state)}};
+            }));
+        }
+        return result;
+    }
+    if (input.contains("save")) {
+        return onDisk([&](const Disk &disk) -> QJsonValue {
+            const QString file = disk.root + "/state.json";
+            disk.write(input["save"], file);
+            const auto loaded = Recovery::load(file);
+            if (!loaded)
+                return QJsonObject{{"loaded", QJsonValue()}};
+            const QString target = disk.root + "/app/state.json";
+            try {
+                Recovery::save(*loaded, target);
+            } catch (const WriteError &error) {
+                throw InputError{error.message};
+            }
+            return QJsonObject{{"loaded", recoveryState(*loaded)},
+                               {"saved", disk.lines(target)},
+                               {"same", Recovery::load(target) == loaded}};
+        });
+    }
+    throw InputError{"recovery: no plan or save"};
+}
+
+// --- clock, displayroles, misc ---
+
+static QJsonValue clock(const QJsonObject &input)
+{
+    QJsonArray result;
+    if (input.contains("seconds")) {
+        for (const QJsonValue &text : in::array(input["seconds"], "seconds"))
+            result.append(out::orNull(Clock::seconds(in::string(text, "seconds"))));
+        return result;
+    }
+    if (input.contains("text")) {
+        for (const QJsonValue &value : in::array(input["text"], "text"))
+            result.append(Clock::text(in::number(value, "text")));
+        return result;
+    }
+    throw InputError{"clock: no seconds or text"};
+}
+
+static QJsonValue displayRoles(const QJsonObject &input)
+{
+    const auto id = [](const QJsonValue &value, const QString &what) { return quint32(in::integer(value, what)); };
+    QJsonArray result;
+    for (const QJsonValue &entry : in::array(input["roles"], "roles")) {
+        const QJsonObject row = in::object(entry, "roles row");
+        std::vector<DisplayInfo> displays;
+        for (const QJsonValue &display : in::array(row["displays"], "displays")) {
+            const QJsonObject fields = in::object(display, "display");
+            std::optional<quint32> mirrorOf;
+            if (const auto value = in::present(fields["mirrorOf"]))
+                mirrorOf = id(*value, "mirrorOf");
+            const auto active = in::present(fields["active"]);
+            displays.push_back(DisplayInfo::make(id(fields["id"], "id"), mirrorOf, flag(fields, "builtIn"),
+                                                 !active || in::boolean(*active, "active")));
+        }
+        std::optional<quint32> preferred;
+        if (const auto value = in::present(row["preferred"]))
+            preferred = id(*value, "preferred");
+        const DisplayRoles roles(displays, id(row["main"], "main"), preferred);
+        QJsonArray candidates;
+        for (const quint32 candidate : roles.candidates)
+            candidates.append(qint64(candidate));
+        const auto number = [](const std::optional<quint32> &value) {
+            return value ? QJsonValue(qint64(*value)) : QJsonValue();
+        };
+        result.append(QJsonObject{{"control", qint64(roles.control)},
+                                  {"candidates", candidates},
+                                  {"output", number(roles.output)},
+                                  {"mirror", number(roles.mirror)}});
+    }
+    return result;
+}
+
+static std::vector<double> numbers(const QJsonValue &value, std::optional<qsizetype> count)
+{
+    std::vector<double> list;
+    for (const QJsonValue &entry : in::array(value, "numbers"))
+        list.push_back(in::number(entry, "number"));
+    if (count && qsizetype(list.size()) != *count)
+        throw InputError{"numbers: wrong count"};
+    return list;
+}
+
+static QJsonValue stats(const std::optional<TimingStats> &stats)
+{
+    if (!stats)
+        return QJsonValue();
+    return QJsonObject{
+        {"count", qint64(stats->count)}, {"min", stats->min}, {"average", stats->average}, {"max", stats->max}};
+}
+
+static QJsonArray doubles(const std::vector<double> &values)
+{
+    QJsonArray result;
+    for (const double value : values)
+        result.append(value);
+    return result;
+}
+
+static QJsonValue misc(const QJsonObject &input)
+{
+    QJsonArray result;
+    const auto rows = [&](const QString &key) {
+        std::vector<QJsonObject> list;
+        for (const QJsonValue &entry : in::array(input[key], key))
+            list.push_back(in::object(entry, key));
+        return list;
+    };
+    if (input.contains("launchArguments")) {
+        for (const QJsonValue &list : in::array(input["launchArguments"], "launchArguments")) {
+            QStringList arguments;
+            for (const QJsonValue &argument : in::array(list, "arguments"))
+                arguments.append(in::string(argument, "argument"));
+            result.append(out::orNull(LaunchArguments::showPath(arguments)));
+        }
+        return result;
+    }
+    if (input.contains("outputPresentation")) {
+        static const QStringList names = {"fullscreen", "window", "off"};
+        for (const QJsonObject &row : rows("outputPresentation")) {
+            const qsizetype requested = names.indexOf(in::string(row["requested"], "requested"));
+            if (requested < 0)
+                throw InputError{"requested: not fullscreen, window or off"};
+            result.append(
+                names[qsizetype(effectivePresentation(OutputPresentation(requested), in::mode(row["mode"])))]);
+        }
+        return result;
+    }
+    if (input.contains("droppedFile")) {
+        for (const QJsonObject &row : rows("droppedFile")) {
+            const DroppedFile kind =
+                classifyDroppedFile(in::string(row["file"], "file"), in::boolean(row["isFolder"], "isFolder"),
+                                    in::boolean(row["isVideo"], "isVideo"));
+            result.append(kind == DroppedFile::clip ? "clip" : kind == DroppedFile::movie ? "movie" : "none");
+        }
+        return result;
+    }
+    if (input.contains("nearestPoint")) {
+        for (const QJsonObject &row : rows("nearestPoint")) {
+            const auto point = numbers(row["point"], 2);
+            QList<QRectF> rects;
+            for (const QJsonValue &rect : in::array(row["rects"], "rects")) {
+                const auto values = numbers(rect, 4);
+                rects.append(QRectF(values[0], values[1], values[2], values[3]));
+            }
+            const auto nearest = ScreenGeometry::nearestPoint(QPointF(point[0], point[1]), rects);
+            result.append(nearest ? QJsonValue(QJsonArray{nearest->x(), nearest->y()}) : QJsonValue());
+        }
+        return result;
+    }
+    if (input.contains("textTail")) {
+        for (const QJsonObject &row : rows("textTail")) {
+            result.append(onDisk([&](const Disk &disk) -> QJsonValue {
+                const QString file = disk.root + "/today.log";
+                if (const auto text = in::present(row["text"]))
+                    disk.write(*text, file);
+                const qint64 count = in::integer(row["count"], "count");
+                const auto maxBytes = in::present(row["maxBytes"]);
+                return QJsonArray::fromStringList(
+                    maxBytes ? TextTail::lastLines(file, count, in::integer(*maxBytes, "maxBytes"))
+                             : TextTail::lastLines(file, count));
+            }));
+        }
+        return result;
+    }
+    if (input.contains("timingStats")) {
+        for (const QJsonValue &list : in::array(input["timingStats"], "timingStats"))
+            result.append(stats(TimingStats::of(numbers(list, std::nullopt))));
+        return result;
+    }
+    if (input.contains("recentTimings")) {
+        const QJsonObject fields = in::object(input["recentTimings"], "recentTimings");
+        RecentTimings recent(size_t(in::integer(fields["capacity"], "capacity")));
+        for (const double value : numbers(fields["record"], std::nullopt))
+            recent.record(value);
+        return QJsonObject{{"values", doubles(recent.values())}, {"stats", stats(recent.stats())}};
+    }
+    if (input.contains("stressRun")) {
+        const QJsonObject fields = in::object(input["stressRun"], "stressRun");
+        auto run = StressRun::make(in::integer(fields["total"], "total"), in::mode(fields["mode"]));
+        if (!run)
+            return QJsonValue();
+        for (const QJsonValue &step : in::array(fields["steps"], "steps")) {
+            const auto [tag, payload] = in::tagged(step, "step");
+            if (tag == QLatin1String("record"))
+                run->record(in::number(payload, "record"));
+            else if (tag == QLatin1String("count"))
+                run->count();
+            else if (tag == QLatin1String("stop"))
+                run->stop();
+            else
+                throw InputError{"step \"" + tag + "\" unknown"};
+        }
+        return QJsonObject{{"total", run->total()},
+                           {"done", run->done()},
+                           {"running", run->running()},
+                           {"timings", doubles(run->timings())},
+                           {"stats", stats(run->stats())}};
+    }
+    throw InputError{"misc: no known family"};
+}
+
 static QJsonValue run(const QString &module, const QJsonValue &value)
 {
     const QJsonObject input = in::object(value, "input");
@@ -592,6 +1486,20 @@ static QJsonValue run(const QString &module, const QJsonValue &value)
         return keyMap(input);
     if (module == QLatin1String("models"))
         return models(input);
+    if (module == QLatin1String("document"))
+        return onDisk([&](const Disk &disk) { return document(input, disk); });
+    if (module == QLatin1String("loader"))
+        return onDisk([&](const Disk &disk) { return loader(input, disk); });
+    if (module == QLatin1String("slots"))
+        return pictureSlots(input);
+    if (module == QLatin1String("recovery"))
+        return recovery(input);
+    if (module == QLatin1String("clock"))
+        return clock(input);
+    if (module == QLatin1String("displayroles"))
+        return displayRoles(input);
+    if (module == QLatin1String("misc"))
+        return misc(input);
     throw InputError{"no runner for " + module};
 }
 
@@ -662,7 +1570,8 @@ static std::optional<Difference> difference(const QJsonValue &stored, const QJso
     return Difference{path, flat(stored), flat(computed)};
 }
 
-static const QStringList modules = {"showstate", "keymap", "models"};
+static const QStringList modules = {"showstate", "keymap",   "models", "document",     "loader",
+                                    "slots",     "recovery", "clock",  "displayroles", "misc"};
 
 void TestVectors::replays_data()
 {

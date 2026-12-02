@@ -1,0 +1,907 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "without a concert the default set shows, videos looping by their extension",
+      "input": {
+        "merge": {
+          "concert": null,
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "name": "", "image": "/set/orchestra.png", "source": "defaultSet" },
+        { "name": "Event", "loop": "/set/event.mp4", "source": "defaultSet" },
+        { "name": "Sponsor", "image": "/set/sponsor.png", "source": "defaultSet" },
+        { "name": "Thanks", "loop": "/set/thanks.MOV", "source": "defaultSet" },
+        null,
+        { "name": "Interval", "loop": "/set/interval.m4v", "source": "defaultSet" },
+        null,
+        null
+      ]
+    },
+    {
+      "name": "an empty default set shows eight empty pictures",
+      "input": {
+        "merge": { "concert": null, "concertFile": "$ROOT/show/gala.concert.json", "defaults": { "format": 1 } }
+      },
+      "expected": [null, null, null, null, null, null, null, null]
+    },
+    {
+      "name": "a third logo never becomes a slot",
+      "input": {
+        "merge": {
+          "concert": { "format": 1, "logos": ["a.png", "b.png", "c.png"], "title": "T" },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "name": "", "image": "$ROOT/show/a.png", "source": "concert" },
+        { "name": "", "image": "$ROOT/show/b.png", "source": "concert" },
+        { "name": "Sponsor", "image": "/set/sponsor.png", "source": "defaultSet" },
+        { "name": "Thanks", "loop": "/set/thanks.MOV", "source": "defaultSet" },
+        null,
+        { "name": "Interval", "loop": "/set/interval.m4v", "source": "defaultSet" },
+        null,
+        null
+      ]
+    },
+    {
+      "name": "a concert's own picture replaces the default, resolved against the concert",
+      "input": {
+        "merge": {
+          "concert": {
+            "format": 1,
+            "logos": [{ "name": "Blades of Chaos", "file": "logos/own.png" }],
+            "slots": [
+              { "name": "Sponsor 2026", "file": "slots/sponsor.mp4" },
+              null,
+              { "name": "Encore", "file": "/Volumes/Stage/encore.png" }
+            ],
+            "title": "T"
+          },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "name": "Blades of Chaos", "image": "$ROOT/show/logos/own.png", "source": "concert" },
+        { "name": "Event", "loop": "/set/event.mp4", "source": "defaultSet" },
+        { "name": "Sponsor 2026", "loop": "$ROOT/show/slots/sponsor.mp4", "source": "concert" },
+        { "name": "Thanks", "loop": "/set/thanks.MOV", "source": "defaultSet" },
+        { "name": "Encore", "image": "/Volumes/Stage/encore.png", "source": "concert" },
+        { "name": "Interval", "loop": "/set/interval.m4v", "source": "defaultSet" },
+        null,
+        null
+      ]
+    },
+    {
+      "name": "empty in this concert hides the default",
+      "input": {
+        "merge": {
+          "concert": { "format": 1, "logos": ["", { "loop": "" }], "slots": ["", ""], "title": "T" },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        { "name": "Interval", "loop": "/set/interval.m4v", "source": "defaultSet" },
+        null,
+        null
+      ]
+    },
+    {
+      "name": "null keeps the default",
+      "input": {
+        "merge": {
+          "concert": { "format": 1, "logos": [null], "slots": [null], "title": "T" },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "name": "", "image": "/set/orchestra.png", "source": "defaultSet" },
+        { "name": "Event", "loop": "/set/event.mp4", "source": "defaultSet" },
+        { "name": "Sponsor", "image": "/set/sponsor.png", "source": "defaultSet" },
+        { "name": "Thanks", "loop": "/set/thanks.MOV", "source": "defaultSet" },
+        null,
+        { "name": "Interval", "loop": "/set/interval.m4v", "source": "defaultSet" },
+        null,
+        null
+      ]
+    },
+    {
+      "name": "a concert without logos or slots shows the default set",
+      "input": {
+        "merge": {
+          "concert": { "format": 1, "title": "T" },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "name": "", "image": "/set/orchestra.png", "source": "defaultSet" },
+        { "name": "Event", "loop": "/set/event.mp4", "source": "defaultSet" },
+        { "name": "Sponsor", "image": "/set/sponsor.png", "source": "defaultSet" },
+        { "name": "Thanks", "loop": "/set/thanks.MOV", "source": "defaultSet" },
+        null,
+        { "name": "Interval", "loop": "/set/interval.m4v", "source": "defaultSet" },
+        null,
+        null
+      ]
+    },
+    {
+      "name": "an old concert file keeps its logos and gets the default slots",
+      "input": {
+        "merge": {
+          "concert": { "format": 1, "logos": ["logos/a.png", ""], "title": "T" },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "name": "", "image": "$ROOT/show/logos/a.png", "source": "concert" },
+        null,
+        { "name": "Sponsor", "image": "/set/sponsor.png", "source": "defaultSet" },
+        { "name": "Thanks", "loop": "/set/thanks.MOV", "source": "defaultSet" },
+        null,
+        { "name": "Interval", "loop": "/set/interval.m4v", "source": "defaultSet" },
+        null,
+        null
+      ]
+    },
+    {
+      "name": "a new file keeps the name shown",
+      "input": {
+        "write": {
+          "concert": null,
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          },
+          "rows": [
+            { "change": { "file": "/show/slots/new.mp4" }, "picture": 3, "scope": "thisConcert" },
+            { "change": { "file": "/show/slots/new.mp4" }, "picture": 3, "scope": "everyConcert" }
+          ]
+        }
+      },
+      "expected": [
+        { "concert": { "name": "Sponsor", "file": "/show/slots/new.mp4" }, "defaultSet": null },
+        { "concert": null, "defaultSet": { "name": "Sponsor", "file": "/show/slots/new.mp4" } }
+      ]
+    },
+    {
+      "name": "a new file on an emptied slot has no name",
+      "input": {
+        "write": {
+          "concert": {
+            "format": 1,
+            "logos": ["logos/own.png"],
+            "slots": [{ "name": "Sponsor 2026", "file": "../Common/sponsor.mp4" }, ""],
+            "title": "Gala"
+          },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          },
+          "rows": [{ "change": { "file": "/set/new.png" }, "picture": 5, "scope": "thisConcert" }]
+        }
+      },
+      "expected": [{ "concert": { "name": "", "file": "/set/new.png" }, "defaultSet": null }]
+    },
+    {
+      "name": "a new name keeps the file as the concert wrote it",
+      "input": {
+        "write": {
+          "concert": {
+            "format": 1,
+            "logos": ["logos/own.png"],
+            "slots": [{ "name": "Sponsor 2026", "file": "../Common/sponsor.mp4" }, ""],
+            "title": "Gala"
+          },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          },
+          "rows": [{ "change": { "name": "Sponsor 2027" }, "picture": 3, "scope": "thisConcert" }]
+        }
+      },
+      "expected": [{ "concert": { "name": "Sponsor 2027", "file": "../Common/sponsor.mp4" }, "defaultSet": null }]
+    },
+    {
+      "name": "a new name keeps the default's file, and a picture with no file takes no name",
+      "input": {
+        "write": {
+          "concert": null,
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          },
+          "rows": [
+            { "change": { "name": "Thank you" }, "picture": 4, "scope": "thisConcert" },
+            { "change": { "name": "Encore" }, "picture": 5, "scope": "thisConcert" }
+          ]
+        }
+      },
+      "expected": [{ "concert": { "name": "Thank you", "file": "/set/thanks.MOV" }, "defaultSet": null }, null]
+    },
+    {
+      "name": "every concert also drops this concert's own setting",
+      "input": {
+        "write": {
+          "concert": {
+            "format": 1,
+            "logos": ["logos/own.png"],
+            "slots": [{ "name": "Sponsor 2026", "file": "../Common/sponsor.mp4" }, ""],
+            "title": "Gala"
+          },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          },
+          "rows": [
+            { "change": { "name": "Sponsor 2027" }, "picture": 3, "scope": "everyConcert" },
+            { "change": "empty", "picture": 4, "scope": "everyConcert" },
+            { "change": { "file": "/set/new.png" }, "picture": 1, "scope": "everyConcert" },
+            { "change": "empty", "picture": 6, "scope": "everyConcert" }
+          ]
+        }
+      },
+      "expected": [
+        { "concert": "default", "defaultSet": { "name": "Sponsor 2027", "file": "$ROOT/Common/sponsor.mp4" } },
+        { "concert": "default", "defaultSet": "empty" },
+        { "concert": "default", "defaultSet": { "name": "", "file": "/set/new.png" } },
+        { "concert": null, "defaultSet": "empty" }
+      ]
+    },
+    {
+      "name": "a logo keeps its name",
+      "input": {
+        "write": {
+          "concert": {
+            "format": 1,
+            "logos": ["logos/own.png"],
+            "slots": [{ "name": "Sponsor 2026", "file": "../Common/sponsor.mp4" }, ""],
+            "title": "Gala"
+          },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          },
+          "rows": [
+            { "change": { "file": "/set/event.mov" }, "picture": 2, "scope": "thisConcert" },
+            { "change": { "file": "/set/new.png" }, "picture": 1, "scope": "thisConcert" },
+            { "change": { "name": "Orchestra" }, "picture": 1, "scope": "thisConcert" },
+            { "change": "empty", "picture": 3, "scope": "thisConcert" }
+          ]
+        }
+      },
+      "expected": [
+        { "concert": { "name": "Event", "file": "/set/event.mov" }, "defaultSet": null },
+        { "concert": { "name": "", "file": "/set/new.png" }, "defaultSet": null },
+        { "concert": { "name": "Orchestra", "file": "logos/own.png" }, "defaultSet": null },
+        { "concert": "empty", "defaultSet": null }
+      ]
+    },
+    {
+      "name": "a logo name for every concert",
+      "input": {
+        "write": {
+          "concert": null,
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          },
+          "rows": [{ "change": { "name": "Orchestra" }, "picture": 1, "scope": "everyConcert" }]
+        }
+      },
+      "expected": [{ "concert": null, "defaultSet": { "name": "Orchestra", "file": "/set/orchestra.png" } }]
+    },
+    {
+      "name": "back to default and empty only where the scope has something to clear",
+      "input": {
+        "inspector": {
+          "concert": {
+            "format": 1,
+            "logos": ["logos/own.png"],
+            "slots": [{ "name": "Sponsor 2026", "file": "../Common/sponsor.mp4" }, ""],
+            "title": "Gala"
+          },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": true, "slotName": "Slot -1" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Event" },
+        {
+          "canEmpty": { "everyConcert": true, "thisConcert": true },
+          "concertOverrides": true,
+          "slotName": "Sponsor 2026"
+        },
+        { "canEmpty": { "everyConcert": true, "thisConcert": false }, "concertOverrides": true, "slotName": "Slot 2" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 3" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Interval" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 5" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 6" }
+      ]
+    },
+    {
+      "name": "an empty logo over the default is the concert's own",
+      "input": {
+        "inspector": {
+          "concert": { "format": 1, "logos": [null, ""], "title": "T" },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Slot -1" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": false }, "concertOverrides": true, "slotName": "Slot 0" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Sponsor" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Thanks" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 3" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Interval" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 5" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 6" }
+      ]
+    },
+    {
+      "name": "without a concert only the default set can be emptied",
+      "input": {
+        "inspector": {
+          "concert": null,
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Slot -1" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Event" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Sponsor" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Thanks" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 3" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Interval" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 5" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 6" }
+      ]
+    },
+    {
+      "name": "an emptied slot can still be emptied for every concert",
+      "input": {
+        "inspector": {
+          "concert": { "format": 1, "slots": [null, null, ""], "title": "T" },
+          "concertFile": "$ROOT/show/gala.concert.json",
+          "defaults": {
+            "format": 1,
+            "logos": ["/set/orchestra.png", { "name": "Event", "file": "/set/event.mp4" }],
+            "slots": [
+              { "name": "Sponsor", "file": "/set/sponsor.png" },
+              { "name": "Thanks", "file": "/set/thanks.MOV" },
+              null,
+              { "name": "Interval", "file": "/set/interval.m4v" },
+              { "name": "Gone", "file": "" }
+            ]
+          }
+        }
+      },
+      "expected": [
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Slot -1" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Event" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Sponsor" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Thanks" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": false }, "concertOverrides": true, "slotName": "Slot 3" },
+        { "canEmpty": { "everyConcert": true, "thisConcert": true }, "concertOverrides": false, "slotName": "Interval" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 5" },
+        { "canEmpty": { "everyConcert": false, "thisConcert": false }, "concertOverrides": false, "slotName": "Slot 6" }
+      ]
+    },
+    {
+      "name": "the default set file holds logos and slots with gaps",
+      "input": {
+        "file": {
+          "content": {
+            "format": 1,
+            "logos": [null, { "loop": "/set/event.mp4" }],
+            "slots": [null, { "name": "Thanks", "file": "/set/thanks.mov" }]
+          },
+          "steps": ["load", { "save": { "now": 1700000000, "overBroken": false } }, "load"]
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "error": null,
+            "set": {
+              "format": 1,
+              "logos": [null, { "name": "", "file": "/set/event.mp4", "loops": true }],
+              "slots": [null, { "name": "Thanks", "file": "/set/thanks.mov" }]
+            }
+          },
+          {
+            "aside": null,
+            "asideText": null,
+            "saved": [
+              "{",
+              "  \"format\" : 1,",
+              "  \"logos\" : [",
+              "    null,",
+              "    {",
+              "      \"loop\" : \"/set/event.mp4\"",
+              "    }",
+              "  ],",
+              "  \"slots\" : [",
+              "    null,",
+              "    {",
+              "      \"file\" : \"/set/thanks.mov\",",
+              "      \"name\" : \"Thanks\"",
+              "    }",
+              "  ]",
+              "}",
+              ""
+            ]
+          },
+          {
+            "error": null,
+            "set": {
+              "format": 1,
+              "logos": [null, { "name": "", "file": "/set/event.mp4", "loops": true }],
+              "slots": [null, { "name": "Thanks", "file": "/set/thanks.mov" }]
+            }
+          }
+        ],
+        "tree": ["slots.json"]
+      }
+    },
+    {
+      "name": "old logo forms load unnamed and save back byte for byte",
+      "input": {
+        "file": {
+          "content": "{\n  \"format\" : 1,\n  \"logos\" : [\n    null,\n    \"\",\n    \"/set/a.png\",\n    {\n      \"loop\" : \"/set/b.gif\"\n    }\n  ],\n  \"slots\" : [\n    null,\n    {\n      \"file\" : \"/set/thanks.mov\",\n      \"name\" : \"Thanks\"\n    }\n  ]\n}\n",
+          "steps": ["load", { "save": { "now": 1700000000, "overBroken": false } }]
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "error": null,
+            "set": {
+              "format": 1,
+              "logos": [
+                null,
+                { "name": "", "file": "", "loops": false },
+                { "name": "", "file": "/set/a.png", "loops": false },
+                { "name": "", "file": "/set/b.gif", "loops": true }
+              ],
+              "slots": [null, { "name": "Thanks", "file": "/set/thanks.mov" }]
+            }
+          },
+          {
+            "aside": null,
+            "asideText": null,
+            "saved": [
+              "{",
+              "  \"format\" : 1,",
+              "  \"logos\" : [",
+              "    null,",
+              "    \"\",",
+              "    \"/set/a.png\",",
+              "    {",
+              "      \"loop\" : \"/set/b.gif\"",
+              "    }",
+              "  ],",
+              "  \"slots\" : [",
+              "    null,",
+              "    {",
+              "      \"file\" : \"/set/thanks.mov\",",
+              "      \"name\" : \"Thanks\"",
+              "    }",
+              "  ]",
+              "}",
+              ""
+            ]
+          }
+        ],
+        "tree": ["slots.json"]
+      }
+    },
+    {
+      "name": "a named default logo saves as name and file",
+      "input": {
+        "file": {
+          "content": { "format": 1, "logos": [null, { "name": "Event", "file": "/set/event.mov" }], "slots": [] },
+          "steps": ["load", { "save": { "now": 1700000000, "overBroken": false } }]
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "error": null,
+            "set": {
+              "format": 1,
+              "logos": [null, { "name": "Event", "file": "/set/event.mov", "loops": true }],
+              "slots": []
+            }
+          },
+          {
+            "aside": null,
+            "asideText": null,
+            "saved": [
+              "{",
+              "  \"format\" : 1,",
+              "  \"logos\" : [",
+              "    null,",
+              "    {",
+              "      \"file\" : \"/set/event.mov\",",
+              "      \"name\" : \"Event\"",
+              "    }",
+              "  ],",
+              "  \"slots\" : [",
+              "",
+              "  ]",
+              "}",
+              ""
+            ]
+          }
+        ],
+        "tree": ["slots.json"]
+      }
+    },
+    {
+      "name": "a missing file is the empty set",
+      "input": { "file": { "content": null, "steps": ["load"] } },
+      "expected": { "steps": [{ "error": null, "set": { "format": 1, "logos": [], "slots": [] } }], "tree": [] }
+    },
+    {
+      "name": "a broken file is reported, loads as empty, and is set aside by the first save",
+      "input": {
+        "file": {
+          "content": "{ \"format\": 1, \"slots\": [{ \"name\": \"Thanks\" }] }",
+          "steps": [
+            "load",
+            { "setPicture": { "picture": 3, "to": { "name": "Sponsor", "file": "/set/sponsor.png" } } },
+            { "save": { "now": 1700000000, "overBroken": true } },
+            "load"
+          ]
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "error": "slots.json is not valid: missing \"file\" at .slots[0]",
+            "set": { "format": 1, "logos": [], "slots": [] }
+          },
+          { "format": 1, "logos": [], "slots": [{ "name": "Sponsor", "file": "/set/sponsor.png" }] },
+          {
+            "aside": "$ROOT/slots.broken-<time>.json",
+            "asideText": ["{ \"format\": 1, \"slots\": [{ \"name\": \"Thanks\" }] }"],
+            "saved": [
+              "{",
+              "  \"format\" : 1,",
+              "  \"logos\" : [",
+              "",
+              "  ],",
+              "  \"slots\" : [",
+              "    {",
+              "      \"file\" : \"/set/sponsor.png\",",
+              "      \"name\" : \"Sponsor\"",
+              "    }",
+              "  ]",
+              "}",
+              ""
+            ]
+          },
+          {
+            "error": null,
+            "set": { "format": 1, "logos": [], "slots": [{ "name": "Sponsor", "file": "/set/sponsor.png" }] }
+          }
+        ],
+        "tree": ["slots.broken-<time>.json", "slots.json"]
+      }
+    },
+    {
+      "name": "every broken file is kept",
+      "input": {
+        "file": {
+          "content": null,
+          "steps": [
+            { "write": "first" },
+            { "save": { "now": 1700000000, "overBroken": true } },
+            { "write": "second" },
+            { "save": { "now": 1700000060, "overBroken": true } },
+            { "save": { "now": 1700000120, "overBroken": false } }
+          ]
+        }
+      },
+      "expected": {
+        "steps": [
+          "written",
+          {
+            "aside": "$ROOT/slots.broken-<time>.json",
+            "asideText": ["first"],
+            "saved": ["{", "  \"format\" : 1,", "  \"logos\" : [", "", "  ],", "  \"slots\" : [", "", "  ]", "}", ""]
+          },
+          "written",
+          {
+            "aside": "$ROOT/slots.broken-<time>.json",
+            "asideText": ["second"],
+            "saved": ["{", "  \"format\" : 1,", "  \"logos\" : [", "", "  ],", "  \"slots\" : [", "", "  ]", "}", ""]
+          },
+          {
+            "aside": null,
+            "asideText": null,
+            "saved": ["{", "  \"format\" : 1,", "  \"logos\" : [", "", "  ],", "  \"slots\" : [", "", "  ]", "}", ""]
+          }
+        ],
+        "tree": ["slots.broken-<time>.json", "slots.broken-<time>.json", "slots.json"]
+      }
+    },
+    {
+      "name": "a newer format is reported, not read",
+      "input": { "file": { "content": "{ \"format\": 2, \"logos\": [\"/set/a.png\"] }", "steps": ["load"] } },
+      "expected": {
+        "steps": [
+          {
+            "error": "slots.json uses format 2, but this version only reads format 1. Update the app.",
+            "set": { "format": 1, "logos": [], "slots": [] }
+          }
+        ],
+        "tree": ["slots.json"]
+      }
+    },
+    {
+      "name": "a slot entry needs a name and a file",
+      "input": { "file": { "content": "{ \"format\": 1, \"slots\": [\"\"] }", "steps": ["load"] } },
+      "expected": {
+        "steps": [
+          {
+            "error": "slots.json is not valid: Expected to decode Dictionary<String, Any> but found a string instead. at .slots[0]",
+            "set": { "format": 1, "logos": [], "slots": [] }
+          }
+        ],
+        "tree": ["slots.json"]
+      }
+    },
+    {
+      "name": "setting a default picture stores it and clearing removes it",
+      "input": {
+        "file": {
+          "content": null,
+          "steps": [
+            { "setPicture": { "picture": 2, "to": { "name": "Event", "file": "/set/event.mov" } } },
+            { "setPicture": { "picture": 4, "to": { "name": "Thanks", "file": "/set/thanks.png" } } },
+            { "setPicture": { "picture": 9, "to": { "name": "None", "file": "/set/none.png" } } },
+            { "setPicture": { "picture": 4, "to": "empty" } },
+            { "setPicture": { "picture": 2, "to": "default" } },
+            { "save": { "now": 1700000000, "overBroken": false } }
+          ]
+        }
+      },
+      "expected": {
+        "steps": [
+          { "format": 1, "logos": [null, { "name": "Event", "file": "/set/event.mov", "loops": true }], "slots": [] },
+          {
+            "format": 1,
+            "logos": [null, { "name": "Event", "file": "/set/event.mov", "loops": true }],
+            "slots": [null, { "name": "Thanks", "file": "/set/thanks.png" }]
+          },
+          {
+            "format": 1,
+            "logos": [null, { "name": "Event", "file": "/set/event.mov", "loops": true }],
+            "slots": [null, { "name": "Thanks", "file": "/set/thanks.png" }]
+          },
+          { "format": 1, "logos": [null, { "name": "Event", "file": "/set/event.mov", "loops": true }], "slots": [] },
+          { "format": 1, "logos": [], "slots": [] },
+          {
+            "aside": null,
+            "asideText": null,
+            "saved": ["{", "  \"format\" : 1,", "  \"logos\" : [", "", "  ],", "  \"slots\" : [", "", "  ]", "}", ""]
+          }
+        ],
+        "tree": ["slots.json"]
+      }
+    },
+    {
+      "name": "an empty or unloaded picture never comes on",
+      "input": {
+        "refusesCover": [
+          { "command": { "toggleCover": { "logo": 5 } }, "cover": null, "showable": [1, 2, 3] },
+          { "command": { "toggleCover": { "logo": 5 } }, "cover": { "logo": 1 }, "showable": [1, 2, 3] },
+          { "command": { "toggleCover": { "logo": 1 } }, "cover": "black", "showable": [] }
+        ]
+      },
+      "expected": [true, true, true]
+    },
+    {
+      "name": "the shown picture always goes off, even if its file vanished",
+      "input": {
+        "refusesCover": [{ "command": { "toggleCover": { "logo": 5 } }, "cover": { "logo": 5 }, "showable": [] }]
+      },
+      "expected": [false]
+    },
+    {
+      "name": "a loaded picture comes on or swaps",
+      "input": {
+        "refusesCover": [
+          { "command": { "toggleCover": { "logo": 5 } }, "cover": null, "showable": [5] },
+          { "command": { "toggleCover": { "logo": 2 } }, "cover": { "logo": 5 }, "showable": [2] }
+        ]
+      },
+      "expected": [false, false]
+    },
+    {
+      "name": "black and other commands are never refused",
+      "input": {
+        "refusesCover": [
+          { "command": { "toggleCover": "black" }, "cover": null, "showable": [] },
+          { "command": { "toggleCover": "black" }, "cover": { "logo": 3 }, "showable": [] },
+          { "command": "go", "cover": null, "showable": [] }
+        ]
+      },
+      "expected": [false, false, false]
+    }
+  ]
+}

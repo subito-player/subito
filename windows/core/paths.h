@@ -12,11 +12,15 @@ bool isAbsolute(const QString &path);
 QString expandHome(const QString &path);
 QString fileName(const QString &path);
 QString folder(const QString &path);
+// `name` inside `folder`, one '/' between.
+QString join(const QString &folder, const QString &name);
 // Foundation's split of a name: a dot needs a name before it and text after it; a space voids only the extension.
 QString stem(const QString &path);
 QString extension(const QString &path);
 // Against `file`'s folder, dots removed; absolute stays as written, a Mac path too: open through existing().
 QString resolve(const QString &path, const QString &file);
+// Doubled slashes and dot segments gone, never above the root; a UNC share stays a share, "C:x" stays a name.
+QString clean(const QString &path);
 // Relative with '/' only inside `file`'s own folder tree, which moves with it; anything else stays absolute.
 QString relative(const QString &target, const QString &file);
 bool same(const QString &a, const QString &b);

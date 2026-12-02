@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "the laptop controls and the projector is the output, whatever the order or main",
+      "input": {
+        "roles": [
+          { "displays": [{ "builtIn": true, "id": 1 }, { "id": 2 }], "main": 2 },
+          { "displays": [{ "id": 2 }, { "builtIn": true, "id": 1 }], "main": 1 }
+        ]
+      },
+      "expected": [
+        { "candidates": [2], "control": 1, "mirror": null, "output": 2 },
+        { "candidates": [2], "control": 1, "mirror": null, "output": 2 }
+      ]
+    },
+    {
+      "name": "without a built-in panel the main display controls",
+      "input": {
+        "roles": [
+          { "displays": [{ "id": 2 }, { "id": 3 }], "main": 3 },
+          { "displays": [{ "id": 2 }, { "id": 3 }], "main": 2 }
+        ]
+      },
+      "expected": [
+        { "candidates": [2], "control": 3, "mirror": null, "output": 2 },
+        { "candidates": [3], "control": 2, "mirror": null, "output": 3 }
+      ]
+    },
+    {
+      "name": "a single display is never the output",
+      "input": {
+        "roles": [
+          { "displays": [{ "id": 3 }], "main": 3, "preferred": 3 },
+          { "displays": [{ "builtIn": true, "id": 1 }], "main": 1 }
+        ]
+      },
+      "expected": [
+        { "candidates": [], "control": 3, "mirror": null, "output": null },
+        { "candidates": [], "control": 1, "mirror": null, "output": null }
+      ]
+    },
+    {
+      "name": "a picked display wins unless it is the control screen",
+      "input": {
+        "roles": [
+          { "displays": [{ "builtIn": true, "id": 1 }, { "id": 2 }, { "id": 3 }], "main": 1, "preferred": 3 },
+          { "displays": [{ "builtIn": true, "id": 1 }, { "id": 2 }, { "id": 3 }], "main": 1, "preferred": 1 },
+          { "displays": [{ "builtIn": true, "id": 1 }, { "id": 2 }, { "id": 3 }], "main": 1, "preferred": 9 }
+        ]
+      },
+      "expected": [
+        { "candidates": [2, 3], "control": 1, "mirror": null, "output": 3 },
+        { "candidates": [2, 3], "control": 1, "mirror": null, "output": 2 },
+        { "candidates": [2, 3], "control": 1, "mirror": null, "output": 2 }
+      ]
+    },
+    {
+      "name": "a saved pick that became main keeps the output and another display controls",
+      "input": {
+        "roles": [
+          { "displays": [{ "id": 3 }, { "id": 2 }], "main": 2, "preferred": 2 },
+          { "displays": [{ "id": 2 }, { "id": 4, "mirrorOf": 2 }, { "id": 3 }], "main": 4, "preferred": 2 },
+          { "displays": [{ "builtIn": true, "id": 1 }, { "id": 2 }], "main": 2, "preferred": 2 },
+          { "displays": [{ "id": 2 }], "main": 2, "preferred": 2 }
+        ]
+      },
+      "expected": [
+        { "candidates": [2], "control": 3, "mirror": null, "output": 2 },
+        { "candidates": [2, 4], "control": 3, "mirror": null, "output": 2 },
+        { "candidates": [2], "control": 1, "mirror": null, "output": 2 },
+        { "candidates": [], "control": 2, "mirror": null, "output": null }
+      ]
+    },
+    {
+      "name": "a mirror of the control screen is never an output",
+      "input": {
+        "roles": [
+          {
+            "displays": [{ "builtIn": true, "id": 1 }, { "active": false, "id": 2, "mirrorOf": 1 }],
+            "main": 1,
+            "preferred": 2
+          },
+          {
+            "displays": [{ "builtIn": true, "id": 1 }, { "active": false, "id": 2, "mirrorOf": 1 }, { "id": 3 }],
+            "main": 1
+          }
+        ]
+      },
+      "expected": [
+        { "candidates": [], "control": 1, "mirror": 2, "output": null },
+        { "candidates": [3], "control": 1, "mirror": 2, "output": 3 }
+      ]
+    },
+    {
+      "name": "an inactive display is never a candidate",
+      "input": {
+        "roles": [
+          {
+            "displays": [{ "builtIn": true, "id": 1 }, { "active": false, "id": 2 }, { "id": 3 }],
+            "main": 1,
+            "preferred": 2
+          }
+        ]
+      },
+      "expected": [{ "candidates": [3], "control": 1, "mirror": null, "output": 3 }]
+    }
+  ]
+}

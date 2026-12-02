@@ -1,0 +1,178 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "a plain path is the show, no arguments no show",
+      "input": { "launchArguments": [["/shows/gala.concert.json"], ["/shows/gala.concert.json", "extra"], []] },
+      "expected": ["/shows/gala.concert.json", "/shows/gala.concert.json", null]
+    },
+    {
+      "name": "injected flags and their values are never the show",
+      "input": {
+        "launchArguments": [
+          ["-psn_0_123"],
+          ["-AppleLanguages", "(hu)"],
+          ["-NSDocumentRevisionsDebugMode", "YES"],
+          ["-psn_0_123", "-AppleLanguages", "(hu)"],
+          ["-NSDocumentRevisionsDebugMode"]
+        ]
+      },
+      "expected": [null, null, null, null, null]
+    },
+    {
+      "name": "a real path after injected flags still wins",
+      "input": {
+        "launchArguments": [
+          ["-psn_0_123", "/shows/a"],
+          ["-AppleLanguages", "(hu)", "/shows/a"],
+          ["-psn_0_123", "-NSDocumentRevisionsDebugMode", "YES", "-AppleLanguages", "(hu)", "/shows/a"]
+        ]
+      },
+      "expected": ["/shows/a", "/shows/a", "/shows/a"]
+    },
+    {
+      "name": "concert is always fullscreen, rehearsal shows what was picked",
+      "input": {
+        "outputPresentation": [
+          { "mode": "concert", "requested": "fullscreen" },
+          { "mode": "concert", "requested": "window" },
+          { "mode": "concert", "requested": "off" },
+          { "mode": "rehearsal", "requested": "fullscreen" },
+          { "mode": "rehearsal", "requested": "window" },
+          { "mode": "rehearsal", "requested": "off" }
+        ]
+      },
+      "expected": ["fullscreen", "fullscreen", "fullscreen", "fullscreen", "window", "off"]
+    },
+    {
+      "name": "a dropped movie file or clip folder becomes a movie, a video a clip",
+      "input": {
+        "droppedFile": [
+          { "file": "/m/The Greatest Showman.movie.json", "isFolder": false, "isVideo": false },
+          { "file": "/m/Showman", "isFolder": true, "isVideo": false },
+          { "file": "/m/01_a.mp4", "isFolder": false, "isVideo": true },
+          { "file": "/m/logo.png", "isFolder": false, "isVideo": false },
+          { "file": "/m/Gala.CONCERT.JSON", "isFolder": false, "isVideo": false }
+        ]
+      },
+      "expected": ["movie", "movie", "clip", "none", "movie"]
+    },
+    {
+      "name": "the cursor on the projector lands on the laptop, never on the shared edge",
+      "input": {
+        "nearestPoint": [
+          { "point": [1800, 400], "rects": [[0, 0, 1512, 982]] },
+          { "point": [2000, 1020], "rects": [[0, 0, 1512, 982]] },
+          { "point": [-5, -5], "rects": [[0, 0, 1512, 982]] },
+          { "point": [700, 500], "rects": [[0, 0, 1512, 982]] }
+        ]
+      },
+      "expected": [[1511, 400], [1511, 981], [0, 0], [700, 500]]
+    },
+    {
+      "name": "the closest of several control screens wins; none, or only empty ones, give nothing",
+      "input": {
+        "nearestPoint": [
+          { "point": [2500, -40], "rects": [[0, 0, 1512, 982], [1600, -1130, 1920, 1080]] },
+          { "point": [0, 0], "rects": [] },
+          { "point": [5, 5], "rects": [[0, 0, 0.5, 100], [10, 10, -20, 20]] }
+        ]
+      },
+      "expected": [[2500, -51], null, null]
+    },
+    {
+      "name": "a log tail keeps the last lines and drops a line cut by the read",
+      "input": {
+        "textTail": [
+          { "count": 200, "text": "a\nb\nc\n" },
+          { "count": 3, "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n" },
+          { "count": 200, "maxBytes": 14, "text": "first line\nsecond line\nthird" },
+          { "count": 200, "maxBytes": 4, "text": "abc\ndef\n" },
+          { "count": 200, "text": "" },
+          { "count": 200, "text": null }
+        ]
+      },
+      "expected": [["a", "b", "c"], ["8", "9", "10"], ["third"], [], [], []]
+    },
+    {
+      "name": "timing stats give count, min, average and max",
+      "input": { "timingStats": [[4, 2, 9], [], [1.5]] },
+      "expected": [
+        { "average": 5, "count": 3, "max": 9, "min": 2 },
+        null,
+        { "average": 1.5, "count": 1, "max": 1.5, "min": 1.5 }
+      ]
+    },
+    {
+      "name": "recent timings keep only the newest",
+      "input": {
+        "recentTimings": {
+          "capacity": 20,
+          "record": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+        }
+      },
+      "expected": {
+        "stats": { "average": 15.5, "count": 20, "max": 25, "min": 6 },
+        "values": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+      }
+    },
+    {
+      "name": "a stress run never starts in concert or with nothing to do",
+      "input": { "stressRun": { "mode": "concert", "steps": [], "total": 1000 } },
+      "expected": null
+    },
+    {
+      "name": "a stress run of no presses does not start",
+      "input": { "stressRun": { "mode": "rehearsal", "steps": [], "total": 0 } },
+      "expected": null
+    },
+    {
+      "name": "a stress run is capped",
+      "input": { "stressRun": { "mode": "rehearsal", "steps": [], "total": 1000000 } },
+      "expected": { "done": 0, "running": true, "stats": null, "timings": [], "total": 100000 }
+    },
+    {
+      "name": "a stress run runs exactly its total and times only its own switches",
+      "input": {
+        "stressRun": {
+          "mode": "rehearsal",
+          "steps": [
+            { "record": 5 },
+            "count",
+            { "record": 7 },
+            "count",
+            { "record": 3 },
+            "count",
+            { "record": 100 },
+            "count"
+          ],
+          "total": 3
+        }
+      },
+      "expected": {
+        "done": 3,
+        "running": false,
+        "stats": { "average": 5, "count": 3, "max": 7, "min": 3 },
+        "timings": [5, 7, 3],
+        "total": 3
+      }
+    },
+    {
+      "name": "stop ends the run where it is",
+      "input": {
+        "stressRun": {
+          "mode": "rehearsal",
+          "steps": [{ "record": 4 }, "count", "stop", { "record": 9 }, "count"],
+          "total": 1000
+        }
+      },
+      "expected": {
+        "done": 1,
+        "running": false,
+        "stats": { "average": 4, "count": 1, "max": 4, "min": 4 },
+        "timings": [4],
+        "total": 1000
+      }
+    }
+  ]
+}
