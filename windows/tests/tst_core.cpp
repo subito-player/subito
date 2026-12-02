@@ -154,7 +154,7 @@ void TestCore::aShowIsNeverReplacedWithoutACopyInTheTrash()
             server.trash = nullptr;
         const std::optional<QString> reply = server.handle(toolCall("write_show", showAt(file, "B")));
         QVERIFY(reply && reply->contains(R"("isError":true)"));
-        QVERIFY(reply->contains(QLatin1String("Not written: a.movie.json could not be moved to the Trash first")));
+        QVERIFY(reply->contains(QLatin1String("Not written: a.movie.json could not be moved to the trash first")));
         QVERIFY(show.open(QIODevice::ReadOnly));
         QCOMPARE(show.readAll(), before);
         show.close();

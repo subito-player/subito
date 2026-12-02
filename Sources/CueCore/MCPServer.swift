@@ -129,11 +129,12 @@ public struct MCPServer: Sendable {
                 must end in .movie.json or .concert.json (the suffix sets the type) and its folder must exist. \
                 show is the whole file as a JSON object: fields left out are lost, so read_show a file before \
                 changing it. Paths inside the show that are absolute or start with ~ are stored relative when \
-                they are inside the file's folder, else absolute. A file it replaces goes to the macOS Trash \
-                first, and the result says so: tell the user. Refused, with nothing written: an invalid show \
-                (format, item types, a clip in a concert, a movie in a movie, a movie file that is missing or \
-                does not load), because \(name) could not open it; and a file open in a running \(name), because \
-                the app's next save would overwrite it: ask the user to close the show in \(name), then retry.
+                they are inside the file's folder, else absolute. A file it replaces goes to the trash first (the \
+                Trash on macOS, the Recycle Bin on Windows), and the result says so: tell the user. Refused, with \
+                nothing written: an invalid show (format, item types, a clip in a concert, a movie in a movie, a \
+                movie file that is missing or does not load), because \(name) could not open it; and a file open \
+                in a running \(name), because the app's next save would overwrite it: ask the user to close the \
+                show in \(name), then retry.
                 """,
                 "inputSchema": [
                     "type": "object",

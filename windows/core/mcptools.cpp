@@ -125,7 +125,7 @@ std::optional<std::pair<QString, bool>> MCPServer::call(const QString &tool, con
             const std::optional<QString> format = showFileFormat ? showFileFormat() : std::nullopt;
             if (!format)
                 throw ToolError{
-                    QStringLiteral("show-files.md is missing from the app bundle: rebuild the app with make app.")};
+                    QStringLiteral("show-files.md is missing from the app's files: rebuild or reinstall the app.")};
             text = *format;
             outcome = QStringLiteral("ok");
         } else if (tool == QLatin1String("read_show")) {
@@ -156,11 +156,11 @@ std::optional<std::pair<QString, bool>> MCPServer::call(const QString &tool, con
                     throw ToolError{"Written, but checking it failed: " + QString::fromLocal8Bit(error.what())};
                 }
             }();
-            const QString note = trashed ? "The previous " + paths::fileName(path) + " is in the Trash as " +
+            const QString note = trashed ? "The previous " + paths::fileName(path) + " is in the trash as " +
                                                paths::fileName(*trashed) + ".\n"
                                          : QString();
             text = note + report.json();
-            outcome = QStringLiteral("written") + (trashed ? QStringLiteral(", previous in the Trash") : QString()) +
+            outcome = QStringLiteral("written") + (trashed ? QStringLiteral(", previous in the trash") : QString()) +
                       ", check " + report.resultName();
         } else if (tool == QLatin1String("check_show")) {
             path = fileURL(argument("path"));
@@ -230,7 +230,7 @@ std::optional<QString> MCPServer::write(const QJsonValue &value, const QString &
         trashed = trash ? trash(destination) : std::nullopt;
         // The old file is the only copy of the owner's show, so it is never written over.
         if (!trashed)
-            throw ToolError{paths::fileName(path) + " could not be moved to the Trash first, so it is left as it was."};
+            throw ToolError{paths::fileName(path) + " could not be moved to the trash first, so it is left as it was."};
     }
     try {
         save();
@@ -249,8 +249,7 @@ void MCPServer::refuseIfOpen(const QString &path) const
     const std::optional<QStringList> open = openFiles ? openFiles() : std::nullopt;
     if (!open) {
         throw ToolError{"this server cannot tell whether " + paths::fileName(path) +
-                        " is open in the app. Start it from inside the app bundle (.app/Contents/MacOS), not from a "
-                        "bare build binary."};
+                        " is open in the app. Start it from the app itself, not from a bare build binary."};
     }
     // The Windows rule: case and NFC/NFD spelling never make another file.
     const QString target = canonical(path);

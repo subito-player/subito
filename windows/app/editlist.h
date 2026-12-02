@@ -51,12 +51,15 @@ private:
         bool locked = false;
         bool selected = false;
         bool pending = false;
+        // Preflight says it cannot play: a red dot after the label, as in the show list.
+        bool blocked = false;
 
         bool operator==(const Line &other) const
         {
             return header == other.header && number == other.number && label == other.label && meta == other.meta &&
                    role == other.role && cue == other.cue && row == other.row && place == other.place &&
-                   locked == other.locked && selected == other.selected && pending == other.pending;
+                   locked == other.locked && selected == other.selected && pending == other.pending &&
+                   blocked == other.blocked;
         }
     };
 

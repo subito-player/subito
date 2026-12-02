@@ -9,7 +9,9 @@
 #include <QScreen>
 #include <QStandardPaths>
 #include <QWindow>
+#include <csignal>
 #include <memory>
+#include <signal.h>
 
 // Note: the native Mac build only runs tests; none of this reaches a screen.
 namespace Platform {
@@ -124,4 +126,49 @@ QString audioDevice()
 {
     return "n/a";
 }
+
+QString logsFolder()
+{
+    return settingsFolder() + "/Logs";
+}
+
+// A reader that closes early must not kill the run, as in the Mac app's --check and --mcp.
+void consoleOutput()
+{
+    std::signal(SIGPIPE, SIG_IGN);
+}
+
+// The lock file of claimInstance, read without taking it, so a starting app never finds it held.
+std::optional<bool> instanceRunning(const QString &name)
+{
+    QLockFile lock(QDir::temp().filePath(name + ".lock"));
+    qint64 pid = 0;
+    if (!lock.getLockInfo(&pid, nullptr, nullptr))
+        return false;
+    return pid > 0 && ::kill(pid_t(pid), 0) == 0;
+}
+
+DisplayModes displayModes(QScreen *screen)
+{
+    return {screen ? screen->refreshRate() : 0, {}};
+}
+
+bool onBattery()
+{
+    return false;
+}
+
+bool audioToDisplay()
+{
+    return false;
+}
+
+bool clonedDisplay()
+{
+    return false;
+}
+
+void watchSystem(const std::function<void()> &) {}
+
+void allowOutputMoves(bool) {}
 } // namespace Platform

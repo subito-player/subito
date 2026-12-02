@@ -61,6 +61,7 @@ void EditList::refresh(const Texts &s)
     const EditMode &editor = m_model->editor();
     const ShowState &state = m_model->state();
     const std::vector<Cue> &cues = state.cues();
+    const std::set<int> blocked = m_model->blockedCues();
     std::vector<Line> lines;
     QString placeholder;
     if (m_model->document() && m_model->document()->rows().empty())
@@ -93,6 +94,7 @@ void EditList::refresh(const Texts &s)
             line.meta = duration ? clockText(*duration, Rounding::nearest) : QString();
             line.role = row.number == state.liveIndex() ? 1 : row.number == state.armedIndex() ? 2 : 0;
             line.cue = row.number;
+            line.blocked = blocked.count(row.number) > 0;
             lines.push_back(line);
         }
     }
@@ -168,11 +170,17 @@ void EditList::paintEvent(QPaintEvent *)
             painter.setPen(EditStyle::dim);
             painter.drawText(QRect(16, y, numberWidth, rowHeight), Qt::AlignLeft | Qt::AlignVCenter, line.number);
             const int left = 16 + numberWidth + 10;
-            const int labelRight = right - 8 - metaWidth - 8;
+            const int labelRight = right - 8 - metaWidth - 8 - (line.blocked ? 18 : 0);
             painter.setFont(EditStyle::font(17));
             painter.setPen(EditStyle::fg);
-            painter.drawText(QRect(left, y, labelRight - left, rowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                             painter.fontMetrics().elidedText(line.label, Qt::ElideRight, labelRight - left));
+            const QString label = painter.fontMetrics().elidedText(line.label, Qt::ElideRight, labelRight - left);
+            painter.drawText(QRect(left, y, labelRight - left, rowHeight), Qt::AlignLeft | Qt::AlignVCenter, label);
+            if (line.blocked) {
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(EditStyle::live);
+                const int dotX = left + painter.fontMetrics().horizontalAdvance(label) + 8;
+                painter.drawEllipse(QRect(dotX, y + rowHeight / 2 - 5, 10, 10));
+            }
             painter.setFont(meta);
             painter.setPen(EditStyle::dim);
             painter.drawText(QRect(labelRight + 8, y, metaWidth, rowHeight), Qt::AlignRight | Qt::AlignVCenter,

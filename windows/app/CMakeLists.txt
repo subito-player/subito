@@ -26,10 +26,14 @@ if(WIN32)
     target_link_libraries(engine PUBLIC dwmapi ole32)
 endif()
 
-# The show model and what it reads (keys, settings, displays, strings) and the editor, shared by the app and tests.
+# The show model and what it reads (keys, settings, displays, strings), the editor and the safety parts, shared by the
+# app and tests.
 add_library(appcore STATIC appmodel.cpp displays.cpp keyinput.cpp settings.cpp strings.cpp
-    editmode.cpp editlist.cpp editorpanel.cpp inspector.cpp)
+    editmode.cpp editlist.cpp editorpanel.cpp inspector.cpp
+    headless.cpp preflightpanel.cpp preflightrunner.cpp statefile.cpp)
 target_link_libraries(appcore PUBLIC engine)
+# The --mcp show_file_format tool serves this copy, next to the binary as in the zip.
+configure_file("${repo_root}/docs/show-files.md" show-files.md COPYONLY)
 
 add_executable(app WIN32 main.cpp controlwindow.cpp drill.cpp drillwindow.cpp options.cpp)
 set_target_properties(app PROPERTIES OUTPUT_NAME "${APP_NAME}")

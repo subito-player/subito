@@ -528,3 +528,165 @@ QString Texts::action(const KeyResult &result) const
     }
     return {};
 }
+
+// --- Preflight, recovery, logs and the output view (W4) ---
+
+QString Texts::everyClipPlays(int count) const
+{
+    return pick("Minden klip lejátszható (%1)", "Every clip plays (%1)").arg(count);
+}
+
+QString Texts::manual(ManualCheck check) const
+{
+    switch (check) {
+    case ManualCheck::doNotDisturb:
+        return pick("Ne zavarjanak bekapcsolva", "Do not disturb on");
+    case ManualCheck::updates:
+        return pick("Windows Update szüneteltetve", "Windows Update paused");
+    case ManualCheck::background:
+        return pick("Fekete háttér minden kijelzőn", "Black background on every display");
+    case ManualCheck::backup:
+        break;
+    }
+    return pick("Tartalék gép kész", "Backup rig ready");
+}
+
+QString Texts::finding(const Finding &finding) const
+{
+    const bool ok = finding.severity == Severity::ok;
+    switch (finding.kind) {
+    case Finding::Kind::fileMissing:
+        return pick("A fájl hiányzik", "File is missing");
+    case Finding::Kind::notPlayable:
+        return pick("Nem játszható le", "Cannot be played");
+    case Finding::Kind::noVideo:
+        return pick("Nincs benne kép", "Has no picture");
+    case Finding::Kind::size:
+        return pick("Nem 1920x1080, de lejátszható", "Not 1920x1080, still plays");
+    case Finding::Kind::frameRate:
+        return pick("Nem 23,976 fps, de lejátszható", "Not 23.976 fps, still plays");
+    case Finding::Kind::length:
+        return pick("A hossza eltér a tervezett vég + ráhagyás összegétől", "Length differs from planned end + tail");
+    case Finding::Kind::plannedEnd:
+        return pick("A tervezett vég a klip vége után van", "Planned end is after the clip ends");
+    case Finding::Kind::logo:
+        return pick("A logó nem tölthető be: a gombja nem csinál semmit, logó elemként fekete lesz",
+                    "Logo cannot be loaded: its key does nothing, a logo cue shows black");
+    case Finding::Kind::slot:
+        return pick("A slot nem tölthető be, a gombja nem csinál semmit",
+                    "Slot cannot be loaded, its key does nothing");
+    case Finding::Kind::logoNumber:
+        return pick("Nincs ilyen sorszámú logó a műsorban, helyette fekete lesz",
+                    "The show has no logo with this number, shows black instead");
+    case Finding::Kind::emptyShow:
+        return pick("A műsor üres", "The show has no cues");
+    case Finding::Kind::defaultSet:
+        return pick("Az alapkészlet (slots.json) hibás", "The default set (slots.json) is broken");
+    case Finding::Kind::projector:
+        return ok ? pick("Projektor csatlakoztatva", "Projector connected") : pick("Nincs projektor", "No projector");
+    case Finding::Kind::mirrored:
+        return mirroring();
+    case Finding::Kind::refreshRate:
+        return pick("Frissítési gyakoriság", "Refresh rate");
+    case Finding::Kind::betterRefreshRate:
+        return pick("Jobb frissítési gyakoriság is van: Gépház > Rendszer > Kijelző > Speciális kijelző",
+                    "A better refresh rate is available: Settings > System > Display > Advanced display");
+    case Finding::Kind::power:
+        return ok ? pick("Töltő csatlakoztatva", "Power adapter connected")
+                  : pick("Akkumulátorról megy, dugd be a töltőt", "Running on battery, plug in the power adapter");
+    case Finding::Kind::spaces:
+        return ok ? pick("A kijelzők külön Spaces-ben vannak", "Displays have separate Spaces")
+                  : pick("A kijelzők nincsenek külön Spaces-ben", "Displays do not have separate Spaces");
+    case Finding::Kind::sound:
+        return ok ? pick("Hangkimenet", "Sound output")
+                  : pick("A hang egy kijelzőre megy (HDMI/DisplayPort)", "Sound goes to a display (HDMI/DisplayPort)");
+    case Finding::Kind::notChecked:
+        return pick("Nem ellenőrizhető: 10 mp alatt nem nyílt meg, a következő ellenőrzéskor újra próbálja",
+                    "Not checked: it did not open within 10 s, tried again at the next check");
+    case Finding::Kind::windowsOnly:
+        break;
+    }
+    return pick("Itt lejátszható, a Mac appban nem", "Plays here, not on the Mac app");
+}
+
+QString Texts::clipsCannotPlay(int count) const
+{
+    return pick("%1 klip nem játszható", count == 1 ? "1 clip cannot play" : "%1 clips cannot play").arg(count);
+}
+
+QString Texts::warnings(int count) const
+{
+    return pick("%1 figyelmeztetés", count == 1 ? "1 warning" : "%1 warnings").arg(count);
+}
+
+QString Texts::recoverySkipped() const
+{
+    return pick("Helyreállítás kihagyva ismételt összeomlás után", "Recovery skipped after repeated crashes");
+}
+
+QString Texts::recovered(const std::optional<Cue> &cue, double position) const
+{
+    if (!cue)
+        return pick("Helyreállítva.", "Recovered.");
+    if (cue->kind != Cue::Kind::clip)
+        return pick("Helyreállítva. Élő volt: %1.", "Recovered. Was live: %1.").arg(title(*cue));
+    const QString name = number(*cue).isEmpty() ? label(*cue) : number(*cue);
+    const QString time = clockText(position);
+    if (lang == Lang::en)
+        return QString("Recovered. Was playing %1 at %2.").arg(name, time);
+    // "Az" before a vowel or 5 (öt); -nál after a back-vowel seconds word (három, hat, nyolc, nulla, húsz, harminc).
+    const QChar first = name.isEmpty() ? QChar('x') : name.front().toLower();
+    const QString article = QString::fromUtf8("aáeéiíoóöőuúüű5").contains(first) ? "Az" : "A";
+    const int seconds = std::isfinite(position) ? int(std::clamp(position, 0.0, 359999.0)) % 60 : 0;
+    const bool back = seconds % 10 == 3 || seconds % 10 == 6 || seconds % 10 == 8 ||
+                      (seconds % 10 == 0 && (seconds / 10 == 0 || seconds / 10 == 2 || seconds / 10 == 3));
+    return QString::fromUtf8("Helyreállítva. %1 %2 ment %3-%4.").arg(article, name, time, back ? "nál" : "nél");
+}
+
+QString Texts::logsCopied(const QString &folder) const
+{
+    return pick("Naplók az Asztalon: %1", "Logs copied to the Desktop: %1").arg(folder);
+}
+
+QString Texts::logsNotCopied() const
+{
+    return pick("A naplók nem másolhatók az Asztalra", "Cannot copy the logs to the Desktop");
+}
+
+QString Texts::logNotWritten(const QString &file) const
+{
+    return pick("A napló nem írható: %1", "The log cannot be written: %1").arg(file);
+}
+
+QString Texts::presentation(OutputPresentation presentation) const
+{
+    switch (presentation) {
+    case OutputPresentation::fullscreen:
+        return pick("Teljes képernyő", "Fullscreen");
+    case OutputPresentation::window:
+        return pick("Ablakban", "Window");
+    case OutputPresentation::off:
+        break;
+    }
+    return pick("Kikapcsolva", "Off");
+}
+
+QString Texts::confirmPresentation(OutputPresentation presentation) const
+{
+    return pick("Kattints újra: nézet → %1", "Click again: view → %1").arg(this->presentation(presentation));
+}
+
+QString Texts::presentationNotice(OutputPresentation presentation) const
+{
+    switch (presentation) {
+    case OutputPresentation::fullscreen:
+        return {};
+    case OutputPresentation::window:
+        return pick("Próba: a kimenet ablakban van, nem teljes képernyőn",
+                    "Rehearsal: output in a window, not fullscreen");
+    case OutputPresentation::off:
+        break;
+    }
+    return pick("Próba: a kimenet kikapcsolva, a projektor nem kap képet",
+                "Rehearsal: output off, the projector gets no picture");
+}

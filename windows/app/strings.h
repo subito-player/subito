@@ -3,6 +3,8 @@
 #include "engine/player.h"
 #include "keymap.h"
 #include "lang.h"
+#include "outputpresentation.h"
+#include "preflight.h"
 #include "showloader.h"
 #include "slots.h"
 
@@ -211,6 +213,34 @@ struct Texts
 
     // Last key
     QString action(const KeyResult &result) const;
+
+    // --- Preflight, recovery, logs and the output view (W4) ---
+    // The Windows tick list; never saved.
+    enum class ManualCheck { doNotDisturb, updates, background, backup };
+    QString preflight() const { return pick("Ellenőrzés", "Preflight check"); }
+    QString close() const { return pick("Bezárás", "Close"); }
+    QString showSection() const { return pick("Műsor", "Show"); }
+    QString systemSection() const { return pick("Rendszer", "System"); }
+    QString byHand() const { return pick("Kézzel ellenőrizd", "Check by hand"); }
+    QString checking() const { return pick("Ellenőrzés…", "Checking…"); }
+    QString everyClipPlays(int count) const;
+    QString manual(ManualCheck check) const;
+    QString finding(const Finding &finding) const;
+    QString clipsCannotPlay(int count) const;
+    QString warnings(int count) const;
+    QString recoverySkipped() const;
+    // "Was playing 03 at 2:14"; nullopt cue: nothing was live.
+    QString recovered(const std::optional<Cue> &cue, double position) const;
+    QString copyLogs() const { return pick("Naplók másolása az Asztalra", "Copy logs to Desktop"); }
+    QString logsCopied(const QString &folder) const;
+    QString logsNotCopied() const;
+    QString copyingLogs() const { return pick("Másolás…", "Copying…"); }
+    QString logNotWritten(const QString &file) const;
+    QString view() const { return pick("Nézet", "View"); }
+    QString presentation(OutputPresentation presentation) const;
+    QString confirmPresentation(OutputPresentation presentation) const;
+    // Empty while fullscreen: only the rehearsal debug views need a word on the status line.
+    QString presentationNotice(OutputPresentation presentation) const;
 };
 
 // The drill's text in both languages; Hungarian unless options.txt says lang=en. Logs stay English.

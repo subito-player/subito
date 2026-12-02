@@ -26,7 +26,7 @@ extension MCPServer {
             switch name {
             case "show_file_format":
                 guard let format = showFileFormat() else {
-                    throw ToolError("show-files.md is missing from the app bundle: rebuild the app with make app.")
+                    throw ToolError("show-files.md is missing from the app's files: rebuild or reinstall the app.")
                 }
                 (text, outcome) = (format, "ok")
             case "read_show":
@@ -44,11 +44,11 @@ extension MCPServer {
                 }
                 let report = await check(url.path)
                 let note = trashed.map {
-                    "The previous \(url.lastPathComponent) is in the Trash as \($0.lastPathComponent).\n"
+                    "The previous \(url.lastPathComponent) is in the trash as \($0.lastPathComponent).\n"
                 }
                 (text, outcome) = (
                     (note ?? "") + (try Self.text(report)),
-                    "written\(trashed == nil ? "" : ", previous in the Trash"), check \(report.result.rawValue)"
+                    "written\(trashed == nil ? "" : ", previous in the trash"), check \(report.result.rawValue)"
                 )
             case "check_show":
                 let url = try Self.fileURL(arguments["path"])
@@ -152,8 +152,8 @@ extension MCPServer {
         // Unknown counts as open: a write the app later saves over is lost without a word.
         guard let open = openFiles() else {
             throw ToolError(
-                "this server cannot tell whether \(url.lastPathComponent) is open in the app. Start it from inside "
-                    + "the app bundle (.app/Contents/MacOS), not from a bare build binary.")
+                "this server cannot tell whether \(url.lastPathComponent) is open in the app. Start it from the app "
+                    + "itself, not from a bare build binary.")
         }
         let target = Self.canonical(url)
         guard open.contains(where: { Self.canonical($0) == target }) else { return }
