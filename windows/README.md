@@ -98,7 +98,8 @@ archive Qt rebuilt under the same version:
   `run-tests.cmd` (from `tests/run-tests.cmd.in`, CRLF in the zip) expects the app's `Subito` folder beside its own
   (`tst_vectors` replays `mcp.json` through that `Subito.exe`), writes `tst_*-report.txt` next to itself, counts a
   test without a `Totals: ... 0 failed, 0 skipped` line or with a non-zero exit as failed, exits with that count, and
-  waits for a key only when started by a double-click.
+  waits for a key at the end unless started with `/nopause`. A double-click check on `%cmdcmdline%` broke on real
+  Windows: its quotes ended the `if`, so the window closed at once.
 - Bitrise: `release-windows` in `bitrise.yml` has no trigger until the owner adds the tag trigger in the Workflow
   Editor (after hardware run 3). It sources the Nix profile when `/nix` has one, installs Nix with the Determinate
   installer pinned to a tag only when `nix` is still missing, runs `make win-test win-zip` and deploys the zip. Wine
@@ -332,4 +333,4 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | `Subito.exe --mcp` | the 11 `mcp.json` cases that reach no hook the vectors fake answer as the vectors through the exe's stdin, a CRLF line included (`tst_vectors`); the Recycle Bin path is not run | `make win-wine` |
 | Console attach of the GUI exe | `wine cmd /c "Subito.exe --bogus"` prints the usage; `start /wait "" Subito.exe --bogus` sets `%ERRORLEVEL%` to 64 but Wine's bare console shows no text; whether Wine handed in the handles or the exe attached does not show, so the attach is for run 2 | by hand, W4 |
 | Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths`, `tst_core` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |
-| `run-tests.cmd` of the tests zip | runs the three tests and counts failures: all passed, exit 0; with no `Subito` folder beside it, "1 of 3 failed", exit 1. Wine has no `%cmdcmdline%`, so there it always waits for a key; the double-click check is for run 2 | by hand, W6b |
+| `run-tests.cmd` of the tests zip | runs the three tests and counts failures: all passed, exit 0; with no `Subito` folder beside it, "1 of 3 failed", exit 1. It waits for a key unless started with `/nopause` | by hand, W6b |
