@@ -1,0 +1,22 @@
+@echo off
+cd /d "%~dp0"
+set "SUBITO_VECTORS=%~dp0vectors"
+set "SUBITO_EXE=%~dp0..\@APP_NAME@\@APP_NAME@.exe"
+set failed=0
+call :run tst_vectors
+call :run tst_paths
+call :run tst_core
+echo.
+if %failed%==0 (echo All 3 passed.) else (echo %failed% of 3 failed: bring back the tst_*-report.txt files.)
+rem A double-click (cmd /c) closes the window at once, so only then wait for a key.
+setlocal enabledelayedexpansion
+if not "!cmdcmdline:/c=!"=="!cmdcmdline!" pause
+exit /b %failed%
+
+:run
+set ok=0
+%1.exe -o %1-report.txt,txt >nul 2>&1 && findstr /c:" passed, 0 failed, 0 skipped," %1-report.txt >nul 2>&1 && set ok=1
+echo %1:
+findstr /b /c:"Totals" /c:"FAIL!" %1-report.txt 2>nul || echo   no report
+if %ok%==0 set /a failed+=1
+exit /b

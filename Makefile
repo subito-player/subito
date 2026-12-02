@@ -7,7 +7,8 @@ ARCHS := --arch arm64
 APP_DIR := build/$(APP_NAME).app
 
 .DEFAULT_GOAL := app
-.PHONY: app run zip dmg lint format test vectors clean samples check win-lint win-test win-run win-app win-zip win-wine
+.PHONY: app run zip dmg lint format test vectors clean samples check
+.PHONY: win-lint win-test win-run win-app win-zip win-wine win-tests-zip
 
 define INFO_PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -143,6 +144,10 @@ win-app:
 
 win-zip:
 	windows/build.sh zip
+
+# The core's QtTest programs and vectors for a Windows PC, apart from the app's zip (windows/HARDWARE-RUN-2.md).
+win-tests-zip:
+	windows/build.sh tests-zip
 
 # The exe's --version and the core's QtTest programs under Wine; skips (exit 0) only on a Mac without Rosetta.
 win-wine: win-app
