@@ -268,7 +268,7 @@ void EditMode::writePicture(int number, const PictureChange &change)
     const std::optional<Concert> concert =
         m_model->m_document ? m_model->m_document->concert() : std::optional<Concert>();
     const std::optional<PictureWrite> write = Pictures::write(change, number, shown, concert, pictureScope());
-    if (!write || (write->defaultSet && !defaultSetReadable()))
+    if (!write || (write->defaultSet && !defaultSetUsable()))
         return;
     // The concert's setting first, so the new default file is the one shown when the engine reloads it.
     if (write->concert) {
@@ -459,15 +459,13 @@ void EditMode::setDefaultPicture(int number, const SlotOverride &change)
     if (!canEdit() || number < 1 || number > pictureCount)
         return;
     commitDrafts();
-    if (!defaultSetReadable())
+    if (!defaultSetUsable())
         return;
     const QString path = m_model->m_settings->file(SlotSet::fileName);
     const auto [fresh, error] = SlotSet::load(path);
-    // load reports a file it could not open as fileMissing, as Swift does; that file is not broken.
-    if (error && error->kind == ShowError::Kind::fileMissing) {
-        logLine("error: cannot read " + path + ", the picture change is refused");
-        m_model->m_problems.push_back({Problem::Kind::defaultSetUnreadable, SlotSet::fileName});
-        emit m_model->changed();
+    // Changed since the check: load reports an unopenable file as fileMissing, as Swift does; neither is broken.
+    if (error && (error->kind == ShowError::Kind::fileMissing || error->kind == ShowError::Kind::unsupportedFormat)) {
+        defaultSetUsable();
         return;
     }
     SlotSet set = fresh;
@@ -509,15 +507,27 @@ bool EditMode::saveDefaultSlots(const SlotSet &set, bool overBroken)
     }
 }
 
-bool EditMode::defaultSetReadable()
+bool EditMode::defaultSetUsable()
 {
     const QString path = m_model->m_settings->file(SlotSet::fileName);
     m_model->removeProblems(Problem::Kind::defaultSetUnreadable);
-    QFile file(path);
-    if (!QFileInfo::exists(path) || file.open(QIODevice::ReadOnly))
+    if (!QFileInfo::exists(path))
         return true;
-    logLine("error: cannot read " + path + ": " + file.errorString() + ", the picture change is refused");
-    m_model->m_problems.push_back({Problem::Kind::defaultSetUnreadable, SlotSet::fileName});
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        logLine("error: cannot read " + path + ": " + file.errorString() + ", the picture change is refused");
+        m_model->m_problems.push_back({Problem::Kind::defaultSetUnreadable, SlotSet::fileName});
+        emit m_model->changed();
+        return false;
+    }
+    [[maybe_unused]] const auto [set, error] = SlotSet::load(path);
+    if (!error || error->kind != ShowError::Kind::unsupportedFormat)
+        return true;
+    logLine("default set: " + path + " comes from a newer app, the picture change is refused");
+    m_model->removeProblems(Problem::Kind::defaultSet);
+    Problem problem{Problem::Kind::defaultSet};
+    problem.showError = error;
+    m_model->m_problems.push_back(problem);
     emit m_model->changed();
     return false;
 }

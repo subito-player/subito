@@ -150,8 +150,8 @@ private:
     void perform(const Edit &edit);
     void write(const QString &file, const ShowDocument &document);
     bool saveDefaultSlots(const SlotSet &set, bool overBroken);
-    // An existing slots.json the app cannot open is the owner's file in use, never a broken one.
-    bool defaultSetReadable();
+    // An existing slots.json the app cannot open, or one a newer app wrote, is the owner's file, never a broken one.
+    bool defaultSetUsable();
     void writePicture(int number, const PictureChange &change);
     void showNotice(const EditNotice &notice);
     QString value(const Field &field) const;
