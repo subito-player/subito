@@ -24,6 +24,8 @@ make app      # ad-hoc signed Apple Silicon .app in build/
 make zip      # zipped .app for sharing
 make dmg      # disk image: open it, drag Subito to Applications
 make samples  # test clips, logos, a movie and a concert in build/samples (needs ffmpeg or nix)
+make win-test # Windows app: native Mac build of the Qt code and its tests (needs nix)
+make win-zip  # Windows app: cross-built portable zip in build/ (windows/README.md)
 ```
 
 ## Run
