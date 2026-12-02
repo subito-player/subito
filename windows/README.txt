@@ -7,8 +7,9 @@ Magyarul (English below)
 2. Ha a Windows azt írja, "A Windows megvédte a számítógépet" (Windows
    protected your PC): További információ (More info), majd Futtatás
    mindenképp (Run anyway). A program nincs aláírva, ezért kérdez.
-3. Telepítés (Install), majd Befejezés (Finish). A Subito elindul; a Start
-   menüben és az Asztalon is ott van.
+3. Telepítés (Install), majd Befejezés (Finish). A Subito elindul. A Start
+   menüben ott van, és az Asztalon is, ha a Befejezés előtt bejelölve
+   hagytad a "Parancsikon az Asztalon" négyzetet.
 
 Telepítés nélkül: jobb kattintás a Subito-...-windows-x64.zip fájlon, Összes
 kibontása (Extract All), aztán dupla kattintás a kibontott Subito mappában a
@@ -29,8 +30,8 @@ English
 1. Double-click Subito-...-setup.exe.
 2. If Windows says "Windows protected your PC": More info, then Run anyway.
    The app is not signed, so Windows asks.
-3. Install, then Finish. Subito starts; it is in the Start menu and on the
-   Desktop too.
+3. Install, then Finish. Subito starts. The Start menu has it, and the
+   Desktop too if you left the "Desktop shortcut" box ticked before Finish.
 
 Without installing: right-click Subito-...-windows-x64.zip, Extract All,
 then double-click Subito.exe in the extracted Subito folder. Never start it

@@ -314,9 +314,10 @@ GL contexts. Report the commands you ran and their results.
   most other libraries from their git heads, so its tag does not fix their commits; `scripts/release-sources.sh` pins
   each of the 349 parts at the commit of the 20261108 build. `scripts/release-sources.sh --copyleft` fetches them
   into `build/release/sources` and writes `build/release/Subito-<v>-windows-x64-copyleft-sources.tar`, only the rows
-  whose licence is GPL, LGPL or MPL with no permissive choice (so not `FTL OR GPL` or `BSD-3-Clause OR GPL`) plus
-  `qtbase-everywhere-src-<qt>.tar.xz`, and `build/release/Subito-<v>-windows-x64-SOURCES.tsv`, every part with its
-  licence, exact revision and download link. Both go on the release; the permissive parts only in the list.
+  whose licence is GPL, LGPL or MPL with no permissive choice (so not `FTL OR GPL` or `BSD-3-Clause OR GPL`; for a
+  crate, the `license` of its `Cargo.toml`) plus `qtbase-everywhere-src-<qt>.tar.xz`, and
+  `build/release/Subito-<v>-windows-x64-SOURCES.tsv`, every part with its licence, exact revision and download
+  link. Both go on the release; the permissive parts only in the list.
 - Then the owner: enable the Bitrise workflow, tag, upload the installer, the zip, the `mpv-dev` archive, the copyleft
   sources tar and `SOURCES.tsv`.
   This file gets a "Done" line.

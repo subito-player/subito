@@ -151,4 +151,8 @@ Its own lines only; the pages' Hungarian (Telepítés, Befejezés, the folder pa
 |---|---|---|
 | A(z) Subito fut: előbb lépj ki belőle (Ctrl+Q kétszer), aztán próbáld újra. | Subito is running: quit it first (Ctrl+Q twice), then try again. |  |
 | Parancsikon az Asztalon | Desktop shortcut |  |
+| A(z) Subito.exe még használatban van, talán a Claude miatt: előbb zárd be a Claude-ot és a programot, aztán próbáld újra. | Subito.exe is still in use, possibly by Claude: quit Subito and Claude first, then try again. |  |
+| A(z) %1 mappában már más fájlok vannak. Válassz egy üres mappát, vagy egy korábbi Subito-telepítés mappáját. | %1 already holds other files. Pick an empty folder, or the folder of an earlier Subito install. |  |
+| A(z) Subito %1 fájlja nem törölhető, ezért az Alkalmazások között marad: lépj ki belőle, aztán távolítsd el újra. | %1 files of Subito could not be removed, so Apps & features keeps listing it: quit Subito, then uninstall again. |  |
+| A(z) %1 mappa megmarad: olyan fájlok vannak benne, amelyeket nem a telepítő tett oda. | %1 stays: it holds files the installer did not put there. |  |
 | A beállítások, a billentyűkiosztás, a slotok és a naplók megmaradnak: %APPDATA%\Subito és %LOCALAPPDATA%\Subito\Logs. | Settings, key map, slots and logs stay: %APPDATA%\Subito and %LOCALAPPDATA%\Subito\Logs. |  |

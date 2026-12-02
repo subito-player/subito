@@ -113,9 +113,11 @@ archive Qt rebuilt under the same version:
   as for the Mac app. Then the sources `THIRD-PARTY.md` promises (`docs/windows-plan.md`, W7):
   `scripts/release-sources.sh --copyleft` fetches the 349 parts of `libmpv-2.dll` into `build/release/sources` and
   writes `build/release/Subito-X.Y.Z-windows-x64-copyleft-sources.tar`, only the rows whose licence is GPL, LGPL or
-  MPL with no permissive choice (so not `FTL OR GPL` or `BSD-3-Clause OR GPL`) plus
-  `qtbase-everywhere-src-<qt>.tar.xz`, and `build/release/Subito-X.Y.Z-windows-x64-SOURCES.tsv` (every part with its
-  licence, exact revision and download link). Upload them with the installer, the zip and the pinned libmpv archive:
+  MPL with no permissive choice (so not `FTL OR GPL` or `BSD-3-Clause OR GPL`; a crate's licence is the `license`
+  of its `Cargo.toml`, and a crate without one stops the script) plus `qtbase-everywhere-src-<qt>.tar.xz`, and
+  `build/release/Subito-X.Y.Z-windows-x64-SOURCES.tsv` (every part with its licence, exact revision and download
+  link). It prints each part that names GPL, LGPL or MPL but stays out for a permissive choice (today `zstd`,
+  `freetype2` and the crate `r-efi`). Upload them with the installer, the zip and the pinned libmpv archive:
   `gh release upload vX.Y.Z build/Subito-X.Y.Z-windows-x64-setup.exe build/Subito-X.Y.Z-windows-x64.zip
   build/release/Subito-X.Y.Z-windows-x64-copyleft-sources.tar build/release/Subito-X.Y.Z-windows-x64-SOURCES.tsv
   build/windows/download/mpv-dev-x86_64-20261108-git-55d3feb45c.7z`.
@@ -133,20 +135,36 @@ as the second download.
   Start menu shortcut, a desktop shortcut (a box on the finish page, ticked; a silent install makes it), "Run Subito"
   on the finish page. Pages: the folder (Install), then finish. Hungarian when Windows' display language is
   Hungarian, else English.
+- The folder: one that holds files but no `installed-files.txt` (the Desktop, Documents, a drive root) gets
+  `\Subito` added, as NSIS installers do; when that one holds other files too, the installer says so and stays on
+  the folder page (a silent run with that `/D` exits 2). So it never writes over, or later deletes, a file it did not
+  put there.
 - Registry: one key, `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<BUNDLE_ID>` (`DisplayName`,
   `DisplayVersion`, `DisplayIcon`, `InstallLocation`, `UninstallString`, `QuietUninstallString`, `URLInfoAbout`, no
-  `Publisher`, `NoModify`, `NoRepair`, `EstimatedSize` in KB), so Apps & features lists the app and runs its
-  uninstaller. Nothing else: the app itself still never writes the registry, and the zip writes nothing at all.
+  `Publisher`, `NoModify`, `NoRepair`, `EstimatedSize` in KB, and `DesktopShortcut` = 1 when the installer made the
+  desktop shortcut), so Apps & features lists the app and runs its uninstaller. Nothing else: the app itself still
+  never writes the registry, and the zip writes nothing at all.
 - `installed-files.txt` in the install folder lists every file and folder the install put there (`build.sh` writes it
-  from the folder: files, then each folder after its contents). An upgrade, installing over it, first deletes what the
-  old list names, so a DLL a newer version dropped does not stay, then copies the new folder. The uninstaller deletes
-  what the list names, `Uninstall.exe`, both shortcuts and the key. Neither deletes the folder as a whole (it may be
-  one the user typed, with other files in it), and neither touches `%APPDATA%\Subito` (settings, key map, slots,
-  state) or `%LOCALAPPDATA%\Subito\Logs`, which the uninstaller's page says.
-- Both refuse while Subito runs: they open the app's instance mutex `Local\<BUNDLE_ID>` as `instanceRunning` does
-  (`platform_win.cpp`) and ask to quit it with Ctrl+Q twice: Retry or Cancel. A silent run cancels; the installer
-  then exits 2. `Subito.exe --mcp` (Claude) holds no mutex: while it runs, its exe cannot be replaced and NSIS's own
-  "cannot write" box offers Retry.
+  from the folder: files, then each folder after its contents). The installer and the uninstaller act on a line only
+  when it is a path inside the folder: an empty line, `..`, `:`, `*`, `?` or a leading `\` or `/` is skipped.
+- Upgrade, installing over it: the new files go over the old ones first (`AllowSkipFiles off`: a file that cannot be
+  written stops the install, a silent one exits 2), then the new list is written, then what the old list names and
+  the new one does not is deleted, so a DLL a newer version dropped does not stay. A copy that fails leaves the old
+  list and its files as they were.
+- Uninstall: deletes what the list names (folders only when empty), then the list, `Uninstall.exe`, the Start menu
+  shortcut, the desktop shortcut when `DesktopShortcut` marks it as the installer's, and the key. When a listed file
+  cannot be deleted, it stops there: the list, `Uninstall.exe`, the shortcuts and the key stay, so Apps & features
+  still lists it for another try, and the details say so (a silent run exits 2). A folder that still holds the
+  user's own files stays, and the details say that too; the key goes, as nothing of the app is left. Neither the
+  installer nor the uninstaller deletes the folder as a whole, and neither touches `%APPDATA%\Subito` (settings, key
+  map, slots, state) or `%LOCALAPPDATA%\Subito\Logs`, which the uninstaller's page says.
+- The desktop shortcut: made only where no `Subito.lnk` is on the Desktop yet, and then marked in the key; an upgrade
+  deletes and remakes only a marked one. A `Subito.lnk` of the user's own is never replaced or deleted.
+- Both refuse while Subito runs, before they change anything: they open the app's instance mutex
+  `Local\<BUNDLE_ID>` as `instanceRunning` does (`platform_win.cpp`), and they try to open `Subito.exe` for writing,
+  which Windows refuses while any process runs it, `Subito.exe --mcp` (Claude) included, which takes no mutex. Then
+  they ask to quit Subito (Ctrl+Q twice), or Subito and Claude: Retry or Cancel; a silent run cancels and exits 2. A
+  rename would not tell: a running exe can be renamed (checked under Wine against `--mcp`, as on Windows).
 - `make win-setup` fails when a name in the folder is not ASCII or holds `*` or `?` (the installer reads the list in
   the ANSI code page, and NSIS's Delete takes wildcards), when the result is not a 32-bit PE (the NSIS stub is
   x86), or when it imports a DLL that is not part of Windows (`check_imports`; the stub adds `comctl32.dll`).
@@ -154,7 +172,8 @@ as the second download.
   Public License, whose terms ask for a "source available" statement; zlib keeps the installer to the zlib/libpng
   licence (`THIRD-PARTY.md`, `licenses/NSIS-COPYING.txt`).
 - Silent: `Subito-<v>-windows-x64-setup.exe /S [/D=<folder>]` (`/D` last and without quotes), `Uninstall.exe /S`,
-  which returns at once and goes on from a copy in `%TEMP%`.
+  which returns at once and goes on from a copy in `%TEMP%` (`Uninstall.exe /S _?=<install folder>` runs in place and
+  returns its exit code, but cannot delete itself).
 
 ## Layout
 
@@ -385,7 +404,11 @@ error; it prints "skipped" and passes only on a Mac without Rosetta. On exit it 
 | `Subito.exe --mcp` | the 11 `mcp.json` cases that reach no hook the vectors fake answer as the vectors through the exe's stdin, a CRLF line included (`tst_vectors`); the Recycle Bin path is not run | `make win-wine` |
 | Console attach of the GUI exe | `wine cmd /c "Subito.exe --bogus"` prints the usage; `start /wait "" Subito.exe --bogus` sets `%ERRORLEVEL%` to 64 but Wine's bare console shows no text; whether Wine handed in the handles or the exe attached does not show, so the attach is for run 2 | by hand, W4 |
 | Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths`, `tst_core` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |
-| The installer, silent (`/S /D=C:\subito-setup-test\Subito`) | installs; the installed `Subito.exe --version` prints `Subito <VERSION>`; the uninstall key holds exactly its ten values; Start menu and desktop shortcuts. Over it again: a file the old list names goes, a file of the user's stays. `Uninstall.exe /S`: folder, key and shortcuts gone, a file in `%APPDATA%\Subito` and one in `%LOCALAPPDATA%\Subito\Logs` kept | `make win-wine` |
-| The installer while Subito runs | the GUI on the null display driver holds the mutex: `setup.exe /S` exits 2 and installs nothing; `Uninstall.exe /S` leaves every file; with the app ended, both work | by hand |
+| The installer, silent | `/D` to a folder holding a file of its own and a `Subito` folder holding one: exit 2, nothing written. `/D=C:\subito-setup-test` holding `README.txt`: installs into `C:\subito-setup-test\Subito`; `Subito.exe --version` prints `Subito <VERSION>`; the key holds exactly its eleven values; Start menu and desktop shortcuts | `make win-wine` |
+| Upgrades over it | a file the old list names and the new one does not goes, a file of the user's in the folder stays, no `.new` list is left; with `platforms/` unwritable (a failed copy): exit 2, the old list and its file stay, and the next upgrade finishes it | `make win-wine` |
+| `Uninstall.exe /S` | with `tls/` undeletable: list, `Uninstall.exe`, Start menu shortcut and key stay; then: everything listed, both shortcuts and the key go, the folder stays for the user's file. `README.txt` beside it, a file in `%APPDATA%\Subito` and one in `%LOCALAPPDATA%\Subito\Logs` kept throughout | `make win-wine` |
+| A `Subito.lnk` of the user's on the Desktop | the install leaves it and writes no `DesktopShortcut`; the uninstall leaves it | `make win-wine` |
+| `Subito.exe --mcp` running from the install | the setup exits 2; `Uninstall.exe /S _?=` exits 2; both change nothing | `make win-wine` |
+| The installer while the Subito GUI runs | the GUI on the null display driver holds the mutex: `setup.exe /S` exits 2 and installs nothing; `Uninstall.exe /S` leaves every file; with the app ended, both work | by hand |
 | The installer's pages, language pick, SmartScreen, Apps & features | not probed: no display driver, Wine has no SmartScreen or Settings app | |
 | `run-tests.cmd` of the tests zip | runs the three tests and counts failures: all passed, exit 0; with no `Subito` folder beside it, "1 of 3 failed", exit 1. It waits for a key unless started with `/nopause` | by hand, W6b |
