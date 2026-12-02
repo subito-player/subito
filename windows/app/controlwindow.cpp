@@ -121,6 +121,11 @@ QString keyText(const Texts &s, const KeyMap &map, const Command &command)
     return chords.empty() ? QStringLiteral("-") : s.key(chords.front());
 }
 
+QString rectText(const QRect &rect)
+{
+    return QString("%1,%2 %3x%4").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height());
+}
+
 bool isVideo(const QString &path)
 {
     return ShowLoader::playableExtensions.contains(paths::extension(path).toLower());
@@ -154,91 +159,74 @@ QString elidedHtml(const QString &html, const QFont &font, int width)
 }
 } // namespace
 
-// A label that never sets the window's minimum width: what does not fit ends in "…".
-class ElidedLabel : public QLabel
+void ElidedLabel::setFullText(const QString &text)
 {
-public:
-    using QLabel::QLabel;
-    std::function<void()> onClick;
+    if (text == m_full && m_natural.isValid())
+        return;
+    m_full = text;
+    measure();
+}
 
-    void setFullText(const QString &text)
-    {
-        if (text == m_full && m_natural.isValid())
-            return;
-        m_full = text;
+void ElidedLabel::setPreferredWidth(int width)
+{
+    m_preferred = width;
+    updateGeometry();
+}
+
+QSize ElidedLabel::sizeHint() const
+{
+    const QSize natural = m_natural.isValid() ? m_natural : QLabel::sizeHint();
+    return m_preferred > 0 ? QSize(m_preferred, natural.height()) : natural;
+}
+
+void ElidedLabel::resizeEvent(QResizeEvent *event)
+{
+    QLabel::resizeEvent(event);
+    fit();
+}
+
+// A style sheet's padding or a new font changes the full text's size.
+void ElidedLabel::changeEvent(QEvent *event)
+{
+    QLabel::changeEvent(event);
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::FontChange)
         measure();
+}
+
+void ElidedLabel::mousePressEvent(QMouseEvent *event)
+{
+    if (onClick)
+        onClick();
+    else
+        QLabel::mousePressEvent(event);
+}
+
+void ElidedLabel::measure()
+{
+    if (text() != m_full)
+        QLabel::setText(m_full);
+    m_natural = QLabel::sizeHint();
+    updateGeometry();
+    fit();
+}
+
+void ElidedLabel::fit()
+{
+    const int room = contentsRect().width() - 2 * margin();
+    QString shown = m_full;
+    if (textFormat() == Qt::RichText) {
+        QTextDocument document;
+        document.setDefaultFont(font());
+        document.setDocumentMargin(0);
+        document.setHtml(m_full);
+        if (document.idealWidth() > room)
+            shown = elidedHtml(m_full, font(), room);
+    } else {
+        shown = fontMetrics().elidedText(m_full, Qt::ElideRight, room);
     }
-
-    // What the layout plans for, whatever the text; 0 plans for the text's own width.
-    void setPreferredWidth(int width)
-    {
-        m_preferred = width;
-        updateGeometry();
-    }
-
-    QSize sizeHint() const override
-    {
-        const QSize natural = m_natural.isValid() ? m_natural : QLabel::sizeHint();
-        return m_preferred > 0 ? QSize(m_preferred, natural.height()) : natural;
-    }
-
-    QSize minimumSizeHint() const override { return {0, sizeHint().height()}; }
-
-protected:
-    void resizeEvent(QResizeEvent *event) override
-    {
-        QLabel::resizeEvent(event);
-        fit();
-    }
-
-    // A style sheet's padding or a new font changes the full text's size.
-    void changeEvent(QEvent *event) override
-    {
-        QLabel::changeEvent(event);
-        if (event->type() == QEvent::StyleChange || event->type() == QEvent::FontChange)
-            measure();
-    }
-
-    void mousePressEvent(QMouseEvent *event) override
-    {
-        if (onClick)
-            onClick();
-        else
-            QLabel::mousePressEvent(event);
-    }
-
-private:
-    void measure()
-    {
-        if (text() != m_full)
-            QLabel::setText(m_full);
-        m_natural = QLabel::sizeHint();
-        updateGeometry();
-        fit();
-    }
-
-    void fit()
-    {
-        const int room = contentsRect().width() - 2 * margin();
-        QString shown = m_full;
-        if (textFormat() == Qt::RichText) {
-            QTextDocument document;
-            document.setDefaultFont(font());
-            document.setDocumentMargin(0);
-            document.setHtml(m_full);
-            if (document.idealWidth() > room)
-                shown = elidedHtml(m_full, font(), room);
-        } else {
-            shown = fontMetrics().elidedText(m_full, Qt::ElideRight, room);
-        }
-        if (shown != text())
-            QLabel::setText(shown);
-    }
-
-    QString m_full;
-    QSize m_natural;
-    int m_preferred = 0;
-};
+    if (shown != text())
+        QLabel::setText(shown);
+}
 
 // Black until the engine is attached, and for good when graphics failed; sized like a preview.
 class BlackPreview : public QWidget
@@ -316,11 +304,13 @@ public:
         setSizePolicy(QSizePolicy::Expanding, style == Style::go ? QSizePolicy::Expanding : QSizePolicy::Fixed);
     }
 
+    // Kept out of QAbstractButton's text, where an "&" would become a shortcut; screen readers get it as the name.
     void set(const QString &label, const QString &key, bool on)
     {
-        if (label == text() && key == m_key && on == m_on)
+        if (label == m_label && key == m_key && on == m_on)
             return;
-        setText(label);
+        m_label = label;
+        setAccessibleName(label);
         m_key = key;
         m_on = on;
         update();
@@ -344,7 +334,7 @@ protected:
         painter.drawRoundedRect(QRectF(rect()).adjusted(width / 2, width / 2, -width / 2, -width / 2), 7, 7);
         const bool go = m_style == Style::go;
         const QRect inner = rect().adjusted(ControlLayout::keyPadding, 0, -ControlLayout::keyPadding, 0);
-        const ControlLayout::KeyLabel label = ControlLayout::keyLabel(text(), go, inner.width());
+        const ControlLayout::KeyLabel label = ControlLayout::keyLabel(m_label, go, inner.width());
         const QFont keyFont = uiFont(13, QFont::Normal, true);
         const int labelHeight = QFontMetrics(label.font).height();
         const int keyHeight = QFontMetrics(keyFont).height();
@@ -360,6 +350,7 @@ protected:
 
 private:
     Style m_style;
+    QString m_label;
     QString m_key;
     bool m_on = false;
 };
@@ -1087,29 +1078,49 @@ bool ControlWindow::overflows(Qt::WindowStates states, const QRect &client, cons
     return !available.adjusted(-1, -1, 1, 1).contains(client);
 }
 
-// Maximizing again is all it takes; twice without effect means Windows insists, so it is only logged.
+void ControlWindow::setFitHooks(std::function<QRect()> available, std::function<void(const QRect &)> refit)
+{
+    m_availableArea = std::move(available);
+    m_refit = std::move(refit);
+}
+
+// The maximized rectangle set again, never a restore or a show: nothing flashes, nothing takes the focus.
 void ControlWindow::keepOnScreen()
 {
     QScreen *screen = this->screen();
     if (!screen)
         return;
-    const QRect available = screen->availableGeometry();
+    const QRect available = m_availableArea ? m_availableArea() : screen->availableGeometry();
     const QSize minimum = minimumSize().expandedTo(minimumSizeHint());
+    const QString measured = "client " + rectText(geometry()) + ", available " + rectText(available);
     if (minimum.width() > available.width() || minimum.height() > available.height())
-        logGeometry("larger than its screen's work area at its minimum size");
+        logLine(QString("control window: minimum %1x%2 is larger than the work area: %3")
+                    .arg(minimum.width())
+                    .arg(minimum.height())
+                    .arg(measured));
     if (!overflows(windowState(), geometry(), available, minimum)) {
+        if (m_refits > 0)
+            logLine("control window: fits after the refit: " + measured);
         m_refits = 0;
         return;
     }
+    // Twice without effect means Windows insists: said once, then left until the window fits again.
     if (m_refits >= 2) {
-        logGeometry("still larger than its screen, left so");
+        if (m_refits++ == 2)
+            logLine("control window: still outside its work area, left so: " + measured);
         return;
     }
     ++m_refits;
-    logGeometry("larger than its screen, maximized again");
-    showNormal();
-    move(available.topLeft());
-    showMaximized();
+    // Maximized, the side and bottom borders lie outside the work area and the caption inside it.
+    const QMargins frame = windowHandle()->frameMargins();
+    const int caption = std::max(0, frame.top() - frame.bottom());
+    const QRect target(available.left(), available.top() + caption, available.width(), available.height() - caption);
+    logLine(
+        QString("control window: refit %1 of 2: %2, client set to %3").arg(m_refits).arg(measured, rectText(target)));
+    if (m_refit)
+        m_refit(target);
+    else
+        windowHandle()->setGeometry(target);
 }
 
 void ControlWindow::logGeometry(const QString &why)
@@ -1122,23 +1133,21 @@ void ControlWindow::logGeometry(const QString &why)
         state << "maximized";
     if (states & Qt::WindowFullScreen)
         state << "fullscreen";
-    const auto rect = [](const QRect &r) {
-        return QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
-    };
     const QScreen *screen = this->screen();
-    const QString where = screen ? QString("%1 %2, available %3, %4 dpi")
-                                       .arg(screen->name(), rect(screen->geometry()), rect(screen->availableGeometry()))
-                                       .arg(screen->logicalDotsPerInch())
-                                 : QString("none");
+    const QString where =
+        screen ? QString("%1 %2, available %3, %4 dpi")
+                     .arg(screen->name(), rectText(screen->geometry()), rectText(screen->availableGeometry()))
+                     .arg(screen->logicalDotsPerInch())
+               : QString("none");
     const QSize minimum = minimumSize().expandedTo(minimumSizeHint());
-    logLine(
-        QString("control window: %1: %2, frame %3, client %4, %5x, screen %6, minimum %7x%8; native %9")
-            .arg(why, state.isEmpty() ? QString("normal") : state.join('+'), rect(frameGeometry()), rect(geometry()))
-            .arg(devicePixelRatioF())
-            .arg(where)
-            .arg(minimum.width())
-            .arg(minimum.height())
-            .arg(windowHandle() ? Platform::outputRects(windowHandle()) : QString("none")));
+    logLine(QString("control window: %1: %2, frame %3, client %4, %5x, screen %6, minimum %7x%8; native %9")
+                .arg(why, state.isEmpty() ? QString("normal") : state.join('+'), rectText(frameGeometry()),
+                     rectText(geometry()))
+                .arg(devicePixelRatioF())
+                .arg(where)
+                .arg(minimum.width())
+                .arg(minimum.height())
+                .arg(windowHandle() ? Platform::outputRects(windowHandle()) : QString("none")));
 }
 
 void ControlWindow::keyPressEvent(QKeyEvent *event)

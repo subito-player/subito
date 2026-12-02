@@ -4,6 +4,7 @@
 #include "engine/compositor.h"
 
 #include <QFont>
+#include <QLabel>
 #include <QPixmap>
 #include <QPointer>
 #include <QRect>
@@ -21,7 +22,6 @@ class BlackPreview;
 class CueListView;
 class DisplayWatcher;
 class EditorPanel;
-class ElidedLabel;
 class Engine;
 class KeyButton;
 class KeysPanel;
@@ -37,6 +37,34 @@ class QPushButton;
 class QScrollArea;
 class QSlider;
 class QWidget;
+
+// A label that never sets the window's minimum width: what does not fit ends in "…", rich text keeping its colours.
+class ElidedLabel : public QLabel
+{
+public:
+    using QLabel::QLabel;
+    std::function<void()> onClick;
+
+    void setFullText(const QString &text);
+    QString fullText() const { return m_full; }
+    // What the layout plans for, whatever the text; 0 plans for the text's own width.
+    void setPreferredWidth(int width);
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override { return {0, sizeHint().height()}; }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+    void changeEvent(QEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+
+private:
+    void measure();
+    void fit();
+
+    QString m_full;
+    QSize m_natural;
+    int m_preferred = 0;
+};
 
 // The control window's text rules, shared with tst_window: no text ever widens the window or overlaps another.
 namespace ControlLayout {
@@ -81,6 +109,8 @@ public:
 
     // Maximized but leaving the work area, while its minimum fits there: maximize it again.
     static bool overflows(Qt::WindowStates states, const QRect &client, const QRect &available, const QSize &minimum);
+    // A fit check's work area and its refit; tst_window stands in for a real screen.
+    void setFitHooks(std::function<QRect()> available, std::function<void(const QRect &)> refit);
 
 protected:
     bool event(QEvent *event) override;
@@ -124,6 +154,8 @@ private:
     QTimer m_resizeLog;
     QTimer m_fitCheck;
     int m_refits = 0;
+    std::function<QRect()> m_availableArea;
+    std::function<void(const QRect &)> m_refit;
     QString m_coveredBy;
     bool m_picking = false;
 

@@ -124,7 +124,7 @@ QString zipName(const QDateTime &now)
     return QString("%1-logs-%2.zip").arg(AppInfo::name, now.toString("yyyyMMdd-HHmmss"));
 }
 
-std::optional<QString> zip(const QString &folder, const QString &zipName, const QString &tar)
+std::optional<QString> zip(const QString &folder, const QString &zipName, const QString &tar, int timeoutMs)
 {
     const QFileInfo source(folder);
     const QString target = source.absolutePath() + '/' + zipName;
@@ -134,12 +134,13 @@ std::optional<QString> zip(const QString &folder, const QString &zipName, const 
     // Relative ASCII names: tar.exe reads arguments in the ANSI code page, the working folder goes in as UTF-16.
     process.setWorkingDirectory(source.absolutePath());
     process.start(tar, {"-a", "-c", "-f", zipName, source.fileName()});
-    const bool finished = process.waitForFinished(60000);
+    const bool finished = process.waitForFinished(timeoutMs);
     if (!finished || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0 ||
         QFileInfo(target).size() == 0) {
+        // A hung tar may hold the zip open; once killed it lets go, so the half-written file can go.
         if (!finished) {
             process.kill();
-            process.waitForFinished();
+            process.waitForFinished(5000);
         }
         QFile::remove(target);
         return std::nullopt;

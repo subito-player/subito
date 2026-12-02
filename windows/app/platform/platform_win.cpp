@@ -315,9 +315,13 @@ void placeOutput(QWindow *output, QScreen *screen, const OutputStyle &style)
     }
     placing = nullptr;
     logLine("output: placed on " + screen->name() + ": " + outputRects(output));
-    // A display that just arrived brings its own taskbar, topmost too: raised over it now and once it has settled.
+    // Over a new display's own taskbar now and once it settles; fullscreen only (moves blocked), as the watchdog.
+    if (movable)
+        return;
     keepOnTop(output);
     QTimer::singleShot(100, output, [output] {
+        if (movable)
+            return;
         const QStringList above = keepOnTop(output);
         if (!above.isEmpty())
             logLine("output: raised over " + above.join(", ") + " after placing");
