@@ -1,8 +1,8 @@
 # Windows app
 
 The Windows port of Subito: C++17, Qt 6.10.3 Widgets, libmpv. Plan, calls and checkpoints: `docs/windows-plan.md`.
-Built and tested on the Mac; nothing is installed system-wide. So far (W0): a window with the app name and version,
-and `Subito.exe --version`.
+Built and tested on the Mac; nothing is installed system-wide. So far: a window with the app name and version,
+`Subito.exe --version` (W0), and the core's show state, key map, show files and path rules (W2b).
 
 ## Build (on the Mac)
 
@@ -11,11 +11,12 @@ make win-lint   # clang-format check of windows/ (.clang-format)
 make win-test   # native Mac build, QtTest, 90% line gate on windows/core
 make win-app    # cross build into build/windows/Subito/ (portable folder)
 make win-zip    # build/Subito-<VERSION>-windows-x64.zip
-make win-wine   # Subito.exe --version under Wine (see Wine)
+make win-wine   # Subito.exe --version and the core's tests under Wine (see Wine)
 ```
 
-`windows/build.sh lint | test | app | zip` does the work inside a Nix shell; `windows/wine.sh` runs Wine. Needs Nix and
-the network on the first run, which puts about 2 GB into `build/windows/` (1.1 GB of it Wine); later runs reuse it.
+`windows/build.sh lint | test | app | zip | tests` does the work inside a Nix shell; `windows/wine.sh` runs Wine.
+Needs Nix and the network on the first run, which puts about 2 GB into `build/windows/` (1.1 GB of it Wine); later
+runs reuse it.
 Format a file with the pinned clang-format:
 `nix shell github:NixOS/nixpkgs/<rev>#clang-tools --command clang-format -i <file>` (`<rev>`: see Pins).
 
@@ -25,8 +26,7 @@ Format a file with the pinned clang-format:
 - Runtime split: Qt is built with MinGW 13.1 (posix threads), Nix's gcc with mcfgthread. The exe links its own C++
   runtime statically, and `libstdc++-6`, `libgcc_s_seh-1` and `libwinpthread-1` in the folder are Qt's own.
 - Native build (`win-test`, never shipped): Xcode's clang, the same `clang_64` Qt, libmpv from Nix's
-  `mpv-unwrapped`, coverage with Xcode's `llvm-cov`. Tests run with `QT_QPA_PLATFORM=offscreen`. The
-  coverage gate is skipped, with a message, while `windows/core` has no sources.
+  `mpv-unwrapped`, coverage with Xcode's `llvm-cov`. Tests run with `QT_QPA_PLATFORM=offscreen`.
 - `win-zip` fails when any exe or DLL in the folder imports a DLL that is neither in the folder nor part of Windows.
   `vulkan-1.dll` (imported by libmpv) comes with the graphics driver.
 - Name, ID and update repository come from `app.env`, the version from `VERSION`: CMake writes them into
@@ -45,7 +45,13 @@ clang-format can fail `win-lint` until the sources are reformatted).
 
 ## Layout
 
-- `core/`: the C++ port of `Sources/CueCore`, QtCore only. An INTERFACE library until its first file (W2).
+- `core/`: the C++ port of `Sources/CueCore`, QtCore only, one file pair per Swift file plus `json` (Foundation's
+  JSONDecoder errors and JSONEncoder bytes) and `paths` (the Windows path rules). Swift's `throws` are C++ exceptions
+  (`ShowError`, `KeyMapError`, `WriteError`). `tests/tst_vectors` replays `Tests/vectors` against it.
+- JSON read differently from Foundation (`QJsonDocument`), all malformed input: a trailing comma is refused (Foundation
+  accepts it), a duplicate key keeps the last value (Foundation the first), `-0.0` reads as `0`, an out-of-range number
+  fails the file even in a key the app ignores, a lone surrogate escape is accepted, and a top-level string or number
+  reads as "not valid JSON". In `keymap.json`, hex numbers (`seek:0x10`) are refused.
 - `app/`: the Qt Widgets app (`Subito.exe`), `appinfo.h.in`, `app.rc.in`.
 - `tests/`: QtTest programs, one per area, run by `ctest` in the native build.
 
@@ -65,4 +71,4 @@ stops this prefix's wineserver (`wineserver -k` with that `WINEPREFIX`), never a
 | GUI start on the Mac's screen (`winemac.drv`) | not probed: it would open windows on the Mac | |
 | OpenGL | no context without a display driver (`wined3d`: "Failed to create a window"); with `winemac.drv` not probed | by hand, W0 |
 | libmpv `mpv_create`, playback | not probed (W1) | |
-| Console-subsystem programs (QtTest) | not built yet; Qt's `qoffscreen.dll` exists for `win64_mingw` | |
+| Console-subsystem programs (QtTest) | `tst_vectors`, `tst_paths` pass; QtTest logs stdout to the debugger without a console window, so they write a report file (`-o`) | `make win-wine` |

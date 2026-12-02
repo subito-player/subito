@@ -5,3 +5,18 @@ target_link_libraries(tst_app PRIVATE Qt6::Test)
 target_compile_definitions(tst_app PRIVATE SUBITO_ROOT="${repo_root}" SUBITO_APP="$<TARGET_FILE:app>")
 add_dependencies(tst_app app)
 add_test(NAME tst_app COMMAND tst_app)
+
+add_executable(tst_vectors tst_vectors.cpp)
+target_link_libraries(tst_vectors PRIVATE core Qt6::Test)
+target_compile_definitions(tst_vectors PRIVATE SUBITO_VECTORS="${repo_root}/Tests/vectors")
+add_test(NAME tst_vectors COMMAND tst_vectors)
+
+add_executable(tst_paths tst_paths.cpp)
+target_link_libraries(tst_paths PRIVATE core Qt6::Test)
+add_test(NAME tst_paths COMMAND tst_paths)
+
+if(WIN32)
+    # As the app: our C++ runtime linked in, so Qt's MinGW runtime DLLs serve only the Qt DLLs (make win-wine).
+    target_link_options(tst_vectors PRIVATE -static)
+    target_link_options(tst_paths PRIVATE -static)
+endif()

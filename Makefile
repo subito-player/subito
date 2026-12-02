@@ -140,6 +140,7 @@ win-app:
 win-zip:
 	windows/build.sh zip
 
-# The exe's --version under Wine; skips (exit 0) only on a Mac without Rosetta, any other failure fails.
+# The exe's --version and the core's QtTest programs under Wine; skips (exit 0) only on a Mac without Rosetta.
 win-wine: win-app
+	windows/build.sh tests
 	windows/wine.sh

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# make win-wine: runs the cross-built exe under Wine (x86_64 through Rosetta). See windows/README.md, "Wine".
+# make win-wine: runs the cross-built exe and the core's QtTest programs under Wine (x86_64 through Rosetta).
+# See windows/README.md, "Wine".
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -21,10 +22,18 @@ prefix="$out/wineprefix"
     echo "no $exe: run make win-app first" >&2
     exit 1
 }
-# The only skip: this Wine is x86_64 and needs Rosetta. Any other failure fails the target.
-arch -x86_64 /usr/bin/true 2>/dev/null || {
+[ -f "$out/tests/tst_vectors.exe" ] || {
+    echo "no $out/tests: run windows/build.sh tests first" >&2
+    exit 1
+}
+# The only skip: this Wine is x86_64 and needs Rosetta. Any other failure, the probe's included, fails the target.
+[ -f /Library/Apple/usr/libexec/oah/libRosettaRuntime ] || {
     echo "skipped: Rosetta is not installed, so x86_64 Wine cannot run (softwareupdate --install-rosetta)"
     exit 0
+}
+arch -x86_64 /usr/bin/true || {
+    echo "Rosetta is installed but cannot run x86_64 code (arch -x86_64 /usr/bin/true failed)" >&2
+    exit 1
 }
 
 # --- Wine: Gcenx build, checked by hash, unpacked under build/ only ---
@@ -66,3 +75,23 @@ echo "$line"
     echo "expected \"$app_name $version\" from $exe under Wine, log: $log" >&2
     exit 1
 }
+
+# --- The core's QtTest programs, files through Wine's Z: drive ---
+# QtTest logs stdout to the debugger when the process has no console window, as here; a file it writes always.
+windows_path() { printf 'Z:%s' "${1//\//\\}"; }
+SUBITO_VECTORS=$(windows_path "$root/Tests/vectors")
+export SUBITO_VECTORS
+for test in tst_vectors tst_paths; do
+    report="$out/$test-wine.txt"
+    status=0
+    rm -f "$report"
+    wine "$out/tests/$test.exe" -o "$(windows_path "$report"),txt" >/dev/null 2>"$out/$test-wine.log" || status=$?
+    tr -d '\r' 2>/dev/null <"$report" | grep -E '^(QINFO|FAIL|SKIP|Totals)' || true
+    # QtTest counts initTestCase and cleanupTestCase as passes, so a run of no test reads "2 passed".
+    passed=$(tr -d '\r' 2>/dev/null <"$report" | sed -n 's/^Totals: \([0-9]*\) passed, 0 failed.*/\1/p') || passed=
+    [ "$status" = 0 ] && [ "${passed:-0}" -gt 2 ] || {
+        echo "$test.exe failed under Wine (exit $status, ${passed:-no} passed), report: $report" >&2
+        echo "Wine log: $out/$test-wine.log" >&2
+        exit 1
+    }
+done
